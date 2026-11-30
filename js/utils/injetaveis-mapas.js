@@ -198,18 +198,19 @@ export function pontoStatus(p) {
 export function vistasDoMapa(mapa) {
   if (mapa === "rosto") {
     return [
-      { id: "frente", label: "Frente" },
-      { id: "tres_quartos", label: "3/4" },
-      { id: "perfil", label: "Perfil" },
+      { id: "perfil", label: "Perfil", thumb: "/img/mapas/rosto-perfil.jpg", ordem: 0 },
+      { id: "frente", label: "Frente", thumb: "/img/mapas/rosto-frente.jpg", ordem: 1 },
+      { id: "tres_quartos", label: "3/4", thumb: "/img/mapas/rosto-tres-quartos.jpg", ordem: 2 },
     ];
   }
   if (mapa === "barriga") {
     return [
-      { id: "frente", label: "Frente" },
-      { id: "costas", label: "Costas" },
+      { id: "frente", label: "Frente", thumb: "/img/mapas/corpo-frente.jpg", ordem: 0 },
+      { id: "costas", label: "Costas", thumb: "/img/mapas/corpo-costas.jpg", ordem: 1 },
+      { id: "gluteos", label: "Glúteos", thumb: "/img/mapas/gluteos.jpg", ordem: 2 },
     ];
   }
-  return [{ id: "costas", label: "Costas" }];
+  return [{ id: "costas", label: "Costas", thumb: "/img/mapas/gluteos.jpg", ordem: 0 }];
 }
 
 export function vistaPadraoDoMapa(mapa) {
@@ -220,6 +221,7 @@ export function labelVista(id) {
   if (id === "tres_quartos") return "3/4";
   if (id === "perfil") return "Perfil";
   if (id === "costas") return "Costas";
+  if (id === "gluteos") return "Glúteos";
   return "Frente";
 }
 
@@ -237,6 +239,7 @@ export function svgDoMapa(mapa, vista, { edit = false } = {}) {
   }
   if (mapa === "barriga") {
     if (vista === "costas") return BODY_BACK_SVG;
+    if (vista === "gluteos") return GLUTEOS_SVG;
     return BARRIGA_SVG;
   }
   return GLUTEOS_SVG;

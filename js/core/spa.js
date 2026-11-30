@@ -597,7 +597,7 @@ async function initMenuAnamneseVisibility() {
 let navGen = 0;
 
 async function importViewFile(file) {
-  const href = `../views/${file}?v=carta-ilustra-1`;
+  const href = `../views/${file}?v=mapa-anatomico-12`;
   try {
     return await import(href);
   } catch (err) {
@@ -834,6 +834,9 @@ async function updateAppIdentity() {
 ========================= */
 
 function hideAllViews() {
+  document.querySelectorAll("[data-mapa-anatomico]").forEach((el) => {
+    el.closest(".mapa-anatomico")?._mapaAnatomico?.dispose?.();
+  });
   document
     .querySelectorAll(".view")
     .forEach((v) => v.classList.add("hidden"));

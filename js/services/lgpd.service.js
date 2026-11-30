@@ -27,6 +27,7 @@ export const LGPD_CLIENT_TABLES = [
   "client_protocols",
   "analise_pele",
   "anamnesis_registros",
+  "anamnese_mapa_marcacoes",
   "skincare_rotinas",
   "protocolos_aplicados",
   "planos_terapeuticos",

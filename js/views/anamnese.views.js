@@ -27,6 +27,9 @@ import { fileFromClipboardEvent, downloadImageUrl } from "../utils/cliente-cadas
 import { openModal, closeModal } from "../ui/modal.js";
 import { MAPAS_EDIT, PRODUTOS_APLICACAO, svgDoMapa, vistasDoMapa, vistaPadraoDoMapa, vistaDoPonto, labelVista } from "../utils/injetaveis-mapas.js";
 import { bindMapa3d, htmlToolbarMapa3d } from "../utils/mapa-3d.js";
+import { htmlMapaAnatomico, bindMapaAnatomicoFicha } from "../utils/mapa-anatomico-ui.js";
+import { montarProntuarioVisual3d, serializarMarcacoes } from "../utils/anatomia-marcacoes.js";
+import { gravarMarcacoesMapa } from "../services/mapa-anatomico.service.js";
 
 const STORAGE_AGENDA = "anamnese_agenda_id";
 const STORAGE_CLIENT = "anamnese_client_id";
@@ -336,15 +339,22 @@ export async function init() {
       faceWrap.id = "anamneseFaceMapWrap";
       faceWrap.className = "anamnese-face-map-wrap anamnese-face-map-wrap--large";
       const mapas = MAPAS_EDIT;
-      faceWrap.innerHTML = `
-        <p class="anamnese-face-map-title">Carta clínica em 3D: frente, 3/4 e perfil no rosto; frente e costas no corpo. Arraste para girar. Clique para marcar. Imprimir achata em 2D. Tracejado = planejado; preenchido = já aplicado.</p>
+      let canEditMapa = true;
+      try {
+        const roleMapa = await getRole();
+        canEditMapa = roleMapa !== "viewer";
+      } catch (_) {}
+      faceWrap.innerHTML = htmlMapaAnatomico() + `
+        <details class="mapa-anatomico-fallback" data-mapa-2d-fallback>
+        <summary>Carta 2D para impressão e leitura acessível</summary>
+        <p class="anamnese-face-map-title">Imprimir achata em 2D. Tracejado = planejado; preenchido = já aplicado. Use o modelo 3D acima para marcar na pele.</p>
         <div class="anamnese-mapa-tabs">
           ${mapas.map((m) => `<button type="button" class="anamnese-mapa-tab" data-mapa="${escapeHtml(m.id)}">${escapeHtml(m.label)}</button>`).join("")}
         </div>
         ${mapas.map((m) => `
         <div class="anamnese-mapa-panel" id="anamneseMapaPanel_${escapeHtml(m.id)}" data-mapa="${escapeHtml(m.id)}" data-vista="${escapeHtml(vistaPadraoDoMapa(m.id))}">
           <div class="mapa-3d">
-            ${htmlToolbarMapa3d({ vistas: vistasDoMapa(m.id) })}
+            ${htmlToolbarMapa3d({ vistas: vistasDoMapa(m.id), ativa: vistaPadraoDoMapa(m.id) })}
             <div class="mapa-3d-viewport">
               <div class="mapa-3d-scene">
                 <div class="anamnese-mapa-clicavel" data-mapa="${escapeHtml(m.id)}" role="button" tabindex="0" aria-label="Clique para adicionar ponto em ${escapeHtml(m.label)}">
@@ -378,6 +388,7 @@ export async function init() {
           </div>
         </div>
         `).join("")}
+        </details>
       `;
       fichaCamposEl.appendChild(faceWrap);
 
@@ -499,18 +510,20 @@ export async function init() {
           p.status = statusSelect?.value === "planejado" ? "planejado" : "aplicado";
           renderPontosOnMap(panel);
           renderLista(panel);
+          faceWrap._mapaAnatomicoApi?.setPontos?.(pontos);
         }
-        prodSelect?.removeEventListener("change", syncPonto);
-        qtyInput?.removeEventListener("input", syncPonto);
-        obsInput?.removeEventListener("input", syncPonto);
-        prodSelect?.addEventListener("change", () => {
-          const pr = PRODUTOS_APLICACAO.find((x) => x.id === prodSelect.value);
-          if (unidadeSpan) unidadeSpan.textContent = "(" + (pr?.unidade || "un") + ")";
-          syncPonto();
-        });
-        qtyInput?.addEventListener("input", syncPonto);
-        obsInput?.addEventListener("input", syncPonto);
-        statusSelect?.addEventListener("change", syncPonto);
+        // Um único ouvinte por campo, trocado a cada ponto aberto. Com addEventListener
+        // os ouvintes dos pontos anteriores ficavam presos e copiavam os valores para eles.
+        if (prodSelect) {
+          prodSelect.onchange = () => {
+            const pr = PRODUTOS_APLICACAO.find((x) => x.id === prodSelect.value);
+            if (unidadeSpan) unidadeSpan.textContent = "(" + (pr?.unidade || "un") + ")";
+            syncPonto();
+          };
+        }
+        if (qtyInput) qtyInput.oninput = syncPonto;
+        if (obsInput) obsInput.oninput = syncPonto;
+        if (statusSelect) statusSelect.onchange = syncPonto;
         const removeBtn = panel.querySelector(".anamnese-ponto-remover");
         if (removeBtn) {
           removeBtn.onclick = () => {
@@ -518,6 +531,7 @@ export async function init() {
             selectedPontoId = null;
             detEl.classList.add("hidden");
             renderAllPontos();
+            faceWrap._mapaAnatomicoApi?.setPontos?.(pontos);
           };
         }
       }
@@ -544,6 +558,7 @@ export async function init() {
           pontos.push(pt);
           selectedPontoId = pt.id;
           renderAllPontos();
+          faceWrap._mapaAnatomicoApi?.setPontos?.(pontos);
           if (panel) showPontoDetalhes(panel, pt);
         });
       });
@@ -567,6 +582,8 @@ export async function init() {
         const api = bindMapa3d(el, {
           titulo: "Mapa de aplicação — " + (panel?.dataset.mapa || ""),
           getPrintRoot: () => panel,
+          vistas: vistasDoMapa(panel?.dataset.mapa),
+          ativa: panel?.dataset.vista || vistaPadraoDoMapa(panel?.dataset.mapa),
           onVista: (id) => {
             if (panel) aplicarVista(panel, id);
           },
@@ -574,12 +591,32 @@ export async function init() {
         if (panel) panel._mapa3d = api;
       });
 
-      faceWrap._getPontos = () => pontos.slice();
+      const mapa3dApiP = bindMapaAnatomicoFicha(faceWrap, {
+        canEdit: canEditMapa,
+        onChange: (marks) => {
+          pontos = marks;
+          renderAllPontos();
+        },
+      }).catch((err) => {
+        console.warn("[ANAMNESE] mapa 3D", err);
+        faceWrap.querySelector("[data-mapa-2d-fallback]")?.removeAttribute("hidden");
+        return null;
+      });
+      faceWrap._getPontos = () => {
+        const from3d = faceWrap._mapaAnatomicoApi?.getPontos?.();
+        if (from3d && from3d.length) return from3d;
+        return pontos.slice();
+      };
       faceWrap._setPontos = (arr) => {
         pontos = Array.isArray(arr) ? arr.map((p) => ({ ...p, id: p.id != null ? p.id : "p" + nextId++ })) : [];
         selectedPontoId = null;
         renderAllPontos();
+        faceWrap._mapaAnatomicoApi?.setPontos?.(pontos);
       };
+      mapa3dApiP.then((api) => {
+        faceWrap._mapaAnatomicoApi = api;
+        if (pontos.length) api?.setPontos?.(pontos);
+      });
       renderAllPontos();
     }
 
@@ -710,20 +747,8 @@ export async function init() {
       const wrap = document.getElementById("anamneseFaceMapWrap");
       const pts = wrap?._getPontos?.() || [];
       if (pts.length) {
-        ficha.pontos_aplicacao = pts.map((p) => {
-          const num = (v) => (v != null && Number.isFinite(Number(v)) ? Number(v) : null);
-          return {
-            id: p.id != null ? p.id : null,
-            mapa: p.mapa && String(p.mapa) || null,
-            x_pct: num(p.x_pct),
-            y_pct: num(p.y_pct),
-            produto: p.produto && String(p.produto) || null,
-            quantidade: num(p.quantidade),
-            unidade: p.unidade && String(p.unidade) || null,
-            observacao: p.observacao && String(p.observacao).trim() || null,
-            status: p.status === "planejado" ? "planejado" : "aplicado"
-          };
-        }).filter((p) => p.x_pct != null && p.y_pct != null);
+        ficha.pontos_aplicacao = serializarMarcacoes(pts);
+        ficha.prontuario_visual_3d = montarProntuarioVisual3d({ clientId: currentClientId, marks: pts });
       }
     }
     return ficha;
@@ -1359,7 +1384,7 @@ export async function init() {
         toast("Igual à última versão. Nada foi apagado; o prontuário já tem esse documento.");
         return;
       }
-      await createRegistro({
+      const registro = await createRegistro({
         clientId: currentClientId,
         funcaoId,
         conteudo: conteudo || "",
@@ -1369,6 +1394,16 @@ export async function init() {
         agendaId: agendaId || null,
         authorId: user?.id || null
       });
+      if (slug === "rosto_injetaveis" && registro?.id) {
+        const extra = await gravarMarcacoesMapa({
+          registroId: registro.id,
+          clientId: currentClientId,
+          marks: fichaLimpa.pontos_aplicacao || [],
+        });
+        if (extra?.ok === false) {
+          toast("A ficha foi salva com os pontos. Só a cópia das marcações na tabela do mapa 3D falhou; tente salvar de novo mais tarde.", "warn");
+        }
+      }
       conteudoEl.value = "";
       condutaEl.value = "";
       pendingFotos = [];

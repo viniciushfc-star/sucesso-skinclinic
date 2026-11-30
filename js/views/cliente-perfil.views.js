@@ -67,6 +67,7 @@ import {
 } from "../utils/cliente-cadastro.js";
 import { MAPAS, PRODUTOS_APLICACAO, pontoStatus, svgDoMapa, vistasDoMapa, vistaPadraoDoMapa, vistaDoPonto, labelVista } from "../utils/injetaveis-mapas.js";
 import { bindMapa3d, htmlToolbarMapa3d } from "../utils/mapa-3d.js";
+import { mountMapaAnatomicoEstatico } from "../utils/mapa-anatomico-estatico.js";
 
 let orcamentoTaxasCtx = {};
 
@@ -1045,7 +1046,7 @@ function openMapaInjetaveisModal(registroId) {
     return `
       <div class="injetaveis-mapa-panel" data-mapa="${m.id}" data-vista="${vista0}" id="modalMapaPanel_${m.id}">
         <div class="mapa-3d">
-          ${htmlToolbarMapa3d({ vistas: vistasDoMapa(m.id) })}
+          ${htmlToolbarMapa3d({ vistas: vistasDoMapa(m.id), ativa: vista0 })}
           <div class="mapa-3d-viewport">
             <div class="mapa-3d-scene">
               <div class="injetaveis-mapa-svg-wrap">
@@ -1068,6 +1069,16 @@ function openMapaInjetaveisModal(registroId) {
   const modalHtml = `
     <div class="injetaveis-mapa-modal-content">
       <p class="injetaveis-mapa-modal-data">Registro de ${escapeHtml(dataStr)}</p>
+      <div class="mapa-anatomico" id="perfilMapaAnatomico">
+        <div class="mapa-anatomico-stage" style="min-height:320px;height:38vh">
+          <div class="mapa-anatomico-carta" data-mapa-carta data-mapa-anatomico="1">
+            <img class="mapa-anatomico-foto" data-mapa-img alt="Carta clínica" src="/img/mapas/corpo-frente.jpg"/>
+            <svg class="mapa-anatomico-svg" data-mapa-svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"></svg>
+            <div class="mapa-anatomico-labels" data-mapa-labels></div>
+          </div>
+          <p class="mapa-anatomico-status" data-mapa-anatomico-status>Carta clínica</p>
+        </div>
+      </div>
       <div class="injetaveis-mapa-tabs">${tabButtons}</div>
       ${tabsHtml}
       <div class="modal-actions" style="margin-top:1rem;">
@@ -1075,7 +1086,7 @@ function openMapaInjetaveisModal(registroId) {
       </div>
     </div>
   `;
-  openModal("Carta clínica 3D — arraste para girar; impressão em 2D", modalHtml, () => closeModal(), null, { hideSubmit: true, cardClass: "modal-card--mapa-3d" });
+  openModal("Carta clínica — foto da mulher; o 3D volta quando o manequim estiver pronto", modalHtml, () => closeModal(), null, { hideSubmit: true, cardClass: "modal-card--mapa-3d" });
 
   const container = document.getElementById("modalFields");
   if (!container) return;
@@ -1098,6 +1109,8 @@ function openMapaInjetaveisModal(registroId) {
     const api = bindMapa3d(el, {
       titulo: "Mapa de aplicação — " + (panel?.dataset.mapa || "") + (dataStr ? " · " + dataStr : ""),
       getPrintRoot: () => panel,
+      vistas: vistasDoMapa(panel?.dataset.mapa),
+      ativa: panel?.dataset.vista || vistaPadraoDoMapa(panel?.dataset.mapa),
       onVista: (id) => {
         if (!panel) return;
         const mapa = panel.dataset.mapa;
@@ -1123,6 +1136,10 @@ function openMapaInjetaveisModal(registroId) {
       });
     });
   });
+  const host3d = container.querySelector("#perfilMapaAnatomico");
+  if (host3d) {
+    mountMapaAnatomicoEstatico(host3d, { canEdit: false, marks: pts, region: "corpo" });
+  }
 }
 
 /** Converte data URL (base64) em Blob — versão síncrona para usar no momento da captura. */

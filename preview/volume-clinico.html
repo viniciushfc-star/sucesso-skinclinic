@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <title>Carta 3D por região — prévia sem commit</title>
+  <script type="importmap">
+    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+  <style>
+    :root { --teal:#0f5c62; --ink:#2c2620; --paper:#f3eee7; --line:#ddd4c8; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; height: 100%; font-family: ui-sans-serif, system-ui, sans-serif; background: var(--paper); color: var(--ink); }
+    header { padding: 0.85rem 1.2rem 0.35rem; }
+    h1 { margin: 0; font-size: 1.12rem; color: var(--teal); }
+    .lead { margin: 0.3rem 0 0; font-size: 0.86rem; color: #5c534b; max-width: 48rem; }
+    .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 0.55rem 1.2rem; align-items: center; }
+    .bar strong { font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: #7a7168; margin-right: 4px; }
+    .bar button {
+      border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 0.38rem 0.85rem; cursor: pointer; font-size: 0.85rem;
+    }
+    .bar button.on { background: var(--teal); color: #fff; border-color: transparent; }
+    #view { position: relative; height: calc(100% - 8.2rem); margin: 0 1.2rem 1rem; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: #ebe4d9; }
+    canvas { display: block; width: 100%; height: 100%; }
+    .hint, .status {
+      position: absolute; font-size: 12px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 10px;
+    }
+    .hint { left: 12px; bottom: 12px; }
+    .status { right: 12px; top: 12px; border-radius: 8px; max-width: 240px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Prévia sem commit — pessoa, só na área da carta</h1>
+    <p class="lead">Rosto fica no rosto (Perfil, Frente, 3/4). Glúteo fica no glúteo. A órbita é curta e travada na região — não percorre o corpo. Fotos reais da carta, em casca 3D.</p>
+  </header>
+  <div class="bar">
+    <strong>Área</strong>
+    <button type="button" class="on" data-reg="rosto">Rosto</button>
+    <button type="button" data-reg="corpo">Corpo</button>
+    <button type="button" data-reg="gluteos">Glúteos</button>
+  </div>
+  <div class="bar" id="angulos">
+    <strong>Ângulo</strong>
+  </div>
+  <div id="view">
+    <canvas id="gl"></canvas>
+    <span class="hint">Arraste só em volta desta área · clique para marcar</span>
+    <div class="status" id="status">Montando o rosto…</div>
+  </div>
+  <script type="module">
+    import * as THREE from "three";
+    import { OrbitControls } from "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js";
+
+    const canvas = document.getElementById("gl");
+    const status = document.getElementById("status");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.shadowMap.enabled = true;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xebe4d9);
+    const camera = new THREE.PerspectiveCamera(28, 1, 0.05, 20);
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.enablePan = false;
+    controls.enableZoom = true;
+    controls.minPolarAngle = 1.15;
+    controls.maxPolarAngle = 1.55;
+
+    scene.add(new THREE.HemisphereLight(0xfff7ee, 0x6d5e52, 1.2));
+    const key = new THREE.DirectionalLight(0xfff4e8, 1.35);
+    key.position.set(1.4, 2.2, 2.2);
+    scene.add(key);
+    const fill = new THREE.DirectionalLight(0xd7e3ee, 0.4);
+    fill.position.set(-2, 1, -1);
+    scene.add(fill);
+
+    const floor = new THREE.Mesh(
+      new THREE.CircleGeometry(1.8, 48),
+      new THREE.MeshStandardMaterial({ color: 0xe3d9cd, roughness: 0.95 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -0.72;
+    scene.add(floor);
+
+    const loader = new THREE.TextureLoader();
+    const load = (src) =>
+      new Promise((res) => {
+        loader.load(src, (t) => {
+          t.colorSpace = THREE.SRGBColorSpace;
+          t.anisotropy = 8;
+          res(t);
+        });
+      });
+
+    const TEX = {
+      perfil: "/img/mapas/rosto-perfil.jpg",
+      frente: "/img/mapas/rosto-frente.jpg",
+      tq: "/img/mapas/rosto-tres-quartos.jpg",
+      corpoF: "/img/mapas/corpo-frente.jpg",
+      corpoC: "/img/mapas/corpo-costas.jpg",
+      gluteos: "/img/mapas/gluteos.jpg",
+    };
+
+    function framed(tex, uv) {
+      const t = tex.clone();
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+      t.anisotropy = 8;
+      if (uv) {
+        t.repeat.set(uv[0], uv[1]);
+        t.offset.set(uv[2], uv[3]);
+      }
+      t.needsUpdate = true;
+      return t;
+    }
+
+    function shell(tex, w, h) {
+      const geo = new THREE.PlaneGeometry(w * 2.05, h, 32, 8);
+      const pos = geo.attributes.position;
+      for (let i = 0; i < pos.count; i++) {
+        const x = pos.getX(i);
+        const span = w * 1.05;
+        const k = Math.max(-1, Math.min(1, x / span));
+        pos.setZ(i, 0.22 * (1 - k * k));
+      }
+      pos.needsUpdate = true;
+      geo.computeVertexNormals();
+      const mat = new THREE.MeshBasicMaterial({
+        map: tex,
+        side: THREE.DoubleSide,
+      });
+      return new THREE.Mesh(geo, mat);
+    }
+
+    const [tPerfil, tFrente, tTq, tCorpoF, tCorpoC, tGlute] = await Promise.all([
+      load(TEX.perfil), load(TEX.frente), load(TEX.tq), load(TEX.corpoF), load(TEX.corpoC), load(TEX.gluteos),
+    ]);
+
+    const group = new THREE.Group();
+    scene.add(group);
+
+    const regions = {
+      rosto: {
+        angles: [
+          { id: "perfil", label: "Perfil", tex: framed(tPerfil) },
+          { id: "frente", label: "Frente", tex: framed(tFrente) },
+          { id: "tq", label: "3/4", tex: framed(tTq) },
+        ],
+        size: [0.52, 1.28],
+        dist: 2.15,
+        az: 0.38,
+      },
+      corpo: {
+        angles: [
+          { id: "frente", label: "Frente", tex: framed(tCorpoF, [0.7, 0.52, 0.15, 0.28]) },
+          { id: "costas", label: "Costas", tex: framed(tCorpoC, [0.7, 0.52, 0.15, 0.28]) },
+        ],
+        size: [0.52, 1.22],
+        dist: 2.05,
+        az: 0.32,
+      },
+      gluteos: {
+        angles: [{ id: "gluteos", label: "Glúteos", tex: framed(tGlute, [0.34, 0.2, 0.33, 0.5]) }],
+        size: [0.62, 0.95],
+        dist: 1.85,
+        az: 0.35,
+      },
+    };
+
+    let area = "rosto";
+    let angulo = "frente";
+    let mesh = null;
+    const dots = new THREE.Group();
+    scene.add(dots);
+
+    function clearDots() {
+      while (dots.children.length) dots.remove(dots.children[0]);
+    }
+
+    function lockOrbit(dist, az) {
+      controls.enablePan = false;
+      controls.minDistance = dist * 0.92;
+      controls.maxDistance = dist * 1.06;
+      controls.minAzimuthAngle = -az;
+      controls.maxAzimuthAngle = az;
+      controls.minPolarAngle = Math.PI / 2 - 0.1;
+      controls.maxPolarAngle = Math.PI / 2 + 0.1;
+      controls.target.set(0, 0.06, 0);
+      camera.position.set(0, 0.08, dist);
+      camera.lookAt(controls.target);
+      controls.update();
+    }
+
+    function setAngle(id) {
+      const r = regions[area];
+      const a = r.angles.find((x) => x.id === id) || r.angles[0];
+      angulo = a.id;
+      if (mesh) mesh.material.map = a.tex;
+      document.querySelectorAll("#angulos button").forEach((b) => b.classList.toggle("on", b.dataset.ang === angulo));
+      camera.position.set(0, 0.1, r.dist);
+      controls.target.set(0, 0.08, 0);
+      camera.lookAt(controls.target);
+      controls.update();
+      status.textContent = (area === "rosto" ? "Rosto" : area === "gluteos" ? "Glúteos" : "Corpo") + " · " + a.label;
+    }
+
+    function setArea(id) {
+      area = id;
+      document.querySelectorAll("[data-reg]").forEach((b) => b.classList.toggle("on", b.dataset.reg === id));
+      const r = regions[id];
+      if (mesh) group.remove(mesh);
+      mesh = shell(r.angles[0].tex, r.size[0], r.size[1]);
+      group.add(mesh);
+      lockOrbit(r.dist, r.az);
+      const host = document.getElementById("angulos");
+      host.querySelectorAll("button").forEach((b) => b.remove());
+      r.angles.forEach((a) => {
+        const b = document.createElement("button");
+        b.textContent = a.label;
+        b.dataset.ang = a.id;
+        b.onclick = () => setAngle(a.id);
+        host.appendChild(b);
+      });
+      clearDots();
+      const prefer = id === "rosto" ? 1 : 0;
+      setAngle(r.angles[Math.min(prefer, r.angles.length - 1)].id);
+    }
+
+    document.querySelectorAll("[data-reg]").forEach((b) => {
+      b.onclick = () => setArea(b.dataset.reg);
+    });
+
+    const ray = new THREE.Raycaster();
+    const ptr = new THREE.Vector2();
+    let down = null;
+    canvas.addEventListener("pointerdown", (e) => { down = { x: e.clientX, y: e.clientY }; });
+    canvas.addEventListener("pointerup", (e) => {
+      if (!down || e.button !== 0) return;
+      const moved = Math.abs(e.clientX - down.x) + Math.abs(e.clientY - down.y);
+      down = null;
+      if (moved > 7 || !mesh) return;
+      const box = canvas.getBoundingClientRect();
+      ptr.x = ((e.clientX - box.left) / box.width) * 2 - 1;
+      ptr.y = -((e.clientY - box.top) / box.height) * 2 + 1;
+      ray.setFromCamera(ptr, camera);
+      const hit = ray.intersectObject(mesh, true)[0];
+      if (!hit) return;
+      const d = new THREE.Mesh(
+        new THREE.SphereGeometry(0.018, 16, 16),
+        new THREE.MeshStandardMaterial({ color: 0x0f5c62, emissive: 0x0f5c62, emissiveIntensity: 0.3 })
+      );
+      d.position.copy(hit.point);
+      dots.add(d);
+      status.textContent = dots.children.length + " ponto(s) nesta área";
+    });
+
+    const resize = () => {
+      const host = document.getElementById("view");
+      const w = Math.max(1, host.clientWidth);
+      const h = Math.max(1, host.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    new ResizeObserver(resize).observe(document.getElementById("view"));
+    setArea("rosto");
+    window.__sc = { scene, camera, controls, renderer, group, get mesh() { return mesh; } };
+
+    const tick = () => {
+      controls.update();
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  </script>
+</body>
+</html>

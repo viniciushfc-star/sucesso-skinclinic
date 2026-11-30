@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <title>Prévia — carta clínica</title>
+  <link rel="stylesheet" href="../js/css/style.css?v=carta-ilustra-1"/>
+  <style>
+    body { margin: 0; padding: 1.25rem 1.5rem 3rem; font-family: ui-sans-serif, system-ui, sans-serif; background: #f4efe8; color: #3f342c; }
+    h1 { font-size: 1.2rem; color: #0f5c62; margin: 0 0 .25rem; }
+    .lead { margin: 0 0 1.25rem; font-size: .92rem; color: #5c534b; max-width: 52rem; }
+    .faces { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; max-width: 920px; margin-bottom: 1.75rem; }
+    .faces figure { margin: 0; background: #fff; border: 1px solid #e4dcd3; border-radius: 12px; padding: .5rem .5rem .7rem; }
+    .faces figcaption { text-align: center; font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: #0f5c62; }
+    .faces .anamnese-mapa-svg { width: 100%; height: auto; display: block; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 1.25rem; max-width: 560px; }
+    @media (max-width: 800px) { .faces { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="app-wrapper" style="display:block;background:transparent">
+    <h1>Prévia da carta — Frente, 3/4 e Perfil</h1>
+    <p class="lead">Isto ainda <strong>não está no commit</strong>. Abaixo as três vistas do rosto juntas, como no flyer. Em seguida o mapa em 3D: arraste para girar e use os chips.</p>
+    <div class="faces" id="faces"></div>
+    <h1>Girar em 3D</h1>
+    <div class="grid" id="root"></div>
+  </div>
+  <script type="module">
+    import { FACE_SVG, FACE_TQ_SVG, FACE_PROFILE_SVG, MAPAS, svgDoMapa, vistasDoMapa, vistaPadraoDoMapa } from "../js/utils/injetaveis-mapas.js?v=carta-ilustra-1";
+    import { bindMapa3d, htmlToolbarMapa3d } from "../js/utils/mapa-3d.js?v=carta-ilustra-1";
+    const faces = document.getElementById("faces");
+    [
+      ["Frente", FACE_SVG],
+      ["3/4", FACE_TQ_SVG],
+      ["Perfil", FACE_PROFILE_SVG],
+    ].forEach(([cap, svg]) => {
+      const fig = document.createElement("figure");
+      fig.innerHTML = `${svg}<figcaption>${cap}</figcaption>`;
+      faces.appendChild(fig);
+    });
+    const root = document.getElementById("root");
+    MAPAS.forEach((m) => {
+      const v0 = vistaPadraoDoMapa(m.id);
+      const wrap = document.createElement("div");
+      wrap.innerHTML = `<div class="mapa-3d" data-mapa="${m.id}">
+        <p style="margin:0 0 .4rem;font-weight:600">${m.label}</p>
+        ${htmlToolbarMapa3d({ vistas: vistasDoMapa(m.id), imprimir: false })}
+        <div class="mapa-3d-viewport"><div class="mapa-3d-scene">
+          <div class="injetaveis-mapa-svg-wrap">${svgDoMapa(m.id, v0)}</div>
+        </div></div>
+      </div>`;
+      root.appendChild(wrap);
+      const el = wrap.querySelector(".mapa-3d");
+      bindMapa3d(el, {
+        onVista: (id) => {
+          const w = el.querySelector(".injetaveis-mapa-svg-wrap");
+          if (w) w.innerHTML = svgDoMapa(m.id, id);
+        },
+      });
+    });
+  </script>
+</body>
+</html>

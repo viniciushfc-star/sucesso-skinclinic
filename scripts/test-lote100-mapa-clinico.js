@@ -24,9 +24,11 @@ describe("Lote 100 mapa clínico", () => {
     assert.match(FACE_TQ_SVG, /scFaceTqSkin/);
     assert.match(FACE_PROFILE_SVG, /scFaceProfSkin/);
     assert.match(BODY_BACK_SVG, /scBodyBackSkin/);
-    assert.equal(vistasDoMapa("rosto").map((v) => v.id).join(","), "frente,tres_quartos,perfil");
+    assert.equal(vistasDoMapa("rosto").map((v) => v.id).join(","), "perfil,frente,tres_quartos");
     assert.equal(svgDoMapa("rosto", "perfil"), FACE_PROFILE_SVG);
     assert.equal(svgDoMapa("barriga", "costas"), BODY_BACK_SVG);
+    assert.equal(svgDoMapa("barriga", "gluteos"), GLUTEOS_SVG);
+    assert.ok(vistasDoMapa("barriga").some((v) => v.id === "gluteos"));
     assert.equal(vistaDoPonto({ mapa: "rosto", x_pct: 10 }, "rosto"), "frente");
     assert.equal(vistaDoPonto({ mapa: "rosto", vista: "perfil" }, "rosto"), "perfil");
   });

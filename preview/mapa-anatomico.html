@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <title>Carta clínica — prévia</title>
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    } }
+  </script>
+  <link rel="stylesheet" href="/js/css/style.css?v=mapa-anatomico-13"/>
+  <style>
+    html, body.portal-app { margin:0; min-height:100%; background:#f3eee7; }
+    .wrap { padding:1rem 1.1rem 2rem; max-width:1180px; margin:0 auto; }
+  </style>
+</head>
+<body class="portal-app">
+  <div class="wrap" id="host"></div>
+  <script type="module">
+    import { htmlMapaAnatomico, bindMapaAnatomicoFicha } from "/js/utils/mapa-anatomico-ui.js?v=34";
+    const host = document.getElementById("host");
+    host.innerHTML = htmlMapaAnatomico();
+    await bindMapaAnatomicoFicha(host, { canEdit: true });
+  </script>
+</body>
+</html>
