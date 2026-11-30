@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8"/>
+  <title>Prévia — rosto 3 vistas e corpo com glúteo</title>
+  <script type="importmap">
+  { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+  </script>
+  <style>
+    :root { --ink:#2c2620; --teal:#0f5c62; --paper:#f4efe8; --card:#fff; --line:#e4dcd3; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: ui-sans-serif, system-ui, sans-serif; background: var(--paper); color: var(--ink); }
+    header { padding: 1.25rem 1.5rem .5rem; max-width: 980px; margin: 0 auto; }
+    h1 { font-size: 1.2rem; color: var(--teal); margin: 0 0 .35rem; }
+    .lead { margin: 0 0 1rem; font-size: .92rem; color: #5c534b; }
+    .wrap { max-width: 980px; margin: 0 auto 3rem; padding: 0 1.5rem; }
+    article { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; margin-bottom: 1rem; }
+    h2 { margin: 0 0 .4rem; font-size: 1.05rem; color: var(--teal); }
+    p.note { margin: 0 0 .8rem; font-size: .85rem; color: #5c534b; }
+    .triptico { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; margin-bottom: 12px; }
+    .triptico button {
+      padding: 0; border: 2px solid var(--line); background: #fff; border-radius: 12px; overflow: hidden; cursor: pointer; color: var(--teal);
+    }
+    .triptico button.on { border-color: var(--teal); }
+    .triptico img { width: 100%; height: 180px; object-fit: cover; object-position: center top; display: block; }
+    .triptico span { display: block; text-align: center; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; padding: 6px; }
+    .stage {
+      position: relative; height: 420px; border-radius: 12px; overflow: hidden;
+      background: radial-gradient(ellipse at 50% 30%, #fff 0%, #efe8de 55%, #d9cfc4 100%);
+      border: 1px solid var(--line); cursor: grab; touch-action: none; user-select: none;
+    }
+    .stage.is-drag { cursor: grabbing; }
+    .stage img { width: 100%; height: 100%; object-fit: contain; display: block; }
+    .hint { position: absolute; left: 10px; bottom: 10px; font-size: 11px; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 8px; flex-wrap: wrap; }
+    .tabs button { border: 1px solid var(--line); background: #faf7f2; border-radius: 999px; padding: 6px 12px; cursor: pointer; }
+    .tabs button.on { background: var(--teal); color: #fff; border-color: transparent; }
+    canvas.webgl { width: 100%; height: 100%; display: block; }
+    @media (max-width: 700px) { .triptico img { height: 120px; } .stage { height: 340px; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Prévia sem commit — como a referência</h1>
+    <p class="lead">Rosto em Perfil, Frente e 3/4 com as fotos da carta. Arraste para trocar a vista. No corpo: Frente, Costas e Glúteos.</p>
+  </header>
+  <div class="wrap">
+    <article>
+      <h2>Rosto — três vistas da referência</h2>
+      <p class="note">Mesmas imagens do mapa. Clique na miniatura ou arraste a foto grande (Perfil ↔ Frente ↔ 3/4).</p>
+      <div class="triptico" id="faceThumbs"></div>
+      <div class="stage" id="faceStage">
+        <img id="faceImg" alt="Rosto clínico" draggable="false"/>
+        <span class="hint">Arraste · Perfil, Frente, 3/4</span>
+      </div>
+    </article>
+    <article>
+      <h2>Corpo — frente, costas e glúteo</h2>
+      <p class="note">O glúteo entra como vista do corpo, não só numa aba escondida.</p>
+      <div class="tabs" id="bodyTabs"></div>
+      <div class="stage" id="bodyStage">
+        <img id="bodyImg" alt="Corpo clínico" draggable="false"/>
+        <span class="hint">Arraste · Frente, Costas, Glúteos</span>
+      </div>
+    </article>
+    <article>
+      <h2>3D no palco — mesmas três fotos</h2>
+      <p class="note">Órbita leve: o motor troca Perfil / Frente / 3/4 conforme o ângulo, sem o cartão tombando.</p>
+      <div class="stage"><canvas class="webgl" id="gl"></canvas><span class="hint">Arraste para orbitar</span></div>
+    </article>
+  </div>
+  <script type="module">
+    const FACE = [
+      { id: "perfil", label: "Perfil", src: "/img/mapas/rosto-perfil.jpg" },
+      { id: "frente", label: "Frente", src: "/img/mapas/rosto-frente.jpg" },
+      { id: "tres_quartos", label: "3/4", src: "/img/mapas/rosto-tres-quartos.jpg" },
+    ];
+    const BODY = [
+      { id: "frente", label: "Frente", src: "/img/mapas/corpo-frente.jpg" },
+      { id: "costas", label: "Costas", src: "/img/mapas/corpo-costas.jpg" },
+      { id: "gluteos", label: "Glúteos", src: "/img/mapas/gluteos.jpg" },
+    ];
+
+    function bindStrip(list, thumbsEl, imgEl, stageEl, startId) {
+      let i = Math.max(0, list.findIndex((x) => x.id === startId));
+      const paint = () => {
+        imgEl.src = list[i].src;
+        if (thumbsEl) {
+          thumbsEl.querySelectorAll("button").forEach((b, n) => b.classList.toggle("on", n === i));
+        }
+        stageEl.querySelectorAll?.("[data-i]");
+        if (stageEl.previousElementSibling?.id === "bodyTabs" || thumbsEl?.id === "bodyTabs") {
+          document.querySelectorAll("#bodyTabs button").forEach((b, n) => b.classList.toggle("on", n === i));
+        }
+      };
+      if (thumbsEl && thumbsEl.dataset.kind !== "tabs") {
+        thumbsEl.innerHTML = list.map((v, n) =>
+          `<button type="button" class="${n === i ? "on" : ""}" data-i="${n}"><img src="${v.src}" alt="${v.label}"><span>${v.label}</span></button>`
+        ).join("");
+        thumbsEl.querySelectorAll("button").forEach((b) => {
+          b.onclick = () => { i = Number(b.dataset.i); paint(); };
+        });
+      }
+      let drag = null;
+      stageEl.addEventListener("pointerdown", (e) => {
+        drag = { x: e.clientX, i, acc: 0 };
+        stageEl.classList.add("is-drag");
+        stageEl.setPointerCapture?.(e.pointerId);
+      });
+      stageEl.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        drag.acc += e.clientX - drag.x;
+        drag.x = e.clientX;
+        if (Math.abs(drag.acc) > 64) {
+          i = (i + (drag.acc > 0 ? -1 : 1) + list.length) % list.length;
+          drag.acc = 0;
+          paint();
+        }
+      });
+      const end = () => { drag = null; stageEl.classList.remove("is-drag"); };
+      stageEl.addEventListener("pointerup", end);
+      stageEl.addEventListener("pointercancel", end);
+      paint();
+      return {
+        set(n) { i = n; paint(); },
+        get i() { return i; },
+      };
+    }
+
+    const thumbs = document.getElementById("faceThumbs");
+    bindStrip(FACE, thumbs, document.getElementById("faceImg"), document.getElementById("faceStage"), "frente");
+
+    const tabs = document.getElementById("bodyTabs");
+    tabs.innerHTML = BODY.map((v, n) => `<button type="button" class="${n === 0 ? "on" : ""}" data-i="${n}">${v.label}</button>`).join("");
+    const bodyCtl = bindStrip(BODY, tabs, document.getElementById("bodyImg"), document.getElementById("bodyStage"), "frente");
+    tabs.querySelectorAll("button").forEach((b) => {
+      b.onclick = () => bodyCtl.set(Number(b.dataset.i));
+    });
+
+    const THREE = await import("three");
+    const { OrbitControls } = await import("https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js");
+    const canvas = document.getElementById("gl");
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+    renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xefe8de);
+    const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 40);
+    camera.position.set(0.15, 0.1, 2.8);
+    const controls = new OrbitControls(camera, canvas);
+    controls.enableDamping = true;
+    controls.minDistance = 1.7;
+    controls.maxDistance = 4.2;
+    controls.minPolarAngle = 0.85;
+    controls.maxPolarAngle = 1.45;
+    scene.add(new THREE.HemisphereLight(0xfff6ea, 0x6b5a4a, 1.1));
+    const key = new THREE.DirectionalLight(0xfff4e8, 1.3);
+    key.position.set(1.6, 2.4, 2.2);
+    key.castShadow = true;
+    scene.add(key);
+    const floor = new THREE.Mesh(new THREE.CircleGeometry(1.4, 48), new THREE.MeshStandardMaterial({ color: 0xe7ddd2, roughness: 0.9 }));
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.y = -1.05;
+    floor.receiveShadow = true;
+    scene.add(floor);
+    const loader = new THREE.TextureLoader();
+    const maps = FACE.map((v) => { const t = loader.load(v.src); t.colorSpace = THREE.SRGBColorSpace; return t; });
+    const plane = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.45, 1.95),
+      new THREE.MeshStandardMaterial({ map: maps[1], roughness: 0.5 })
+    );
+    plane.position.y = -0.05;
+    plane.castShadow = true;
+    scene.add(plane);
+    const resize = () => {
+      const w = Math.max(1, canvas.parentElement.clientWidth);
+      const h = Math.max(1, canvas.parentElement.clientHeight);
+      renderer.setSize(w, h, false);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+    };
+    resize();
+    new ResizeObserver(resize).observe(canvas.parentElement);
+    const tick = () => {
+      controls.update();
+      const az = Math.atan2(camera.position.x, camera.position.z) * (180 / Math.PI);
+      let idx = 1;
+      if (az < -18) idx = 0;
+      else if (az > 18) idx = 2;
+      if (plane.material.map !== maps[idx]) plane.material.map = maps[idx];
+      plane.lookAt(camera.position.x, plane.position.y, camera.position.z);
+      renderer.render(scene, camera);
+      requestAnimationFrame(tick);
+    };
+    tick();
+  </script>
+</body>
+</html>

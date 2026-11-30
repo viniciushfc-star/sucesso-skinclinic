@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prévia — SkinClinic polish</title>
+  <link rel="icon" href="../assets/favicon.svg" type="image/svg+xml" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --blue: #4e54c8;
+      --violet: #4f46e5;
+      --ink: #1e293b;
+      --muted: #64748b;
+      --line: #eceaf3;
+      --paper: #f4f2f8;
+      --surface: #fbfafd;
+      --card: #fff;
+      --font: Inter, system-ui, sans-serif;
+      --display: "Plus Jakarta Sans", Inter, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; min-height: 100%; background: #fff; color: var(--ink); font-family: var(--font); }
+    body { display: block; overflow: auto; }
+    .banner {
+      padding: 0.85rem 1.5rem;
+      background: #1e1b4b;
+      color: #eef2ff;
+      font-size: 0.88rem;
+      line-height: 1.45;
+    }
+    .tabs { display: flex; flex-wrap: wrap; gap: 0.45rem; padding: 1rem 1.5rem 0; }
+    .tabs button {
+      width: auto; margin: 0; border: 1px solid #ddd6fe; background: #fff; color: var(--ink);
+      border-radius: 999px; padding: 0.4rem 0.95rem; font: 600 0.85rem var(--font); cursor: pointer;
+    }
+    .tabs button.on { background: var(--violet); color: #fff; border-color: var(--violet); }
+    .stage { padding: 1rem 1.5rem 2.5rem; }
+    .panel { display: none; }
+    .panel.on { display: block; }
+    .note { margin: 0 1.5rem 0; color: var(--muted); font-size: 0.88rem; }
+
+    .login-bg {
+      max-width: 920px;
+      border-radius: 16px;
+      padding: 2.5rem 1.25rem 3rem;
+      background:
+        radial-gradient(ellipse 90% 70% at 12% -10%, rgba(255,255,255,.16), transparent 52%),
+        linear-gradient(165deg, #4e54c8 0%, #6a70dc 48%, #a8abf4 100%);
+      display: flex; justify-content: center;
+    }
+    .card {
+      width: 380px; max-width: 100%; background: #fff; border-radius: 12px;
+      padding: 2rem 1.75rem 1.75rem; text-align: center;
+      box-shadow: 0 12px 40px rgba(30,41,59,.1);
+    }
+    .word { font-family: var(--display); font-size: 1.45rem; letter-spacing: .04em; margin: 0 0 0.35rem; }
+    .tag { margin: 0; font-size: 0.68rem; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    .lead { margin: 1.15rem 0; color: var(--muted); font-size: 0.92rem; }
+    .lab { display: block; text-align: left; font-size: 0.75rem; font-weight: 600; color: #475569; margin: 0.55rem 0 0.2rem; }
+    .card input {
+      width: 100%; padding: 12px 14px; margin: 6px 0; border-radius: 10px; border: 1px solid #e2e8f0; background: #fafafe; font: 0.95rem var(--font);
+    }
+    .go { width: 100%; padding: 13px; margin: 0.85rem 0 6px; border: 0; border-radius: 10px; background: var(--violet); color: #fff; font-weight: 600; }
+    .ghost { width: 100%; padding: 12px; margin: 6px 0; border-radius: 10px; background: #fff; border: 1px solid #cfd1f2; color: var(--blue); font-weight: 600; }
+    .trust { margin: 1.15rem 0 0; font-size: 0.78rem; color: #64748b; }
+    .forgot { display: inline-block; margin-top: 0.85rem; font-size: 0.82rem; color: var(--blue); text-decoration: none; font-weight: 500; }
+
+    .app {
+      display: flex; max-width: 1100px; min-height: 640px; border: 1px solid var(--line);
+      border-radius: 14px; overflow: hidden; background: var(--paper);
+    }
+    .side { width: 230px; flex-shrink: 0; background: var(--surface); border-right: 1px solid var(--line); padding: 1rem 0.55rem; color: #475569; }
+    .side-brand { padding: 0.2rem 0.55rem 0; color: var(--blue); font-family: var(--display); font-weight: 700; }
+    .side-tag { display: block; font-size: 0.58rem; letter-spacing: .12em; text-transform: uppercase; color: #8b87a8; padding: 0.15rem 0.55rem 0.85rem; font-weight: 600; }
+    .side button {
+      display: block; width: 100%; text-align: left; border: 0; background: transparent; color: inherit;
+      border-radius: 10px; padding: 0.55rem 0.7rem; margin: 0 0 2px; font: 500 0.9rem var(--font);
+    }
+    .side button.on { background: #ece9fa; color: #3730a3; font-weight: 600; }
+    .main { flex: 1; background: #f7f6fb; min-width: 0; }
+    .head { display: flex; justify-content: space-between; align-items: center; padding: 1rem 1.25rem; background: var(--surface); border-bottom: 1px solid var(--line); }
+    .head h1 { margin: 0; font-size: 1.15rem; }
+    .head p { margin: 0; font-size: 0.82rem; color: var(--muted); }
+    .bell { width: 40px; height: 40px; border: 0; border-radius: 10px; background: #eeeaf8; }
+    .body { padding: 1.15rem 1.25rem 1.5rem; }
+    .kicker { margin: 0 0 0.25rem; font-size: 0.7rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+    .title { margin: 0 0 0.3rem; font-size: 1.4rem; }
+    .lead2 { margin: 0 0 1rem; font-size: 0.9rem; color: var(--muted); }
+    .kpis { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 0.75rem; margin-bottom: 0.9rem; }
+    .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 0.95rem 1rem; }
+    .kpi b { display: block; font-size: 1.3rem; }
+    .kpi span { font-size: 0.75rem; color: var(--muted); }
+    .cols { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 0.75rem; }
+    .box { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 1rem; }
+    .box h3 { margin: 0 0 0.75rem; font-size: 0.95rem; }
+    .row { display: grid; grid-template-columns: 3.5rem 1fr auto; gap: 0.5rem; align-items: center; padding: 0.55rem 0.7rem; background: #f8f7fc; border-radius: 8px; margin-bottom: 4px; font-size: 0.88rem; }
+    .row .t { color: #475569; font-weight: 600; }
+    .row .p { color: var(--muted); font-size: 0.8rem; }
+    .ok { font-size: 0.7rem; font-weight: 700; color: #047857; text-transform: uppercase; }
+    @media (max-width: 800px) {
+      .app { flex-direction: column; }
+      .side { width: 100%; }
+      .kpis, .cols { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="banner">
+    <strong>Prévia.</strong> Números e nomes abaixo são exemplos de layout — não vêm do banco.
+    O login e o casco claro já estão no app; esta página só mostra lado a lado, sem login.
+  </div>
+  <p class="note">Wordmark SkinClinic, paleta azul-violeta. Sem símbolo gráfico.</p>
+  <div class="tabs" role="tablist">
+    <button type="button" class="on" data-p="login">1. Login</button>
+    <button type="button" data-p="hoje">2. Hoje</button>
+  </div>
+  <div class="stage">
+    <div class="panel on" id="p-login">
+      <div class="login-bg">
+        <div class="card">
+          <h1 class="word">SkinClinic</h1>
+          <p class="tag">Beleza com propósito</p>
+          <p class="lead">Acesso ao sistema</p>
+          <label class="lab">Email</label>
+          <input type="email" placeholder="Digite seu email" readonly />
+          <label class="lab">Senha</label>
+          <input type="password" placeholder="Digite sua senha" readonly />
+          <button type="button" class="go">Entrar</button>
+          <button type="button" class="ghost">Entrar com Google</button>
+          <button type="button" class="ghost">Criar conta</button>
+          <a class="forgot" href="#">Esqueci minha senha</a>
+          <p class="trust">Sistema profissional para administrar a clínica.</p>
+        </div>
+      </div>
+    </div>
+    <div class="panel" id="p-hoje">
+      <div class="app">
+        <aside class="side">
+          <div class="side-brand">
+            SkinClinic
+          </div>
+          <span class="side-tag">Beleza com propósito</span>
+          <button type="button" class="on">Hoje</button>
+          <button type="button">Agenda</button>
+          <button type="button">Clientes</button>
+          <button type="button">CRM</button>
+          <button type="button">Financeiro</button>
+          <button type="button">Estoque</button>
+        </aside>
+        <div class="main">
+          <header class="head">
+            <div>
+              <h1>SkinClinic</h1>
+              <p>Hoje</p>
+            </div>
+            <button type="button" class="bell" aria-label="Notificações">🔔</button>
+          </header>
+          <div class="body">
+            <p class="kicker">Hoje na clínica</p>
+            <h2 class="title">O que olhar agora</h2>
+            <p class="lead2">Aqui está o que importa hoje na sua clínica. Você decide.</p>
+            <div class="kpis">
+              <div class="kpi"><b>4</b><span>hoje</span></div>
+              <div class="kpi"><b>2</b><span>confirmados</span></div>
+              <div class="kpi"><b>0</b><span>atrasos</span></div>
+              <div class="kpi"><b>R$ 1.280,00</b><span>previsto</span></div>
+            </div>
+            <div class="cols">
+              <div class="box">
+                <h3>Agendamentos de hoje</h3>
+                <div class="row"><span class="t">09:00</span><span>Ana Souza<br><span class="p">Limpeza de pele</span></span><span class="ok">Ok</span></div>
+                <div class="row"><span class="t">11:30</span><span>Carla Mendes<br><span class="p">Consulta</span></span><span class="ok">Ok</span></div>
+              </div>
+              <div class="box">
+                <h3>Atenção</h3>
+                <p class="lead2" style="margin:0">Nada urgente. Bom sinal.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    document.querySelectorAll(".tabs button").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tabs button").forEach((b) => b.classList.remove("on"));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.remove("on"));
+        btn.classList.add("on");
+        document.getElementById("p-" + btn.dataset.p).classList.add("on");
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prévia item a item — SkinClinic</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --ink: #1a1916;
+      --mute: #6f6a63;
+      --line: #e4dfd6;
+      --paper: #f4f0ea;
+      --porcelain: #fbf9f5;
+      --white: #fffcf8;
+      --sage: #355c4a;
+      --sage-soft: #dce8e1;
+      --sage-ink: #1e3d30;
+      --sky: #d8e2ef;
+      --sky-ink: #2a3d58;
+      --blush: #ead6cc;
+      --gold: #9a7b4f;
+      --warn: #8a3a20;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; }
+    body {
+      font-family: "DM Sans", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(1200px 500px at 10% -10%, #efe4d4 0%, transparent 55%),
+        radial-gradient(900px 420px at 100% 0%, #d9e6de 0%, transparent 50%),
+        var(--paper);
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    body::before {
+      content: "";
+      pointer-events: none;
+      position: fixed;
+      inset: 0;
+      opacity: .035;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+      z-index: 8;
+    }
+    .bar {
+      z-index: 2;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 18px 28px 8px;
+      font-size: 12px;
+      color: var(--mute);
+      letter-spacing: .02em;
+    }
+    .bar em { font-family: "Instrument Serif", serif; font-style: italic; color: var(--ink); font-size: 16px; }
+    .app {
+      display: grid;
+      grid-template-columns: 248px 1fr;
+      min-height: 0;
+      padding: 8px 20px 24px;
+      gap: 18px;
+    }
+    nav {
+      background: color-mix(in srgb, var(--white) 82%, transparent);
+      backdrop-filter: blur(18px);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      overflow: auto;
+      padding: 22px 14px 28px;
+    }
+    .mark {
+      padding: 4px 12px 18px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 10px;
+    }
+    .mark small { display: block; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+    .mark b { font-family: "Instrument Serif", serif; font-size: 26px; font-weight: 400; letter-spacing: -.03em; }
+    nav p {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      color: var(--gold);
+      padding: 16px 12px 6px;
+    }
+    nav button {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      border: 0;
+      background: transparent;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font: 500 13.5px inherit;
+      color: var(--ink);
+      cursor: pointer;
+    }
+    nav button i {
+      font-style: normal;
+      font-size: 11px;
+      color: var(--mute);
+      width: 18px;
+      font-variant-numeric: tabular-nums;
+    }
+    nav button.on {
+      background: var(--ink);
+      color: var(--white);
+    }
+    nav button.on i { color: #cbbfae; }
+    main { overflow: auto; min-width: 0; padding: 6px 8px 32px 4px; }
+    .kicker {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 8px;
+    }
+    h2.display {
+      font-family: "Instrument Serif", serif;
+      font-size: clamp(32px, 4vw, 46px);
+      font-weight: 400;
+      letter-spacing: -.03em;
+      line-height: 1.05;
+      margin-bottom: 10px;
+    }
+    .hint {
+      font-size: 15px;
+      color: var(--mute);
+      margin: 0 0 22px;
+      max-width: 54ch;
+      line-height: 1.5;
+    }
+    .stage {
+      background: var(--porcelain);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 22px;
+      box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 24px 50px -32px rgba(26,25,22,.28);
+    }
+    .win {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 16px;
+    }
+    .win span { width: 9px; height: 9px; border-radius: 50%; background: #e4dfd6; }
+    .win span:nth-child(1) { background: #e2c4b6; }
+    .win span:nth-child(2) { background: #d8c9a4; }
+    .win span:nth-child(3) { background: #c5d4c8; }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 12px;
+    }
+    .row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding: 13px 0;
+      border-bottom: 1px solid var(--line);
+      font-size: 14.5px;
+    }
+    .row:last-child { border-bottom: 0; padding-bottom: 0; }
+    .row:first-child { padding-top: 0; }
+    .muted { color: var(--mute); font-size: 12.5px; }
+    .btn {
+      background: var(--ink);
+      color: var(--white);
+      border: 0;
+      border-radius: 999px;
+      padding: 10px 18px;
+      font: 600 13px inherit;
+      cursor: pointer;
+    }
+    .btn-line {
+      background: transparent;
+      color: var(--ink);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 8px 14px;
+      font: 600 12.5px inherit;
+      cursor: pointer;
+    }
+    .pills { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0 16px; }
+    .pill {
+      background: #efeae2;
+      border-radius: 99px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .pill.on { background: var(--ink); color: var(--white); }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .blk {
+      background: var(--sage-soft);
+      color: var(--sage-ink);
+      border-radius: 10px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      margin-top: 8px;
+      line-height: 1.35;
+    }
+    .blk b { display: block; font-size: 13.5px; }
+    .blk.b { background: var(--sky); color: var(--sky-ink); }
+    .kpi { display: flex; gap: 28px; margin-bottom: 16px; flex-wrap: wrap; }
+    .kpi span { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--mute); }
+    .kpi b {
+      font-family: "Instrument Serif", serif;
+      font-size: 28px;
+      font-weight: 400;
+      color: var(--ink);
+      letter-spacing: -.03em;
+    }
+    .field { margin-bottom: 14px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+    input, select {
+      width: 100%;
+      height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 0 12px;
+      font: 14.5px inherit;
+      background: var(--white);
+    }
+    .photo {
+      width: 76px;
+      height: 76px;
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 30% 20%, #f3e4d8, transparent 50%),
+        linear-gradient(160deg, #d8c4b4, #c9b8a8);
+      display: grid;
+      place-items: center;
+      font-size: 18px;
+      font-family: "Instrument Serif", serif;
+      color: #5c4638;
+    }
+    .photo.wide {
+      width: 100%;
+      height: 150px;
+      font-size: 13px;
+      font-family: "DM Sans", sans-serif;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      color: #5a4a3e;
+    }
+    .photo.wide.after {
+      background:
+        radial-gradient(circle at 70% 30%, #efe8dc, transparent 45%),
+        linear-gradient(160deg, #c9d4c8, #b7c4b8);
+    }
+    .hero-login {
+      min-height: 320px;
+      border-radius: 18px;
+      padding: 28px;
+      color: #f7f1e8;
+      background:
+        radial-gradient(600px 280px at 20% 10%, rgba(234, 214, 196, .35), transparent 50%),
+        linear-gradient(165deg, #1f2a24 0%, #2a2420 55%, #1a1916 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .hero-login b {
+      font-family: "Instrument Serif", serif;
+      font-size: 36px;
+      font-weight: 400;
+      letter-spacing: -.03em;
+    }
+    .hero-login p { margin-top: 10px; max-width: 26ch; color: #c9c0b4; font-size: 15px; line-height: 1.45; }
+    .status { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: var(--sage); }
+    .week {
+      display: grid;
+      grid-template-columns: 48px repeat(3, 1fr);
+      gap: 8px;
+      font-size: 12px;
+    }
+    .week .h { color: var(--mute); padding: 0 0 8px; font-weight: 600; }
+    .slot { height: 22px; border-radius: 6px; background: #efeae2; }
+    .slot.a { background: var(--sage-soft); }
+    .slot.b { background: var(--sky); }
+    .refs {
+      margin-top: 18px;
+      font-size: 12px;
+      color: var(--mute);
+      max-width: 62ch;
+      line-height: 1.45;
+    }
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      nav { display: none; }
+      .grid2, .week { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <span><em>SkinClinic</em> · prévia — o app real não muda até você aprovar</span>
+    <span>Tour visual · não são dados do banco</span>
+  </div>
+  <div class="app">
+    <nav id="nav">
+      <div class="mark"><small>Casa de pele</small><b>Tour</b></div>
+    </nav>
+    <main id="main"></main>
+  </div>
+  <script>
+    const items = [
+      { id: "login", g: "Acesso", t: "Login",
+        h: "Como a Apple trata produto: um objeto, muito ar, uma frase. O painel é material — luz de consultório, não degradê roxo.",
+        ref: "Apple Store login + Boulevard (calma, spa). Evitar Zenoti/SaaS roxo.",
+        html: `<div class="grid2">
+          <div class="hero-login">
+            <small style="letter-spacing:.16em;text-transform:uppercase;font-size:10px;color:#c4b49a">Clínica Aurora</small>
+            <b>A pele, com método.</b>
+            <p>Agenda, pacientes e caixa no mesmo lugar — com a mesma precisão de um horário marcado.</p>
+          </div>
+          <div class="card" style="margin:0;padding:28px 24px">
+            <p class="kicker">Equipe</p>
+            <h2 class="display" style="font-size:32px">Entrar</h2>
+            <div class="field"><label>E-mail</label><input value="aurora@clinica.com"></div>
+            <div class="field"><label>Senha</label><input type="password" value="••••••••"></div>
+            <button class="btn" type="button">Entrar</button>
+            <button class="btn-line" type="button" style="margin-top:10px;width:100%">Continuar com Google</button>
+            <p class="muted" style="margin-top:16px">Esqueci a senha · Criar conta</p>
+          </div>
+        </div>` },
+      { id: "hoje", g: "Operação", t: "Hoje",
+        h: "A recepção vê pessoas, não um gráfico. Três números grandes, como um relógio de mesa. O resto é a fila da manhã.",
+        ref: "Boulevard front desk. Gráfico só se pedir — Aesthetic Record não abre o dia com pizza chart.",
+        html: `<div class="kpi"><span><b>4</b>hoje</span><span><b>3</b>confirmados</span><span><b>1.120</b>previsto</span></div>
+        <div class="card">
+          <div class="row"><span><b>09:00</b> Ana Souza · Limpeza</span><span class="status">CHEGOU</span></div>
+          <div class="row"><span><b>10:30</b> Carla Mendes · Retorno</span><button class="btn-line" type="button">WhatsApp</button></div>
+          <div class="row"><span><b>14:00</b> Beatriz · Avaliação</span><span class="muted">Aguarda</span></div>
+          <div class="row"><span><b>16:15</b> Juliana · Protocolo</span><button class="btn-line" type="button">WhatsApp</button></div>
+        </div>` },
+      { id: "agenda", g: "Operação", t: "Agenda",
+        h: "A grade é o produto. Cor por profissional, como Cliniko. O vazio também é clicável — o horário ainda não existe.",
+        ref: "Cliniko (Dia / 3 dias / Semana) + Apple Calendar (blocos limpos, sem ruído).",
+        html: `<div class="pills"><span class="pill">Dia</span><span class="pill on">3 dias</span><span class="pill">Semana</span></div>
+        <div class="week">
+          <div></div>
+          <div class="h">Ter 16</div>
+          <div class="h">Qua 17</div>
+          <div class="h">Qui 18</div>
+          <div class="muted">09</div><div class="blk"><b>Ana Souza</b>Limpeza · Aurora</div><div class="slot"></div><div class="slot"></div>
+          <div class="muted">10</div><div class="blk"><b>Carla M.</b>Retorno · Aurora</div><div class="blk b"><b>Beatriz</b>Avaliação · Lia</div><div class="slot"></div>
+          <div class="muted">14</div><div class="slot"></div><div class="slot"></div><div class="blk"><b>Juliana</b>Protocolo · Aurora</div>
+        </div>` },
+      { id: "pacientes", g: "Operação", t: "Pacientes",
+        h: "Uma lista densa, como Contatos da Apple: nome, último contato, o que ela faz aqui. A ficha abre depois.",
+        ref: "Jane (busca rápida) + Apple Contacts. Sem formulário de 30 campos na lista.",
+        html: `<div class="card"><input placeholder="Buscar nome, telefone ou CPF"></div>
+        <div class="card">
+          <div class="row"><div><b>Ana Souza</b><div class="muted">11 9… · última visita 16 set</div></div><span class="muted">Limpeza</span></div>
+          <div class="row"><div><b>Carla Mendes</b><div class="muted">21 9… · retorno amanhã</div></div><span class="muted">Retorno</span></div>
+          <div class="row"><div><b>Beatriz Lima</b><div class="muted">Nova</div></div><span class="muted">Avaliação</span></div>
+        </div>` },
+      { id: "ficha", g: "Operação", t: "Ficha da paciente",
+        h: "A ficha é um retrato. Iniciais sobre um tom de pele, não um avatar cinza. Protocolo e fotos moram aqui.",
+        ref: "Aesthetic Record (chart + fotos) com a calma de Boulevard. Copiloto só como “Sugerir”.",
+        html: `<div class="card">
+          <div style="display:flex;gap:16px;align-items:center">
+            <div class="photo">AS</div>
+            <div><h2 class="display" style="font-size:32px;margin:0">Ana Souza</h2><p class="muted">Alergia: látex · Fototipo III</p></div>
+            <button class="btn" type="button" style="margin-left:auto">Novo horário</button>
+          </div>
+          <div class="pills" style="margin-top:18px">
+            <span class="pill on">Resumo</span>
+            <span class="pill">Anamnese</span>
+            <span class="pill">Fotos</span>
+            <span class="pill">Protocolo</span>
+            <span class="pill">Financeiro</span>
+          </div>
+          <p class="muted">Último: limpeza 16/09 · Próximo: retorno 17/09 · Copiloto só nesta ficha.</p>
+        </div>` },
+      { id: "procs", g: "Operação", t: "Procedimentos",
+        h: "Catálogo curto, como uma carta de tratamentos. Duração e preço alinhados à direita, como um menu.",
+        ref: "Jane service types + Calendly (duração visível). IA de preço atrás de “Ajustar”.",
+        html: `<div class="card">
+          <div class="row"><b>Limpeza de pele</b><span>60 min · R$ 280</span></div>
+          <div class="row"><b>Avaliação</b><span>45 min · R$ 0</span></div>
+          <div class="row"><b>Protocolo clareador</b><span>40 min · R$ 450</span></div>
+        </div>` },
+      { id: "fin", g: "Operação", t: "Financeiro",
+        h: "Números como display Apple: grandes, serifados, sem dashboard de 8 cards. O extrato é a verdade do dia.",
+        ref: "Apple Wallet (saldo + lista) em vez de ERP. DRE e contador em abas.",
+        html: `<div class="kpi"><span><b>12.400</b>entradas</span><span><b>4.100</b>saídas</span><span><b>8.300</b>saldo</span></div>
+        <div class="pills"><span class="pill on">Extrato</span><span class="pill">DRE</span><span class="pill">Contador</span><span class="pill">Custo fixo</span></div>
+        <div class="card">
+          <div class="row"><span>16/09 Limpeza Ana</span><b style="color:var(--sage)">+ 280</b></div>
+          <div class="row"><span>15/09 Produtos</span><b>− 640</b></div>
+        </div>` },
+      { id: "equipe", g: "Operação", t: "Equipe",
+        h: "Cada profissional tem uma cor — a mesma da agenda. Papel em uma linha, sem tela de permissões infinita.",
+        ref: "Cliniko practitioner colors. Convite no mesmo card.",
+        html: `<div class="card">
+          <div class="row"><div><b>Dra. Aurora</b><div class="muted">Master · sage na agenda</div></div><span class="muted">Editar</span></div>
+          <div class="row"><div><b>Dra. Lia</b><div class="muted">Gestor · azul</div></div><span class="muted">Editar</span></div>
+          <div class="row"><div><b>Recepção</b><div class="muted">Funcionário · só agenda e pacientes</div></div><span class="muted">Editar</span></div>
+        </div>` },
+      { id: "crm", g: "Relacionar", t: "CRM e espera",
+        h: "Três listas humanas. Uma ação por linha. Não é calendário de Instagram.",
+        ref: "Boulevard waitlist + Jane recalls. Marketing fica fora da recepção.",
+        html: `<div class="card">
+          <div class="row"><div><b>Inativa 90 dias</b><div class="muted">Marina Costa</div></div><button class="btn-line" type="button">WhatsApp</button></div>
+          <div class="row"><div><b>Espera</b><div class="muted">Paula — limpeza, qualquer terça</div></div><button class="btn-line" type="button">Encaixar</button></div>
+        </div>` },
+      { id: "copiloto", g: "Assistente", t: "Copiloto",
+        h: "Não compete com a agenda. É um painel à direita, com voz baixa: a profissional decide.",
+        ref: "Apple Intelligence: assistente no canto, nunca o produto. Sem item no menu raiz.",
+        html: `<div class="card" style="max-width:380px;margin-left:auto">
+          <p class="kicker">Assistente</p>
+          <p class="muted">Não substitui a avaliação clínica</p>
+          <p style="margin:14px 0;font-size:16px;line-height:1.45;font-family:'Instrument Serif',serif">Ana fez limpeza ontem. Sugerir retorno em 30 dias e reforço de fotoproteção.</p>
+          <button class="btn" type="button">Usar na ficha</button>
+        </div>` },
+      { id: "pele", g: "Assistente", t: "Fotos e pele",
+        h: "Antes e depois como duas placas de luz — material, não quadrado cinza. Termo assinado. Nada de ia_preliminar no portal.",
+        ref: "Aesthetic Record photo chart. Portal da paciente nunca vê rascunho de IA.",
+        html: `<div class="grid2">
+          <div class="card" style="padding:12px"><div class="photo wide">Antes · 12/08</div></div>
+          <div class="card" style="padding:12px"><div class="photo wide after">Depois · 16/09</div></div>
+        </div>` },
+      { id: "portal", g: "Paciente", t: "Portal / agendar",
+        h: "Três passos grandes, como um produto Apple para quem não é da equipe. Sem chrome de software clínico.",
+        ref: "Jane self-booking + Calendly. Botões grandes, um serviço por linha.",
+        html: `<div class="card" style="max-width:420px;margin:0 auto">
+          <p class="kicker">Clínica Aurora</p>
+          <h2 class="display" style="font-size:36px">Agendar</h2>
+          <div class="pills"><span class="pill on">1 Serviço</span><span class="pill">2 Dia</span><span class="pill">3 Hora</span></div>
+          <div class="row">Avaliação · 45 min</div>
+          <div class="row">Limpeza · 60 min</div>
+        </div>` },
+      { id: "estoque", g: "Casa", t: "Estoque e notas",
+        h: "Compras com a mesma tipografia do caixa. OCR some do menu e vira “Ler nota”.",
+        ref: "Operação de clínica, não ERP. Validade visível como na ficha.",
+        html: `<div class="card">
+          <div class="row"><b>Ácido 20%</b><span class="muted">12 un · vence 11/26</span></div>
+          <div class="row"><b>Toalha TNT</b><span style="color:var(--warn);font-size:12px;font-weight:700">Abaixo do mínimo</span></div>
+        </div>` },
+      { id: "config", g: "Casa", t: "Configurações",
+        h: "Uma lista, como Ajustes no iPhone. Pagamento no app continua desligado.",
+        ref: "Apple Settings. “Para clínicas” vira Ajuda.",
+        html: `<div class="card">
+          <div class="row">Clínica e logo</div>
+          <div class="row">Horários e salas</div>
+          <div class="row">Taxas da maquininha</div>
+          <div class="row">Termos e mensagens</div>
+          <div class="row">Backup e exportar</div>
+        </div>` }
+    ];
+    const nav = document.getElementById("nav");
+    const main = document.getElementById("main");
+    let lastG = "";
+    items.forEach((it, i) => {
+      if (it.g !== lastG) {
+        const p = document.createElement("p"); p.textContent = it.g; nav.appendChild(p); lastG = it.g;
+      }
+      const b = document.createElement("button");
+      b.type = "button";
+      b.innerHTML = "<i>" + String(i + 1).padStart(2, "0") + "</i>" + it.t.split(" (")[0];
+      b.dataset.i = i;
+      nav.appendChild(b);
+    });
+    function show(i) {
+      const it = items[i];
+      nav.querySelectorAll("button").forEach((b) => b.classList.toggle("on", Number(b.dataset.i) === i));
+      main.innerHTML = `<p class="kicker">${it.g}</p><h2 class="display">${it.t}</h2><p class="hint">${it.h}</p><div class="stage"><div class="win" aria-hidden="true"><span></span><span></span><span></span></div>${it.html}</div><p class="refs">${it.ref}</p>`;
+    }
+    nav.onclick = (e) => { const b = e.target.closest("button"); if (b) show(Number(b.dataset.i)); };
+    document.addEventListener("keydown", (e) => {
+      const on = nav.querySelector("button.on");
+      const i = on ? Number(on.dataset.i) : 0;
+      if (e.key === "ArrowDown" || e.key === "ArrowRight") show(Math.min(items.length - 1, i + 1));
+      if (e.key === "ArrowUp" || e.key === "ArrowLeft") show(Math.max(0, i - 1));
+    });
+    show(0);
+  </script>
+</body>
+</html>

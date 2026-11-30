@@ -33,6 +33,7 @@ export const RLS_TABLES = [
   "package_consumptions",
   "estoque_consumo",
   "agenda_waitlist",
+  "anamnese_mapa_marcacoes",
 ];
 
 export const RLS_TABLES_OPTIONAL = new Set([
@@ -52,6 +53,7 @@ export const RLS_TABLES_OPTIONAL = new Set([
   "package_consumptions",
   "estoque_consumo",
   "agenda_waitlist",
+  "anamnese_mapa_marcacoes",
 ]);
 
 export const RLS_BUCKETS = ["analise-pele-fotos", "client-photos", "anamnese-fotos"];
