@@ -46,7 +46,7 @@ export function proximoPassoJornada({
     texto_validado: a?.texto_validado || null,
   }));
   const validadas = limpas.filter((a) => a.texto_validado);
-  const aguardando = limpas.filter((a) => a.status === "pending_validation");
+  const aguardando = limpas.filter((a) => a.status === "pending_validation" || a.status === "pendente");
   if (aguardando.length && !validadas.length) {
     return {
       estado: "aguardando",
@@ -98,7 +98,7 @@ export function buildPortalJornada({
     texto_validado: a?.texto_validado || null,
   }));
   const validadas = limpas.filter((a) => a.texto_validado);
-  const aguardando = limpas.filter((a) => a.status === "pending_validation");
+  const aguardando = limpas.filter((a) => a.status === "pending_validation" || a.status === "pendente");
   let peleEstado = "disponivel";
   let peleDetalhe = "Pré-análise com fotos. Não é diagnóstico; o profissional valida.";
   if (validadas.length) {

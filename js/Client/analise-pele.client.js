@@ -56,6 +56,14 @@ const PERGUNTAS = [
 export async function init() {
   step = 0;
   state = { consentimento: false, sou_menor: false, menor_responsavel: "", imagens: [], respostas: {} };
+  // Quem já enviou abre na lista: é lá que a devolutiva validada aparece
+  // (antes só dava para chegar nela depois de enviar outra análise).
+  try {
+    const anteriores = await getAnalisesPeleByToken();
+    if (anteriores.length) step = 5;
+  } catch (_) {
+    step = 0;
+  }
   render();
 }
 
@@ -300,7 +308,7 @@ async function renderListaAnalises() {
     const list = await getAnalisesPeleByToken();
     const items = list.length
       ? list.map((a) => {
-          const statusLabel = a.status === "pending_validation" ? "Aguardando validação" : a.status === "validated" || a.status === "incorporated" ? "Validada pela clínica" : a.status;
+          const statusLabel = (a.status === "pending_validation" || a.status === "pendente") ? "Aguardando validação" : a.status === "validated" || a.status === "incorporated" ? "Validada pela clínica" : a.status;
           const devolutiva = (a.status === "validated" || a.status === "incorporated")
             ? (a.texto_validado || "").trim()
             : "";
@@ -312,7 +320,7 @@ async function renderListaAnalises() {
             <span class="analise-pele-status">${statusLabel}</span>
           </div>
           ${temDevolutiva ? `<div class="analise-pele-devolutiva">${devolutiva.split("\n").map((p) => `<p>${escapeHtml(p)}</p>`).join("")}</div>` : ""}
-          ${!temDevolutiva && (a.status === "pending_validation" || !a.status) ? '<p class="analise-pele-aguardando">Aguardando validação da clínica.</p>' : ""}
+          ${!temDevolutiva && (a.status === "pending_validation" || a.status === "pendente" || !a.status) ? '<p class="analise-pele-aguardando">Aguardando validação da clínica.</p>' : ""}
           ${!temDevolutiva && (a.status === "validated" || a.status === "incorporated") ? '<p class="analise-pele-sem-texto">Devolutiva disponível em contato com a clínica.</p>' : ""}
         </div>
       `;
