@@ -23,7 +23,9 @@ export async function listAnalisesPele(status = "pending_validation") {
       .select("id, client_id, imagens, respostas, ia_preliminar, status, validado_em, created_at, clients(name)")
       .order("created_at", { ascending: false })
   );
-  if (status) q = q.eq("status", status);
+  // Bancos antigos gravam a análise nova como "pendente"; sem isto ela nunca aparece para validar.
+  if (status === "pending_validation") q = q.in("status", ["pending_validation", "pendente"]);
+  else if (status) q = q.eq("status", status);
   const { data, error } = await q;
   if (error) throw error;
   return data ?? [];

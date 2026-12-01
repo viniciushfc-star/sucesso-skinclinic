@@ -46,7 +46,8 @@ export async function init() {
     };
   } catch (err) {
     console.error(err);
-    toast(err?.message || "Erro ao carregar rotina.");
+    // A mensagem do banco vem em inglês e técnica; a paciente vê só o próximo passo.
+    toast("Não foi possível carregar sua rotina agora. Tente de novo em instantes.");
     app.innerHTML = `
       <section class="client-header">
         <h2>Minha rotina de skincare</h2>
