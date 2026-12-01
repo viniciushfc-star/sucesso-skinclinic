@@ -8,10 +8,17 @@ import { createClient } from "@supabase/supabase-js";
 import { secretsEqual } from "../lib/http-security.js";
 import { recordWebhookFailure } from "../lib/observability.js";
 
-const supabase = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_SERVICE_KEY
-);
+// Criado na primeira consulta: sem as chaves (CI, testes) o arquivo ainda carrega,
+// e o segredo do webhook é conferido antes de qualquer acesso ao banco.
+let supabaseAdmin = null;
+function db() {
+  if (supabaseAdmin) return supabaseAdmin;
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_KEY;
+  if (!url || !key) throw new Error("SUPABASE_URL e SUPABASE_SERVICE_KEY são obrigatórios");
+  supabaseAdmin = createClient(url, key);
+  return supabaseAdmin;
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") {
@@ -37,7 +44,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const { data: conta, error: errConta } = await supabase
+  const { data: conta, error: errConta } = await db()
     .from("contas_vinculadas")
     .select("id, org_id, nome_exibicao")
     .eq("external_account_id", accountId)
@@ -51,7 +58,7 @@ export default async function handler(req, res) {
     });
   }
 
-  const { data: members } = await supabase
+  const { data: members } = await db()
     .from("organization_users")
     .select("user_id")
     .eq("org_id", conta.org_id)
@@ -97,7 +104,7 @@ export default async function handler(req, res) {
     return res.status(400).json({ error: "Nenhuma transação válida (date, amount obrigatórios)" });
   }
 
-  const { error: errInsert } = await supabase.from("financeiro").insert(rows);
+  const { error: errInsert } = await db().from("financeiro").insert(rows);
   if (errInsert) {
     if (errInsert.code === "23505") {
       return res.status(200).json({
@@ -115,7 +122,7 @@ export default async function handler(req, res) {
     return res.status(500).json({ error: "Erro ao gravar transações" });
   }
 
-  await supabase
+  await db()
     .from("contas_vinculadas")
     .update({ last_sync_at: new Date().toISOString() })
     .eq("id", conta.id);
