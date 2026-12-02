@@ -35,3 +35,4 @@
 -- Regra a partir daqui: todo script colar novo ganha uma migration com o mesmo conteúdo.
 -- 20261202130000_estoque_baixa_unica.sql — trava de baixa repetida no estoque (colar: supabase-estoque-baixa-unica-colar.sql)
 -- 20261202140000_estoque_produtos_parecidos.sql — apelidos, distintos, validade e juntar produtos (colar: supabase-estoque-produtos-parecidos-colar.sql)
+-- 20261202150000_whatsapp_clinica.sql — número de WhatsApp por clínica e lembrete do dia (colar: supabase-whatsapp-clinica-colar.sql)

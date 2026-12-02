@@ -3,6 +3,7 @@
  * Inclui quantidade de salas e tipos de procedimento por sala (para agendamento sem gargalo).
  */
 
+import { montarWhatsappClinica } from "./whatsapp-clinica-ficha.js";
 import { LOGO_TAMANHO_MAXIMO, logoEhVetor, tamanhoLogo } from "../utils/logo-clinica.js";
 import { getOrganizationProfile, updateOrganizationProfile, uploadOrgLogo } from "../services/organization-profile.service.js";
 import { listSalas, createSala, updateSala, desativarSala } from "../services/salas.service.js";
@@ -469,6 +470,7 @@ export async function init() {
   });
 
   bindIntegracoes(orgId);
+  montarWhatsappClinica(document.getElementById("empresaWhatsappClinica"));
 }
 
 function linhaStatus(ok, sim, nao) {
