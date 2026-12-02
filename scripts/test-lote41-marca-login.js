@@ -23,6 +23,8 @@ describe("marca e polish de login", () => {
     const ds = readFileSync(join(ROOT, "js/css/design-system.css"), "utf8");
     assert.match(ds, /--sc-teal:\s*#0f5c62/);
     const dash = readFileSync(join(ROOT, "dashboard.html"), "utf8");
-    assert.doesNotMatch(dash, /<circle/i);
+    // Os ícones de linha do menu usam <circle>; o que não pode voltar é o símbolo da marca.
+    assert.doesNotMatch(dash, /brand-mark/);
+    assert.doesNotMatch(dash.replace(/<svg class="sc-ico"[\s\S]*?<\/svg>/g, ""), /<circle/i);
   });
 });
