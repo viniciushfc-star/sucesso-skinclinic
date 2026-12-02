@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-nota-fiscal-colar.sql (entrou no projeto em 2026-12-02).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda NÃO aplicado no banco (aguarda o dono rodar no SQL Editor).
+-- Aplicado no banco em 2026-12-02 (rodado no SQL Editor).
 -- ============================================================
 -- Nota fiscal de serviço (NFS-e) pelo app — preparado, em stand by.
 --   organizations: dados fiscais da clínica (inscrição municipal, código
