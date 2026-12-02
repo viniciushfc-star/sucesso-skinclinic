@@ -51,6 +51,10 @@
     {
       "path": "/api/lembretes-auto",
       "schedule": "0 11 * * *"
+    },
+    {
+      "path": "/api/nfse-auto",
+      "schedule": "0 23 * * *"
     }
   ],
   "functions": {
