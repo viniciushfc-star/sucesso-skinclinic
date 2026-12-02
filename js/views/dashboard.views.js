@@ -554,6 +554,7 @@ async function renderCockpit() {
   }
   const calmo = diaCalmoHoje(k)
   document.getElementById("view-dashboard")?.classList.toggle("cockpit-dia-calmo", calmo)
+  prepararAnaliseDoDia(calmo)
   if (kpisEl) {
     kpisEl.classList.toggle("hidden", calmo)
     kpisEl.innerHTML = calmo
@@ -598,6 +599,28 @@ async function renderCockpit() {
       ? rows.join("")
       : `<p class="cockpit-empty">Sem lista de espera nem radar de retorno agora. Horários vagos estão na <a href="#" data-view="agenda">Agenda</a>.</p>`
   }
+}
+
+/**
+ * "Análise do dia" (ponto forte/fraco, o que mudou, por que mudou) fica dobrada
+ * abaixo da agenda: o Hoje abre direto no que fazer. Em dia calmo ela abre sozinha
+ * (é onde estão "Marcar horário" e "Ver a fila"). A escolha de abrir/fechar fica
+ * guardada neste aparelho.
+ */
+const CHAVE_ANALISE_ABERTA = "sc_hoje_analise_aberta"
+function prepararAnaliseDoDia(calmo) {
+  const det = document.getElementById("cockpitAnalise")
+  if (!det) return
+  let preferencia = null
+  try { preferencia = localStorage.getItem(CHAVE_ANALISE_ABERTA) } catch { /* sem armazenamento */ }
+  det._calmo = calmo
+  det.open = calmo || preferencia === "1"
+  if (det._ligado) return
+  det._ligado = true
+  det.addEventListener("toggle", () => {
+    if (det._calmo) return // aberta só porque o dia está calmo
+    try { localStorage.setItem(CHAVE_ANALISE_ABERTA, det.open ? "1" : "0") } catch { /* sem armazenamento */ }
+  })
 }
 
 function cardReuniao(tipo, item) {

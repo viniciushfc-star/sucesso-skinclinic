@@ -191,10 +191,6 @@
         </div>
         <div id="cockpitPaneHoje" class="cockpit-pane" role="tabpanel" aria-labelledby="cockpitTabHoje">
         <div class="cockpit-kpis" id="cockpitKpis" aria-live="polite"></div>
-        <section id="cockpitReuniao" class="cockpit-reuniao" aria-live="polite" aria-label="Reunião de hoje"></section>
-        <section id="cockpitFecharDia" class="cockpit-fechar-dia" aria-live="polite" aria-label="Fechar o dia"></section>
-        <div id="cockpitMudancaOntem" class="cockpit-mudanca-ontem" aria-live="polite"></div>
-        <div id="cockpitExecutive" class="cockpit-executive" aria-live="polite"></div>
         <div class="dashboard-agenda-hoje" id="dashboardAgendaHoje">
           <div class="dashboard-agenda-hoje-header">
             <h3 class="dashboard-agenda-hoje-title">Agendamentos de hoje</h3>
@@ -223,6 +219,13 @@
             <div id="cockpitOportunidadesList" class="cockpit-list"></div>
           </div>
         </div>
+        <section id="cockpitFecharDia" class="cockpit-fechar-dia" aria-live="polite" aria-label="Fechar o dia"></section>
+        <details class="cockpit-analise" id="cockpitAnalise">
+          <summary>Análise do dia: ponto forte, ponto fraco e o que mudou</summary>
+          <section id="cockpitReuniao" class="cockpit-reuniao" aria-live="polite" aria-label="Reunião de hoje"></section>
+          <div id="cockpitMudancaOntem" class="cockpit-mudanca-ontem" aria-live="polite"></div>
+          <div id="cockpitExecutive" class="cockpit-executive" aria-live="polite"></div>
+        </details>
         </div>
         <div id="cockpitPaneMes" class="cockpit-pane hidden" role="tabpanel" aria-labelledby="cockpitTabMes" hidden>
           <div class="cockpit-kpis" id="cockpitMesKpis" aria-live="polite"></div>
