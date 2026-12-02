@@ -118,3 +118,62 @@ export function respostasParaCopiar(fichaAnterior = {}) {
   }
   return out;
 }
+
+/* ---------- Assinatura da paciente na ficha ---------- */
+
+export const DECLARACAO_ANAMNESE =
+  "Declaro que as informações desta ficha são verdadeiras e completas. " +
+  "Fui orientada a avisar a clínica se algo mudar (gestação, medicamentos, alergias ou doenças).";
+
+/** Chave onde a assinatura fica dentro da ficha (não entra no texto assinado). */
+export const CHAVE_ASSINATURA = "assinatura_paciente";
+
+/** Texto estável das respostas (ordem das chaves fixa), sem a própria assinatura. */
+export function textoAssinadoAnamnese(ficha = {}) {
+  const ordenar = (v) => {
+    if (v == null) return null;
+    if (Array.isArray(v)) return v.map(ordenar);
+    if (typeof v === "object") {
+      const out = {};
+      for (const k of Object.keys(v).sort()) out[k] = ordenar(v[k]);
+      return out;
+    }
+    return v;
+  };
+  const sem = { ...(ficha || {}) };
+  delete sem[CHAVE_ASSINATURA];
+  return JSON.stringify(ordenar(sem));
+}
+
+/** SHA-256 (hex) das respostas, para ver depois se algo mudou após assinar. */
+export async function hashAnamnese(ficha = {}) {
+  const subtle = globalThis.crypto?.subtle;
+  if (!subtle) return "";
+  const buf = await subtle.digest("SHA-256", new TextEncoder().encode(textoAssinadoAnamnese(ficha)));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Monta o bloco de assinatura que vai junto da ficha salva. */
+export async function montarAssinaturaAnamnese({ ficha, nome, imagem, agora = new Date() }) {
+  return {
+    nome: String(nome || "").trim(),
+    imagem,
+    assinado_em: agora.toISOString(),
+    declaracao: DECLARACAO_ANAMNESE,
+    hash: await hashAnamnese(ficha),
+  };
+}
+
+/** "ok" = respostas iguais às assinadas; "mudou" = algo diferente; "" = sem assinatura. */
+export async function conferirAssinaturaAnamnese(ficha = {}) {
+  const a = ficha?.[CHAVE_ASSINATURA];
+  if (!a?.hash) return "";
+  return (await hashAnamnese(ficha)) === a.hash ? "ok" : "mudou";
+}
+
+/** Ficha sem a assinatura (imagem): para mandar à IA ou comparar respostas. */
+export function fichaSemAssinatura(ficha) {
+  if (!ficha || typeof ficha !== "object" || !(CHAVE_ASSINATURA in ficha)) return ficha;
+  const { [CHAVE_ASSINATURA]: _a, ...resto } = ficha;
+  return resto;
+}

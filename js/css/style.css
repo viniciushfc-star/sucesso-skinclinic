@@ -5742,3 +5742,52 @@ html{
 .anamnese-alertas ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
 .anamnese-alerta { font-size: .92rem; color: var(--sc-ink); }
 .anamnese-alerta--alto { font-weight: 600; color: var(--sc-err); }
+
+/* Busca de paciente por digitação (js/ui/busca-select.js) */
+.busca-select { position: relative; max-width: 420px; width: 100%; }
+.busca-select-input { width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; border-radius: 8px; border: 1px solid #cbd5e1; font-size: 1rem; background: #fff; }
+.busca-select-input:focus { outline: 2px solid var(--sc-teal); outline-offset: 1px; border-color: var(--sc-teal); }
+.busca-select-original { position: absolute !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.busca-select-lista { margin-top: 4px !important; max-height: 260px; overflow-y: auto; margin: 0; padding: 4px; list-style: none; background: #fff; border: 1px solid #cbd5e1; border-radius: 8px; box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12); }
+.busca-select-lista[hidden] { display: none; }
+.busca-select-lista li { padding: 0.6rem 0.75rem; border-radius: 6px; cursor: pointer; font-size: 0.95rem; }
+.busca-select-lista li.is-ativo, .busca-select-lista li:hover { background: #e6f2f2; }
+.busca-select-lista li[aria-selected="true"] { font-weight: 600; }
+.busca-select-lista .busca-select-vazio { color: #64748b; cursor: default; background: none; }
+
+/* Assinatura da paciente na anamnese */
+.anamnese-assinatura { margin: 1.25rem 0 1rem; padding: 1rem; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-paper); }
+.anamnese-assinatura[hidden] { display: none; }
+.anamnese-assinatura-topo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.anamnese-assinatura-topo h3 { margin: 0; font-size: 1rem; }
+.anamnese-assinatura-dica { margin: 0.35rem 0 0; color: var(--sc-ink-muted); font-size: 0.9rem; }
+.anamnese-assinatura-corpo { margin-top: 0.75rem; display: grid; gap: 0.5rem; }
+.anamnese-assinatura-corpo[hidden] { display: none; }
+.anamnese-assinatura-declaracao { margin: 0; padding: 0.75rem; background: #f1f7f7; border-radius: 8px; font-size: 0.95rem; line-height: 1.45; }
+.anamnese-assinatura-corpo label { font-weight: 600; }
+.anamnese-assinatura-corpo input { padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+.anamnese-assinatura-quadro canvas { display: block; width: 100%; height: 170px; background: #fff; border: 2px dashed var(--sc-line-strong); border-radius: var(--sc-radius); touch-action: none; cursor: crosshair; }
+.anamnese-assinatura-acoes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+.anamnese-badge-assinada { margin-left: 0.5rem; padding: 2px 8px; border-radius: 999px; background: var(--sc-teal); color: #fff; font-size: 0.75rem; font-weight: 600; }
+.anamnese-registro-assinatura { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px dashed var(--sc-line); }
+.anamnese-registro-assinatura-img { display: block; max-width: 280px; width: 100%; border: 1px solid var(--sc-line); border-radius: 6px; background: #fff; }
+.anamnese-assin-verif { margin: 0.35rem 0 0; font-size: 0.85rem; }
+.anamnese-assin-verif.is-ok { color: var(--sc-teal); }
+.anamnese-assin-verif.is-mudou { color: #b91c1c; font-weight: 600; }
+/* Selects escondidos sob os botões/busca: presos no próprio campo, sem criar rolagem lateral. */
+.anamnese-field--sn { position: relative; }
+.anamnese-sn-select, .busca-select-original { left: 0 !important; top: 0 !important; max-width: 1px !important; overflow: hidden !important; clip-path: inset(50%); }
+
+/* Ficha da paciente: seção Documentos */
+.cliente-documentos { margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-paper); }
+.cliente-documentos-titulo { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; font-size: 1.05rem; }
+.cliente-docs-badge { padding: 2px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+.cliente-docs-badge.is-pendente { background: #fef3c7; color: #92400e; }
+.cliente-docs-badge.is-ok { background: #e6f2f2; color: var(--sc-teal); }
+.cliente-docs-resumo { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+.cliente-doc { display: flex; gap: 0.6rem; align-items: flex-start; line-height: 1.4; }
+.cliente-doc-icone { flex: 0 0 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+.cliente-doc--ok .cliente-doc-icone { background: var(--sc-teal); color: #fff; }
+.cliente-doc--pendente .cliente-doc-icone { background: #f59e0b; color: #fff; }
+.cliente-doc--info .cliente-doc-icone { background: #e2e8f0; color: #475569; }
+.cliente-documentos .cliente-consent-block:first-of-type { border-top: 1px solid var(--sc-line); }

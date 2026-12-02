@@ -1821,6 +1821,25 @@
             <label for="anamneseConduta">Conduta do tratamento</label>
             <textarea id="anamneseConduta" placeholder="Plano, próximos passos, como conduzir o tratamento…" rows="3"></textarea>
           </div>
+          <section id="anamneseAssinatura" class="anamnese-assinatura" aria-labelledby="anamneseAssinaturaTitulo">
+            <div class="anamnese-assinatura-topo">
+              <h3 id="anamneseAssinaturaTitulo">Assinatura da paciente</h3>
+              <button type="button" id="btnAnamneseAssinar" class="btn-secondary">Paciente assina agora</button>
+            </div>
+            <p class="anamnese-assinatura-dica">Opcional. Entregue o celular ou tablet à paciente depois de conferir as respostas com ela.</p>
+            <div id="anamneseAssinaturaCorpo" class="anamnese-assinatura-corpo" hidden>
+              <p id="anamneseAssinaturaDeclaracao" class="anamnese-assinatura-declaracao"></p>
+              <label for="anamneseAssinaturaNome">Nome completo da paciente</label>
+              <input type="text" id="anamneseAssinaturaNome" autocomplete="off">
+              <div class="anamnese-assinatura-quadro">
+                <canvas id="anamneseQuadroAssinatura" aria-label="Quadro para a paciente assinar com o dedo ou o mouse"></canvas>
+              </div>
+              <div class="anamnese-assinatura-acoes">
+                <button type="button" id="btnAnamneseLimparAssinatura" class="btn-link">Limpar e assinar de novo</button>
+                <button type="button" id="btnAnamneseCancelarAssinatura" class="btn-link">Salvar sem assinatura</button>
+              </div>
+            </div>
+          </section>
           <button type="button" id="btnAnamneseSalvar" class="btn-primary">Salvar ficha</button>
         </div>
         <div id="anamneseSemCliente" class="anamnese-sem-cliente hidden">
