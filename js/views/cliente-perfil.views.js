@@ -305,17 +305,14 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
         </div>
       </div>
 
-      <div class="cliente-perfil-tabs">
+      <div class="cliente-perfil-tabs" role="tablist" aria-label="Seções da ficha">
         <button type="button" class="tab-btn active" data-tab="dados">Dados</button>
         <button type="button" class="tab-btn" data-tab="historico">Histórico</button>
         <button type="button" class="tab-btn" data-tab="protocolo">Protocolo</button>
-        <details class="perfil-tabs-mais">
-          <summary>Mais</summary>
-          <button type="button" class="tab-btn" data-tab="evolucao">Evolução</button>
-          <button type="button" class="tab-btn" data-tab="rotina-skincare">Skincare</button>
-          <button type="button" class="tab-btn" data-tab="pacotes">Pacotes</button>
-          <button type="button" class="tab-btn" data-tab="orcamentos">Orçamentos</button>
-        </details>
+        <button type="button" class="tab-btn" data-tab="evolucao">Evolução</button>
+        <button type="button" class="tab-btn" data-tab="rotina-skincare">Skincare</button>
+        <button type="button" class="tab-btn" data-tab="pacotes">Pacotes</button>
+        <button type="button" class="tab-btn" data-tab="orcamentos">Orçamentos</button>
       </div>
 
       <div id="tabDados" class="tab-pane active">
@@ -2112,6 +2109,8 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         p.classList.remove("active");
       });
       btn.classList.add("active");
+      // No celular as abas rolam para o lado: deixa a escolhida à vista.
+      btn.scrollIntoView?.({ block: "nearest", inline: "nearest" });
       const paneId = tab === "dados" ? "tabDados" : tab === "historico" ? "tabHistorico" : tab === "protocolo" ? "tabProtocolo" : tab === "evolucao" ? "tabEvolucao" : tab === "pacotes" ? "tabPacotes" : tab === "orcamentos" ? "tabOrcamentos" : "tabRotinaSkincare";
       const pane = document.getElementById(paneId);
       if (pane) {

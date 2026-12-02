@@ -5791,3 +5791,20 @@ html{
 .cliente-doc--pendente .cliente-doc-icone { background: #f59e0b; color: #fff; }
 .cliente-doc--info .cliente-doc-icone { background: #e2e8f0; color: #475569; }
 .cliente-documentos .cliente-consent-block:first-of-type { border-top: 1px solid var(--sc-line); }
+
+/* Ficha da paciente: todas as abas numa faixa (rola para o lado no celular). */
+.cliente-perfil-tabs { flex-wrap: nowrap; scrollbar-width: thin; -webkit-overflow-scrolling: touch; scroll-padding-inline: 1rem; }
+.cliente-perfil-tabs .tab-btn { flex: 0 0 auto; white-space: nowrap; }
+
+/* Hoje: análise do dia dobrada abaixo da agenda */
+.cockpit-analise { margin-top: 1rem; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-paper); }
+.cockpit-analise > summary { cursor: pointer; padding: 0.85rem 1rem; font-weight: 600; color: var(--sc-ink); list-style: none; display: flex; align-items: center; gap: 0.5rem; }
+.cockpit-analise > summary::-webkit-details-marker { display: none; }
+.cockpit-analise > summary::before { content: "▸"; color: var(--sc-teal); transition: transform 0.15s; }
+.cockpit-analise[open] > summary::before { transform: rotate(90deg); }
+.cockpit-analise > :not(summary) { margin-left: 1rem; margin-right: 1rem; }
+.cockpit-analise[open] { padding-bottom: 0.75rem; }
+/* Dia calmo: a mensagem "Hoje está calmo" aparece direto, sem o título dobrável. */
+.cockpit-dia-calmo .cockpit-analise { border: none; background: none; margin-top: 0; }
+.cockpit-dia-calmo .cockpit-analise > summary { display: none; }
+.cockpit-dia-calmo .cockpit-analise > :not(summary) { margin-left: 0; margin-right: 0; }
