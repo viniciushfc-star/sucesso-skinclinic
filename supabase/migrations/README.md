@@ -6,3 +6,30 @@
 -- 20260920120000_p0_tenant_portal_storage.sql — whatsapp_logs RLS, fotos privadas, hash do token do portal
 -- 20261008120000_fase0_create_clinic.sql — RPC create_clinic + RLS dono criar clínica (colar: supabase-fase0-criar-clinica-colar.sql)
 -- 20261009120000_fase0_protocolo_consumo.sql — trigger aplicado → estoque_consumo (colar: supabase-fase0-protocolo-consumo-colar.sql)
+--
+-- Consolidação de 02/12/2026: scripts colar que não tinham migration (conteúdo idêntico, conferido no banco).
+-- 20261202120000_estoque_lotes.sql — (colar: supabase-estoque-lotes-colar.sql)
+-- 20261202120100_fase0_agenda_pacote_eventos.sql — (colar: supabase-fase0-agenda-pacote-eventos-colar.sql)
+-- 20261202120200_fase0_baixa_procedimento.sql — (colar: supabase-fase0-baixa-procedimento-colar.sql)
+-- 20261202120300_fase0_cobrancas_app.sql — (colar: supabase-fase0-cobrancas-app-colar.sql)
+-- 20261202120400_fase0_crm_salas_plano.sql — (colar: supabase-fase0-crm-salas-plano-colar.sql)
+-- 20261202120500_fase0_editar_cliente_produto.sql — (colar: supabase-fase0-editar-cliente-produto-colar.sql)
+-- 20261202120600_fase0_empresa_agenda.sql — (colar: supabase-fase0-empresa-agenda-colar.sql)
+-- 20261202120700_fase0_equipe_fotos_convite.sql — (colar: supabase-fase0-equipe-fotos-convite-colar.sql)
+-- 20261202120800_fase0_portal_login.sql — (colar: supabase-fase0-portal-login-colar.sql)
+-- 20261202120900_fase0_quem_vendeu.sql — (colar: supabase-fase0-quem-vendeu-colar.sql)
+-- 20261202121000_fase0_skincare_mercado.sql — (colar: supabase-fase0-skincare-mercado-colar.sql)
+-- 20261202121100_fase0_waitlist.sql — (colar: supabase-fase0-waitlist-colar.sql)
+-- 20261202121200_produto_posse.sql — (colar: supabase-produto-posse-colar.sql)
+-- 20261202121300_mapa_anatomico.sql — (colar: supabase-mapa-anatomico-colar.sql)
+-- 20261202121400_contratos.sql — (colar: supabase-contratos-colar.sql)
+-- 20261202121500_fix_portal_42601.sql — (colar: supabase-fix-portal-42601-colar.sql)
+-- 20261202121600_portal_clinica.sql — (colar: supabase-portal-clinica-colar.sql)
+-- 20261202121700_analise_liberacao.sql — (colar: supabase-analise-liberacao-colar.sql)
+-- 20261202121800_fix_portal_token.sql — (colar: supabase-fix-portal-token-colar.sql)
+--
+-- Fora das migrations de propósito (ver scripts/test-migrations-cobertura.js):
+--   supabase-fase0-banco-compat-colar.sql — só diagnóstico (lê o banco).
+--   supabase-fase0-banco-limpeza-colar.sql e supabase-fase0-banco-limpeza-legado-colar.sql — limpeza única de tabelas antigas.
+--
+-- Regra a partir daqui: todo script colar novo ganha uma migration com o mesmo conteúdo.
