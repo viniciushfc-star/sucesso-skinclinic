@@ -1,3 +1,4 @@
+import { montarAvisosCelular } from "./avisos-celular.client.js";
 import {
   getSharedRecords,
   getActiveProtocol,
@@ -93,6 +94,7 @@ export async function init(){
   const mostrarAnalise = analisesLiberadas > 0 || (analises || []).length > 0;
   renderDashboard(protocol, records || [], !!skincareRotina, jornada, cartao, sessoesResumo, mostrarAnalise);
   mostrarContratosPendentes();
+  montarAvisosCelular(document.getElementById("portalAvisosCelular")).catch(() => {});
 
  }catch(err){
 
@@ -170,6 +172,8 @@ function renderDashboard(
    ${hasSkincareRotina ? `<button type="button" id="btnSkincareRotina" class="portal-acao">${icone("skincare")}<span>Minha rotina</span></button>` : ""}
    <button type="button" id="btnAnamnesePortal" class="portal-acao">${icone("anamnese")}<span>Ficha de saúde</span></button>
   </nav>
+
+  <section class="portal-avisos" id="portalAvisosCelular" aria-live="polite" hidden></section>
 
   <div class="portal-acoes-principais">
    <button type="button" class="btn-secondary" id="btnEvolucao">Ver evolução</button>

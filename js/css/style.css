@@ -5960,3 +5960,9 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 .pix-status.is-pago { color: var(--sc-teal); font-weight: 700; }
 .pix-aviso-teste { margin: 0 0 0.75rem; padding: 0.5rem 0.7rem; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 0.88rem; }
 .pix-qr[hidden] { display: none; }
+
+/* Portal: avisos no celular */
+.portal-avisos { margin: 1rem 0; padding: 1rem; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: #f1f7f7; display: grid; gap: 0.5rem; }
+.portal-avisos[hidden] { display: none; }
+.portal-avisos h3 { margin: 0; font-size: 1rem; }
+.portal-avisos .client-hint { margin: 0; }
