@@ -251,6 +251,19 @@ describe("Assinatura da clínica — trava da IA no servidor", () => {
     const a = src("lib/api-auth.js");
     assert.equal((a.match(/if \(isPermissaoDeIA\(permission\)\) await exigirPlanoComIA\(orgId\)/g) || []).length, 2);
   });
+
+  it("análise de pele do portal respeita o plano (Essencial salva sem IA)", async () => {
+    process.env.SUPABASE_URL ||= "http://localhost:54321";
+    process.env.SUPABASE_SERVICE_KEY ||= "chave-de-teste";
+    const { motivoSemIAPlano } = await import("../routes/analise-pele.js");
+    limparCacheAssinatura();
+    const motivo = await motivoSemIAPlano("org-pele-e", { admin: adminFalso({ plano: "essencial", status: "ativa" }), hoje: "2026-12-02" });
+    assert.match(motivo, /Essencial/);
+    assert.equal(await motivoSemIAPlano("org-pele-ia", { admin: adminFalso({ plano: "ia", status: "ativa" }), hoje: "2026-12-02" }), "");
+    assert.equal(await motivoSemIAPlano("org-pele-piloto", { admin: adminFalso(null), hoje: "2026-12-02" }), "");
+    const r = src("routes/analise-pele.js");
+    assert.ok(r.indexOf("motivoSemIAPlano(org_id") < r.indexOf("await askAI("), "plano conferido antes da IA");
+  });
 });
 
 describe("Assinatura da clínica — rota e tela", () => {
