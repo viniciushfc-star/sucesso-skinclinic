@@ -44,6 +44,6 @@ describe("Lote 9 UX e desempenho", () => {
     assert.match(sw, /fetch\(event\.request\)/);
     assert.match(sw, /caches\.match\(event\.request\)/);
     assert.doesNotMatch(sw, /return cached \|\| fetchPromise/);
-    assert.match(sw, /skinclinic-v7/);
+    assert.match(sw, /skinclinic-v8/); // v8: avisos no celular (push)
   });
 });
