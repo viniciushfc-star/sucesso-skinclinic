@@ -46,6 +46,15 @@ Retorne APENAS o texto da análise, sem título extra nem JSON.
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
 
+  let liberacaoUsada = null;
+  const devolver = async () => {
+    if (!liberacaoUsada) return;
+    const id = liberacaoUsada;
+    liberacaoUsada = null;
+    const { error } = await supabase.rpc("devolver_liberacao_analise", { p_id: id });
+    if (error) console.error("[ANALISE-PELE] devolver liberação:", error);
+  };
+
   try {
     const { token, consentimento_imagens, menor_responsavel, imagens, respostas } = req.body || {};
     if (req.body?.client_id || req.body?.org_id) {
@@ -82,6 +91,19 @@ export default async function handler(req, res) {
         error: "Para menor de idade, informe o nome do responsável legal.",
       });
     }
+    // A clínica libera cada análise. Gasta a liberação ANTES da IA: sem liberação, nada é cobrado.
+    const { data: liberacaoId, error: libError } = await supabase.rpc("consumir_liberacao_analise", { p_token: token });
+    liberacaoUsada = liberacaoId || null;
+    if (libError) {
+      if (/ANALISE_NAO_LIBERADA/.test(String(libError.message || ""))) {
+        return res.status(403).json({
+          error: "A clínica ainda não liberou uma nova análise para você. Peça à clínica quando for a hora.",
+        });
+      }
+      console.error("[ANALISE-PELE] liberação:", libError);
+      return res.status(500).json({ error: "Não foi possível conferir a liberação. Tente de novo em instantes." });
+    }
+
     const respostasObj = respostas && typeof respostas === "object" ? respostas : {};
     const promptText = PROMPT_CANON.replace(
       "{{RESPOSTAS}}",
@@ -163,12 +185,18 @@ export default async function handler(req, res) {
 
     if (insertError) {
       console.error("[ANALISE-PELE] RPC submit_analise_pele:", insertError);
+      // Não salvou: a paciente não perde a liberação.
+      await devolver();
       return res.status(500).json({
         error: "Erro ao salvar a análise. Tente novamente.",
       });
     }
 
     const id = insertResult?.id;
+    if (id && liberacaoId) {
+      await supabase.from("analise_pele_liberacoes").update({ analise_id: id }).eq("id", liberacaoId);
+    }
+    liberacaoUsada = null;
 
     return res.status(200).json(
       publicSubmitAnaliseBody({
@@ -179,6 +207,7 @@ export default async function handler(req, res) {
     );
   } catch (err) {
     console.error("[ANALISE-PELE]", err);
+    await devolver();
     return res.status(500).json({
       error: "Erro ao processar a análise. Tente novamente.",
     });

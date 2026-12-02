@@ -115,3 +115,57 @@ export async function incorporarAnalisePeleNaAnamnese(id) {
   if (error) throw error;
   return data;
 }
+
+/* ===== Liberação da análise pela clínica (controle de custo da IA) ===== */
+
+export const SQL_LIBERACAO_ANALISE = "supabase/supabase-analise-liberacao-colar.sql";
+
+function erroLiberacao(error) {
+  const msg = String(error?.message || "");
+  if (String(error?.code) === "42P01" || String(error?.code) === "PGRST205" || /analise_pele_liberacoes|schema cache/i.test(msg)) {
+    return new Error(`Liberação de análise ainda não está ativa no banco. Rode o SQL ${SQL_LIBERACAO_ANALISE} no Supabase.`);
+  }
+  return new Error(msg || "Não foi possível concluir. Tente de novo.");
+}
+
+/** Liberações ainda não usadas por esta paciente. */
+export async function contarLiberacoesPendentes(clientId) {
+  if (!clientId) return 0;
+  const { count, error } = await withOrg(
+    supabase
+      .from("analise_pele_liberacoes")
+      .select("id", { count: "exact", head: true })
+      .eq("client_id", clientId)
+      .is("usada_em", null)
+      .is("cancelada_em", null)
+  );
+  if (error) throw erroLiberacao(error);
+  return count || 0;
+}
+
+/** Libera uma análise de pele pelo portal (vale um envio). */
+export async function liberarAnalise(clientId) {
+  const orgId = getOrgOrThrow();
+  const { error } = await supabase.from("analise_pele_liberacoes").insert({ org_id: orgId, client_id: clientId });
+  if (error) throw erroLiberacao(error);
+}
+
+/** Cancela a liberação mais antiga ainda não usada. */
+export async function cancelarLiberacao(clientId) {
+  const { data, error } = await withOrg(
+    supabase
+      .from("analise_pele_liberacoes")
+      .select("id")
+      .eq("client_id", clientId)
+      .is("usada_em", null)
+      .is("cancelada_em", null)
+      .order("created_at")
+      .limit(1)
+  );
+  if (error) throw erroLiberacao(error);
+  const id = data?.[0]?.id;
+  if (!id) return false;
+  const up = await withOrg(supabase.from("analise_pele_liberacoes").update({ cancelada_em: new Date().toISOString() }).eq("id", id));
+  if (up.error) throw erroLiberacao(up.error);
+  return true;
+}

@@ -4,8 +4,9 @@
  * Devolutiva ao cliente só após validação da clínica (evita ansiedade e autoatuação).
  */
 
-import { submitAnalisePele, getAnalisesPeleByToken } from "./client-portal.service.js";
+import { submitAnalisePele, getAnalisesPeleByToken, getAnaliseLiberadaByToken } from "./client-portal.service.js";
 import { toast } from "./ui/toast.client.js";
+import { carregando, vazio } from "./ui/icones.client.js";
 
 const app = document.getElementById("app");
 let step = 0;
@@ -53,18 +54,34 @@ const PERGUNTAS = [
   { id: "como_se_sente", label: "Como você se sente em relação à sua pele?", type: "text", placeholder: "Ex.: incomodado, quer melhorar" },
 ];
 
+/** Análises liberadas pela clínica e ainda não enviadas (cada uma vale um envio). */
+let liberadas = 0;
+
 export async function init() {
   step = 0;
   state = { consentimento: false, sou_menor: false, menor_responsavel: "", imagens: [], respostas: {} };
-  // Quem já enviou abre na lista: é lá que a devolutiva validada aparece
-  // (antes só dava para chegar nela depois de enviar outra análise).
-  try {
-    const anteriores = await getAnalisesPeleByToken();
-    if (anteriores.length) step = 5;
-  } catch (_) {
-    step = 0;
-  }
+  if (app) app.innerHTML = carregando("Abrindo sua análise de pele…");
+  let anteriores = [];
+  [anteriores, liberadas] = await Promise.all([
+    getAnalisesPeleByToken().catch(() => []),
+    getAnaliseLiberadaByToken(),
+  ]);
+  // Quem já enviou abre na lista: é lá que a devolutiva validada aparece.
+  if (anteriores.length) step = 5;
+  else if (!liberadas) return renderNaoLiberada();
   render();
+}
+
+function renderNaoLiberada() {
+  app.innerHTML = `
+    <section class="client-header"><h2>Análise de pele</h2></section>
+    ${vazio({
+      icon: "pele",
+      titulo: "A clínica libera a análise na hora certa",
+      texto: "Quando a clínica liberar, você envia suas fotos e respostas por aqui. Se quiser fazer agora, fale com a clínica.",
+      acao: `<a href="#dashboard" class="btn-secondary">Voltar ao início</a>`,
+    })}
+  `;
 }
 
 function render() {
@@ -254,6 +271,7 @@ async function doSubmit() {
       respostas: state.respostas,
     };
     const json = await submitAnalisePele(payload);
+    liberadas = Math.max(0, liberadas - 1);
     state.resultado = json;
     step = 4;
     render();
@@ -303,7 +321,7 @@ function renderResultado() {
 }
 
 async function renderListaAnalises() {
-  app.innerHTML = "<p>Carregando suas análises…</p>";
+  app.innerHTML = carregando("Carregando suas análises…");
   try {
     const list = await getAnalisesPeleByToken();
     const items = list.length
@@ -325,7 +343,7 @@ async function renderListaAnalises() {
         </div>
       `;
         }).join("")
-      : "<p>Nenhuma análise ainda.</p>";
+      : vazio({ icon: "pele", titulo: "Nenhuma análise ainda", texto: "Envie fotos e respostas; a clínica valida e devolve aqui." });
     app.innerHTML = `
       <section class="client-header">
         <h2>Suas análises</h2>
@@ -333,11 +351,12 @@ async function renderListaAnalises() {
       </section>
       <section class="analise-pele-lista">
         ${items}
-        <button type="button" id="btnNovaAnalise" class="btn-primary">Nova análise de pele</button>
+        ${liberadas ? `<button type="button" id="btnNovaAnalise" class="btn-primary">Nova análise de pele</button>` : `<p class="client-hint">Para uma nova análise, a clínica precisa liberar. Fale com a clínica quando quiser refazer.</p>`}
         <button type="button" id="btnVoltarDashboard2" class="btn-secondary">Voltar ao início</button>
       </section>
     `;
-    document.getElementById("btnNovaAnalise").onclick = () => {
+    const btnNova = document.getElementById("btnNovaAnalise");
+    if (btnNova) btnNova.onclick = () => {
       step = 0;
       state = { consentimento: false, sou_menor: false, menor_responsavel: "", imagens: [], respostas: {} };
       render();

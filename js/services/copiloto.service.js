@@ -14,7 +14,7 @@ export async function perguntarCopiloto(payload) {
     if (!ct.includes("application/json")) {
       console.warn("[COPILOTO_API] Resposta não é JSON (status " + r.status + "). API do Copilot pode não estar configurada.");
       return {
-        resposta: "O Copilot não está disponível neste ambiente. Em produção, configure a rota /api/copiloto (e variáveis OPENAI_KEY, Supabase) para usar a IA.",
+        resposta: "O assistente não está disponível agora. Tente de novo mais tarde.",
       };
     }
     const data = await r.json();

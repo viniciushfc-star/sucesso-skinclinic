@@ -149,7 +149,7 @@ async function abrirEnvio(client, { toast, openModal, closeModal, recarregar }) 
       <p class="client-hint" id="contratoAviso"></p>
       <label>Como a paciente vai ler</label>
       <div class="contrato-previa" id="contratoPrevia"></div>
-      <p class="client-hint">Depois de gerar, o texto não muda mais. Gerar um link novo do portal desativa o link anterior desta paciente.</p>
+      <p class="client-hint">Depois de gerar, o texto não muda mais. Os links que você já mandou continuam valendo por 7 dias.</p>
     `,
     async () => {
       const modelo = modelos.find((m) => m.id === document.getElementById("contratoModelo").value);

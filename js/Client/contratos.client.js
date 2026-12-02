@@ -5,6 +5,7 @@
 
 import { assinarContratoByToken, getContratoByToken, listContratosByToken } from "./client-portal.service.js";
 import { toast } from "./ui/toast.client.js";
+import { carregando, vazio } from "./ui/icones.client.js";
 import { corpoEmHtml, hashContrato, htmlImprimivelContrato, nomeCompletoValido, rotuloStatusContrato } from "../utils/contrato.js";
 
 const app = document.getElementById("app");
@@ -27,7 +28,7 @@ export function destroy() {
 
 async function renderLista() {
   destroy();
-  app.innerHTML = "<p>Carregando seus contratos…</p>";
+  app.innerHTML = carregando("Carregando seus contratos…");
   let lista = [];
   try {
     lista = await listContratosByToken();
@@ -53,7 +54,7 @@ async function renderLista() {
       </button>`
         )
         .join("")
-    : `<p class="client-hint">Nenhum contrato por aqui.</p>`;
+    : vazio({ icon: "contrato", titulo: "Nenhum contrato por aqui", texto: "Quando a clínica enviar um contrato, ele aparece nesta tela." });
   app.innerHTML = `
     <section class="client-header">
       <h2>Contratos</h2>
@@ -66,7 +67,7 @@ async function renderLista() {
 
 async function renderContrato(id) {
   destroy();
-  app.innerHTML = "<p>Abrindo o contrato…</p>";
+  app.innerHTML = carregando("Abrindo o contrato…");
   let c;
   try {
     c = await getContratoByToken(id);

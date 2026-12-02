@@ -8,6 +8,7 @@ import { listProcedures } from "./procedimentos.service.js";
 import { listInactiveClients, getRadarRetorno } from "./crm.service.js";
 import { listWaitlist } from "./waitlist.service.js";
 import { listAnalisesPele } from "./analise-pele.service.js";
+import { resumoContratosHoje } from "./contratos.service.js";
 import { listContasAPagar } from "./contas-a-pagar.service.js";
 import { getTodayLocal, getPeriodRange, getDashboardMetricsForUser, getRankingProcedimentosComReceita } from "./metrics.service.js";
 import { getMargemEmRisco } from "./audit.service.js";
@@ -77,7 +78,7 @@ export async function getCockpitSnapshot() {
   const now = hhmmNow();
 
   const amanha = amanhaIso(hoje);
-  const [appointments, appointmentsOntem, appointmentsAmanha, entradasHoje, entradasOntem, consumos, procedures, inativos, espera, analises, contas, radar, margem] = await Promise.all([
+  const [appointments, appointmentsOntem, appointmentsAmanha, entradasHoje, entradasOntem, consumos, procedures, inativos, espera, analises, contas, radar, margem, contratos] = await Promise.all([
     soft(() => listAppointmentsByDate(hoje)),
     soft(() => listAppointmentsByDate(ontem)),
     soft(() => listAppointmentsByDate(amanha)),
@@ -91,6 +92,7 @@ export async function getCockpitSnapshot() {
     soft(() => listContasAPagar()),
     soft(() => getRadarRetorno({ minDaysInativa: 60 })),
     soft(() => getMargemEmRisco(30)),
+    soft(() => resumoContratosHoje()),
   ]);
 
   const procMap = (procedures || []).reduce((acc, p) => {
@@ -147,6 +149,8 @@ export async function getCockpitSnapshot() {
     inativos: inativosN,
     produtosRisco: produtosRisco.length,
     margemLinha,
+    contratosAssinados: contratos?.assinadosRecentes || [],
+    contratosAguardando: contratos?.aguardando || [],
   });
   const oportunidades = buildOpportunityInsights({
     espera: esperaN,
@@ -157,6 +161,7 @@ export async function getCockpitSnapshot() {
 
   return {
     hoje,
+    analisesPendentes: analisesN,
     kpis: {
       hojeCount: appointments.length,
       confirmados,

@@ -20,6 +20,7 @@ export function proximoPassoJornada({
   anamneses = [],
   analises = [],
   sessoes = [],
+  analisesLiberadas = null,
 } = {}) {
   const hoje = String(today || "").slice(0, 10);
   const lista = [...(sessoes || [])].filter((s) => s && s.data);
@@ -54,6 +55,14 @@ export function proximoPassoJornada({
       hash: "analise-pele",
     };
   }
+  // A clínica liberou uma análise: é o próximo passo da paciente.
+  if (Number(analisesLiberadas) > 0) {
+    return {
+      estado: "pendente",
+      detalhe: "A clínica liberou sua análise de pele. Envie suas fotos.",
+      hash: "analise-pele",
+    };
+  }
   return {
     estado: "pendente",
     detalhe: "Fale com a clínica para marcar o próximo horário.",
@@ -71,6 +80,7 @@ export function buildPortalJornada({
   protocol = null,
   planoNome = "",
   records = [],
+  analisesLiberadas = null,
 } = {}) {
   const hoje = String(today || "").slice(0, 10);
   const steps = [];
@@ -107,6 +117,12 @@ export function buildPortalJornada({
   } else if (aguardando.length) {
     peleEstado = "aguardando";
     peleDetalhe = "Aguardando validação da clínica.";
+  } else if (analisesLiberadas !== null && Number(analisesLiberadas) > 0) {
+    peleEstado = "pendente";
+    peleDetalhe = "A clínica liberou: envie suas fotos.";
+  } else if (analisesLiberadas !== null) {
+    peleEstado = "aguardando";
+    peleDetalhe = "A clínica libera a análise na hora certa.";
   }
   steps.push({
     id: "pele",
@@ -178,6 +194,7 @@ export function buildPortalJornada({
     anamneses,
     analises,
     sessoes,
+    analisesLiberadas,
   });
   steps.push({
     id: "proximo",
@@ -230,6 +247,7 @@ export function cartaoProximoPortal({
   anamneses = [],
   analises = [],
   sessoes = [],
+  analisesLiberadas = null,
 } = {}) {
   const hoje = String(today || "").slice(0, 10);
   const futuras = [...(sessoes || [])]
@@ -267,6 +285,7 @@ export function cartaoProximoPortal({
     anamneses,
     analises,
     sessoes,
+    analisesLiberadas,
   });
   return {
     kicker: "Próximo passo",

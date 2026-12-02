@@ -5664,3 +5664,61 @@ html{
 .portal-assinatura-quadro { position: relative; }
 .portal-assinatura-quadro canvas { display: block; width: 100%; height: 170px; background: #fff; border: 2px dashed var(--sc-line-strong); border-radius: var(--sc-radius); touch-action: none; cursor: crosshair; }
 .portal-assinatura-quadro button { position: absolute; top: var(--sc-space-2); right: var(--sc-space-2); }
+
+/* ===== Portal da paciente: topo da clínica, ações com ícone, checklist da rotina ===== */
+.portal-app .portal-topo { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: var(--sc-space-3); padding: var(--sc-space-3) var(--sc-space-4); background: color-mix(in srgb, var(--sc-paper) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--sc-line); }
+.portal-topo[hidden] { display: none !important; }
+.portal-topo-marca { display: flex; align-items: center; gap: var(--sc-space-2); min-width: 0; color: var(--sc-ink); text-decoration: none; }
+.portal-topo-logo { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; background: var(--sc-surface); border: 1px solid var(--sc-line); }
+.portal-topo-iniciais { display: inline-grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; background: var(--sc-teal); color: #fff; font-family: var(--sc-display); font-weight: 700; font-size: .85rem; letter-spacing: .02em; }
+.portal-topo-nome { font-family: var(--sc-display); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal-topo-falar { display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--sc-line-strong); background: var(--sc-surface); color: var(--sc-teal); font-size: .85rem; font-weight: 600; text-decoration: none; }
+@media (max-width: 380px) { .portal-topo-falar span { display: none; } }
+
+.portal-icone { flex-shrink: 0; }
+.portal-acoes-grid { max-width: 520px; margin: 0 auto var(--sc-space-4); padding: 0 1rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sc-space-2); }
+.portal-acao { display: flex; flex-direction: column; align-items: flex-start; gap: var(--sc-space-2); min-height: 88px; padding: var(--sc-space-3) var(--sc-space-4); border: 1px solid var(--sc-line-strong); border-radius: var(--sc-radius-lg); background: var(--sc-surface); color: var(--sc-ink); font-weight: 600; font-size: .92rem; text-align: left; cursor: pointer; box-shadow: var(--sc-shadow); transition: border-color .15s, transform .15s; }
+.portal-acao .portal-icone { color: var(--sc-teal); }
+.portal-acao:hover, .portal-acao:focus-visible { border-color: var(--sc-teal); }
+.portal-acao:active { transform: scale(.98); }
+.portal-mais .client-actions button { display: inline-flex; align-items: center; gap: 6px; }
+
+.portal-carregando { display: flex; align-items: center; justify-content: center; gap: var(--sc-space-2); padding: 3rem 1rem; color: var(--sc-ink-muted); }
+.portal-carregando-ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--sc-teal); animation: portal-pulso 1s ease-in-out infinite; }
+@keyframes portal-pulso { 0%, 100% { opacity: .25; transform: scale(.8); } 50% { opacity: 1; transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .portal-carregando-ponto { animation: none; } }
+.portal-vazio { max-width: 420px; margin: var(--sc-space-4) auto; padding: var(--sc-space-5) var(--sc-space-4); text-align: center; border: 1px dashed var(--sc-line-strong); border-radius: var(--sc-radius-lg); background: var(--sc-surface); }
+.portal-vazio-icone { color: var(--sc-teal); margin-bottom: var(--sc-space-2); }
+.portal-vazio-titulo { margin: 0 0 var(--sc-space-1); font-family: var(--sc-display); font-weight: 700; }
+
+.rotina-progresso { max-width: 520px; margin: 0 auto var(--sc-space-3); padding: var(--sc-space-2) var(--sc-space-4); border-radius: 999px; background: var(--sc-teal-soft); color: var(--sc-teal-deep); font-weight: 600; text-align: center; }
+.rotina-progresso:empty { display: none; }
+.rotina-progresso--completo { background: color-mix(in srgb, var(--sc-ok) 14%, var(--sc-surface)); color: var(--sc-ok); }
+.rotina-bloco, .rotina-notas { max-width: 520px; margin: 0 auto var(--sc-space-4); padding: var(--sc-space-3) var(--sc-space-4); border: 1px solid var(--sc-line-strong); border-radius: var(--sc-radius-lg); background: var(--sc-surface); }
+.rotina-bloco-titulo { display: flex; align-items: center; gap: var(--sc-space-2); margin: 0 0 var(--sc-space-2); font-family: var(--sc-display); font-size: 1rem; color: var(--sc-ink); }
+.rotina-bloco-titulo .portal-icone { color: var(--sc-blush); }
+.rotina-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.rotina-item { display: flex; align-items: center; gap: var(--sc-space-3); padding: var(--sc-space-2) 0; cursor: pointer; min-height: 44px; }
+.rotina-item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.rotina-marca { display: inline-grid; place-items: center; width: 26px; height: 26px; flex-shrink: 0; border: 2px solid var(--sc-line-strong); border-radius: 8px; color: transparent; background: #fff; transition: background .15s, border-color .15s; }
+.rotina-item input:checked + .rotina-marca { background: var(--sc-teal); border-color: var(--sc-teal); color: #fff; }
+.rotina-item input:focus-visible + .rotina-marca { box-shadow: var(--sc-focus-ring); }
+.rotina-item input:checked ~ .rotina-texto { color: var(--sc-ink-muted); text-decoration: line-through; }
+.rotina-notas p { margin: 0 0 var(--sc-space-2); color: var(--sc-ink-muted); }
+.portal-app main > button.btn-secondary, .portal-app #app > .btn-secondary { display: block; margin: 0 auto 2rem; }
+
+/* Número no item do menu (ex.: análises aguardando validação) */
+.sidebar-item .sidebar-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--sc-blush); color: #fff; font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; }
+.sidebar-item .sidebar-badge.hidden { display: none; }
+
+/* Ficha no celular: Anamnese, Agendar e Editar à vista; o resto atrás do "⋯ Mais". */
+.cliente-mais-toggle { display: none; }
+@media (max-width: 720px) {
+  .cliente-perfil-actions { width: 100%; align-items: stretch; flex-shrink: 1; }
+  .cliente-perfil-actions-main { justify-content: flex-start; }
+  .cliente-perfil-actions-main > button { flex: 1 1 auto; min-height: 44px; }
+  .cliente-mais-toggle { display: inline-flex; justify-content: center; flex: 0 0 auto !important; }
+  .cliente-perfil-actions-more { display: none; }
+  .cliente-perfil-actions-more.aberto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cliente-perfil-actions-more.aberto > button { width: 100%; min-height: 44px; white-space: normal; }
+}

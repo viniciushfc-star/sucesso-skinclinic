@@ -5,6 +5,7 @@ import { toast }
 from "./ui/toast.client.js";
 import { initPwa } from "../core/pwa-install.js";
 import { emailPortalNorm, senhaPortalOk } from "../utils/portal-login.js";
+import { renderTopoPortal } from "./portal-topo.js";
 
 const routes = {
   "completar-cadastro": {
@@ -97,6 +98,7 @@ async function enterWithPortalToken(token, { modeConsent = false, appEl } = {}) 
     if (modeConsent) defaultRoute = "termo-consent";
 
     navigate(hashRoute || defaultRoute);
+    renderTopoPortal();
   } catch (err) {
     console.error("[CLIENT PORTAL] bootstrap error", err);
     try { sessionStorage.removeItem("client_portal_token"); } catch (_) {}

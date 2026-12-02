@@ -269,6 +269,38 @@ export async function getSkincareRotinaByToken() {
 }
 
 /* =========================
+   ANÁLISE LIBERADA PELA CLÍNICA
+========================= */
+
+/** Quantas análises a clínica liberou e ainda não foram enviadas. Erro → 0 (fechado). */
+export async function getAnaliseLiberadaByToken() {
+  const token = getToken();
+  if (!token) return 0;
+  const { data, error } = await supabase.rpc("get_analise_liberada_by_token", { p_token: token });
+  if (error) return 0;
+  return Number(data) || 0;
+}
+
+/* =========================
+   CLÍNICA (topo do portal)
+========================= */
+
+/** Nome, logo e telefone da clínica. Guarda na sessão para não buscar a cada tela. */
+export async function getClinicaByToken() {
+  const token = getToken();
+  if (!token) return null;
+  const chave = "portal_clinica_" + token.slice(-12);
+  try {
+    const salvo = sessionStorage.getItem(chave);
+    if (salvo) return JSON.parse(salvo);
+  } catch (_) {}
+  const { data, error } = await supabase.rpc("get_portal_clinica_by_token", { p_token: token });
+  if (error || !data) return null;
+  try { sessionStorage.setItem(chave, JSON.stringify(data)); } catch (_) {}
+  return data;
+}
+
+/* =========================
    CONTRATOS (assinatura pela paciente)
 ========================= */
 

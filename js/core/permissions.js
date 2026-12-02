@@ -70,17 +70,72 @@ export async function applyPermissions() {
 
 let skipOverridesTable = false;
 
+/*
+ * Memória curta das checagens: a ficha da paciente chegava a fazer ~29 checagens
+ * seguidas, 4 consultas cada, em fila (uns 8 s). Agora a resposta vale 60 s por
+ * clínica + usuário + permissão, e chamadas iguais ao mesmo tempo dividem a mesma busca.
+ */
+const PERM_TTL_MS = 60 * 1000;
+const permCache = new Map();
+
+const papelCache = new Map();
+
+/** Limpa a memória (troca de clínica, mudança de papel ou de permissões). */
+export function invalidatePermissionCache() {
+  permCache.clear();
+  papelCache.clear();
+}
+
+async function papelNaClinica(orgId, userId) {
+  const chave = `${orgId}|${userId}`;
+  const salvo = papelCache.get(chave);
+  if (salvo && Date.now() - salvo.em < PERM_TTL_MS) return salvo.valor;
+  const busca = supabase
+    .from("organization_users")
+    .select("role")
+    .eq("user_id", userId)
+    .eq("org_id", orgId)
+    .maybeSingle()
+    .then(({ data, error }) => {
+      const valor = error || !data ? null : data.role;
+      if (valor) papelCache.set(chave, { valor, em: Date.now() });
+      else papelCache.delete(chave);
+      return valor;
+    });
+  papelCache.set(chave, { valor: busca, em: Date.now() });
+  return busca;
+}
+
 export async function checkPermission(permission) {
-  // 1️⃣ precisa existir org ativa
   const orgId = getActiveOrg();
   if (!orgId) {
     console.warn("[PERMISSIONS] Org ativa não definida");
     return false;
   }
+  // Sessão local (sem ida ao servidor); a checagem de verdade é no banco (RLS) e na API.
+  const { data: sess } = await supabase.auth.getSession();
+  const userId = sess?.session?.user?.id;
+  if (!userId) return false;
 
-  // 2️⃣ usuário autenticado
-  const { data: auth } = await supabase.auth.getUser();
-  const user = auth?.user;
+  const chave = `${orgId}|${userId}|${permission}`;
+  const salvo = permCache.get(chave);
+  if (salvo && Date.now() - salvo.em < PERM_TTL_MS) return salvo.valor;
+
+  const busca = checarPermissaoNoBanco(permission, orgId, userId)
+    .then((valor) => {
+      permCache.set(chave, { valor, em: Date.now() });
+      return valor;
+    })
+    .catch((err) => {
+      permCache.delete(chave);
+      throw err;
+    });
+  permCache.set(chave, { valor: busca, em: Date.now() });
+  return busca;
+}
+
+async function checarPermissaoNoBanco(permission, orgId, userId) {
+  const user = { id: userId };
 
   if (!user) {
     return false;
@@ -120,19 +175,13 @@ export async function checkPermission(permission) {
     return override.allowed === true;
   }
 
-  // 4️⃣ role técnico do usuário na org
-  const { data: membership, error } = await supabase
-    .from("organization_users")
-    .select("role")
-    .eq("user_id", user.id)
-    .eq("org_id", orgId)
-    .single();
-
-  if (error || !membership) {
+  // 4️⃣ role técnico do usuário na org (uma busca por minuto, não uma por permissão)
+  const papel = await papelNaClinica(orgId, user.id);
+  if (!papel) {
     return false;
   }
 
-  const role = normalizeRole(membership.role);
+  const role = normalizeRole(papel);
 
   // 5️⃣ master tem acesso total
   if (role === "master") {

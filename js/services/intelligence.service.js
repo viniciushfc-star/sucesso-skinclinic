@@ -104,6 +104,8 @@ export function buildAttentionInsights({
   inativos = 0,
   produtosRisco = 0,
   margemLinha = "",
+  contratosAssinados = [],
+  contratosAguardando = [],
 } = {}) {
   const out = [];
   if (atrasos > 0) {
@@ -157,6 +159,46 @@ export function buildAttentionInsights({
         impact: 0.45,
         actionable: 1,
         count: analisesPendentes,
+      })
+    );
+  }
+  const nomesCurtos = (lista) => {
+    const nomes = lista.map((c) => String(c.nome || "").trim().split(/\s+/)[0]).filter(Boolean);
+    return nomes.length > 3 ? `${nomes.slice(0, 3).join(", ")} e mais ${nomes.length - 3}` : nomes.join(", ");
+  };
+  if (contratosAguardando.length > 0) {
+    const n = contratosAguardando.length;
+    out.push(
+      montarInsightCausa({
+        theme: "contrato",
+        title: n === 1 ? `Contrato sem assinatura há 3 dias ou mais: ${nomesCurtos(contratosAguardando)}` : `${n} contratos sem assinatura há 3 dias ou mais`,
+        causa: n === 1 ? "O link foi enviado e a paciente ainda não assinou." : `Pacientes: ${nomesCurtos(contratosAguardando)}.`,
+        impacto: "Procedimento sem contrato assinado fica sem respaldo.",
+        acao: "Lembrar a paciente pela ficha",
+        fonte: "contratos com status enviado",
+        view: "clientes",
+        urgency: 0.5,
+        impact: 0.5,
+        actionable: 1,
+        count: n,
+      })
+    );
+  }
+  if (contratosAssinados.length > 0) {
+    const n = contratosAssinados.length;
+    out.push(
+      montarInsightCausa({
+        theme: "contrato",
+        title: n === 1 ? `Contrato assinado: ${nomesCurtos(contratosAssinados)}` : `${n} contratos assinados nas últimas 48 horas`,
+        causa: n === 1 ? "A paciente assinou pelo portal nas últimas 48 horas." : `Pacientes: ${nomesCurtos(contratosAssinados)}.`,
+        impacto: "A cópia assinada já está na ficha, com as provas.",
+        acao: "Ver na ficha da paciente",
+        fonte: "contratos assinados pelo portal",
+        view: "clientes",
+        urgency: 0.25,
+        impact: 0.3,
+        actionable: 0.6,
+        count: n,
       })
     );
   }
