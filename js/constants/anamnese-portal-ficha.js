@@ -1,3 +1,5 @@
+import { PERGUNTAS_SEGURANCA as PS } from "../utils/anamnese-ficha.js";
+
 /** Campos da ficha que o cliente preenche no portal (anamnese à distância). */
 export const PORTAL_FICHA_CAMPOS = {
   rosto_pele: [
@@ -8,7 +10,13 @@ export const PORTAL_FICHA_CAMPOS = {
     { key: "usa_acidos_peelings", label: "Usa ácidos (peelings)?", type: "sim_nao_complement", complementPlaceholder: "Há quanto tempo?" },
     { key: "alergias_cremes", label: "Alergias a cremes, loções ou anestésico?", type: "sim_nao_complement", complementPlaceholder: "Quais?" },
     { key: "gestante", label: "Está grávida ou suspeita de gestação?", type: "sim_nao_complement", complementPlaceholder: "Quanto tempo de gestação?" },
+    PS.amamentando,
     { key: "medicacao_habitual", label: "Usa medicação contínua?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
+    PS.isotretinoina,
+    PS.anticoagulante,
+    PS.herpes,
+    PS.autoimune,
+    PS.queloide,
     { key: "problema_pele", label: "Tem algum problema de pele diagnosticado?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
     { key: "diabetico", label: "É diabético(a)?", type: "sim_nao" },
     { key: "fumante", label: "Fumante?", type: "sim_nao_complement", complementPlaceholder: "Quantos maços por dia?" },
@@ -24,6 +32,10 @@ export const PORTAL_FICHA_CAMPOS = {
     { key: "afecacao_interesse", label: "O que você gostaria de tratar no corpo?", type: "textarea", placeholder: "Ex.: gordura localizada, flacidez…" },
     { key: "ja_tratamento_corporal", label: "Já fez algum tratamento corporal?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
     { key: "pratica_atividade_fisica", label: "Pratica atividade física?", type: "sim_nao_complement", complementPlaceholder: "Com que frequência?" },
+    { key: "gestante", label: "Está grávida ou suspeita de gestação?", type: "sim_nao_complement", complementPlaceholder: "Quanto tempo de gestação?" },
+    { key: "marca_passo", label: "Usa marca-passo?", type: "sim_nao" },
+    { key: "cirurgia_recente", label: "Fez cirurgia recente?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
+    PS.anticoagulante,
     { key: "outras_informacoes", label: "Outras informações", type: "textarea", placeholder: "Cirurgias, hábitos, restrições…" }
   ]
 };

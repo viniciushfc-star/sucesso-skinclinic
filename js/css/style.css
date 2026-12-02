@@ -5722,3 +5722,23 @@ html{
   .cliente-perfil-actions-more.aberto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .cliente-perfil-actions-more.aberto > button { width: 100%; min-height: 44px; white-space: normal; }
 }
+
+/* ===== Anamnese: Sim/Não com um toque, alertas de contraindicação ===== */
+.anamnese-sn-pergunta { display: block; margin-bottom: 6px; font-weight: 500; color: var(--sc-ink); }
+.anamnese-sn { display: inline-flex; gap: 6px; }
+.anamnese-sn-btn { min-width: 72px; min-height: 40px; padding: 0 14px; border: 1px solid var(--sc-line-strong); border-radius: 999px; background: var(--sc-surface); color: var(--sc-ink); font-weight: 600; cursor: pointer; transition: background .12s, border-color .12s, color .12s; }
+.anamnese-sn-btn:hover { border-color: var(--sc-teal); }
+.anamnese-sn-btn:focus-visible { outline: none; box-shadow: var(--sc-focus-ring); }
+.anamnese-sn-btn.is-on[data-sn-valor="sim"] { background: var(--sc-teal); border-color: var(--sc-teal); color: #fff; }
+.anamnese-sn-btn.is-on[data-sn-valor="nao"] { background: var(--sc-paper); border-color: var(--sc-ink-muted); color: var(--sc-ink); }
+.anamnese-sn-select { position: absolute !important; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.anamnese-field--sn .anamnese-ficha-complement { margin-top: 8px; }
+.anamnese-field--sn .anamnese-ficha-complement[hidden] { display: none; }
+.anamnese-ficha-topo { display: flex; justify-content: flex-end; margin-bottom: var(--sc-space-2); }
+.anamnese-ficha-topo:has(.hidden:only-child) { display: none; }
+.anamnese-alertas:empty { display: none; }
+.anamnese-alertas { position: sticky; top: 8px; z-index: 5; margin: 0 0 var(--sc-space-4); padding: var(--sc-space-3) var(--sc-space-4); border-radius: var(--sc-radius); border: 1px solid color-mix(in srgb, var(--sc-warn) 35%, transparent); background: color-mix(in srgb, var(--sc-warn) 8%, var(--sc-surface)); }
+.anamnese-alertas-titulo { margin: 0 0 var(--sc-space-1); font-weight: 700; color: var(--sc-warn); }
+.anamnese-alertas ul { margin: 0; padding-left: 1.1rem; display: grid; gap: 4px; }
+.anamnese-alerta { font-size: .92rem; color: var(--sc-ink); }
+.anamnese-alerta--alto { font-weight: 600; color: var(--sc-err); }

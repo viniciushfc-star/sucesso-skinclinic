@@ -30,10 +30,55 @@ import { bindMapa3d, htmlToolbarMapa3d } from "../utils/mapa-3d.js";
 import { htmlMapaAnatomico, bindMapaAnatomicoFicha } from "../utils/mapa-anatomico-ui.js";
 import { montarProntuarioVisual3d, serializarMarcacoes } from "../utils/anatomia-marcacoes.js";
 import { gravarMarcacoesMapa } from "../services/mapa-anatomico.service.js";
+import { AGUA_OPCOES, PERGUNTAS_SEGURANCA as PS, alertasContraindicacao, camposParaSexo, respostasParaCopiar } from "../utils/anamnese-ficha.js";
 
 const STORAGE_AGENDA = "anamnese_agenda_id";
 const STORAGE_CLIENT = "anamnese_client_id";
 const STORAGE_PROCEDIMENTO = "anamnese_procedimento";
+
+/**
+ * Sim/Não com um toque: dois botões grandes. O <select> continua por baixo (escondido)
+ * com o mesmo id e data-ficha-key, então salvar e abrir fichas antigas não muda.
+ */
+function htmlSimNao(id, key) {
+  return `<div class="anamnese-sn" role="radiogroup" aria-labelledby="${id}_label">
+    <button type="button" class="anamnese-sn-btn" data-sn-para="${id}" data-sn-valor="sim" role="radio" aria-checked="false">Sim</button>
+    <button type="button" class="anamnese-sn-btn" data-sn-para="${id}" data-sn-valor="nao" role="radio" aria-checked="false">Não</button>
+  </div><select id="${id}" data-ficha-key="${key}" class="anamnese-sn-select" tabindex="-1" aria-hidden="true"><option value="">—</option><option value="sim">Sim</option><option value="nao">Não</option></select>`;
+}
+
+/** Deixa botões e "Qual?" iguais ao valor do select (depois de abrir ou copiar uma ficha). */
+function sincronizarSimNao(raiz) {
+  raiz?.querySelectorAll(".anamnese-sn-select").forEach((sel) => {
+    raiz.querySelectorAll(`[data-sn-para="${sel.id}"]`).forEach((b) => {
+      const on = b.dataset.snValor === sel.value;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-checked", on ? "true" : "false");
+    });
+    const comp = document.getElementById(sel.id + "_complement");
+    if (comp) comp.hidden = !(sel.value === "sim" || comp.value.trim());
+  });
+}
+
+/** Liga os botões Sim/Não (tocar de novo na mesma resposta desmarca). */
+function ligarSimNao(raiz, aoMudar) {
+  if (!raiz) return;
+  // A ficha é redesenhada a cada troca de área: o mesmo ouvinte, trocando só a ação.
+  raiz._snAoMudar = aoMudar;
+  if (raiz._snLigado) return;
+  raiz._snLigado = true;
+  raiz.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-sn-para]");
+    if (!b || !raiz.contains(b)) return;
+    const sel = document.getElementById(b.dataset.snPara);
+    if (!sel) return;
+    sel.value = sel.value === b.dataset.snValor ? "" : b.dataset.snValor;
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+    sincronizarSimNao(raiz);
+    if (sel.value === "sim") document.getElementById(sel.id + "_complement")?.focus();
+    raiz._snAoMudar?.();
+  });
+}
 
 /** Tipos de campo: section (título), text, textarea, select, sim_nao, sim_nao_complement */
 function renderFichaField(c, escapeHtml) {
@@ -43,16 +88,16 @@ function renderFichaField(c, escapeHtml) {
     return `<h4 class="anamnese-ficha-section">${escapeHtml(c.label)}</h4>`;
   }
   if (c.type === "select") {
-    const opts = (c.options || []).map((o) => `<option value="${escapeHtml(o.value)}">${escapeHtml(o.label)}</option>`).join("");
+    const opts = (c.options || []).map((o) => `<option value="${escapeHtml(o.value)}"${o.legado ? " hidden" : ""}>${escapeHtml(o.label)}</option>`).join("");
     return wrap(`<label for="${id}">${escapeHtml(c.label)}</label><select id="${id}" data-ficha-key="${c.key}"><option value="">—</option>${opts}</select>`);
   }
   if (c.type === "sim_nao") {
-    return wrap(`<label for="${id}">${escapeHtml(c.label)}</label><select id="${id}" data-ficha-key="${c.key}"><option value="">—</option><option value="sim">Sim</option><option value="nao">Não</option></select>`);
+    return wrap(`<span class="anamnese-sn-pergunta" id="${id}_label">${escapeHtml(c.label)}</span>${htmlSimNao(id, c.key)}`, "anamnese-field--sn");
   }
   if (c.type === "sim_nao_complement") {
     const complementId = id + "_complement";
     const complementPlaceholder = c.complementPlaceholder || "Qual? / Por quê? / Há quanto tempo?";
-    return wrap(`<label for="${id}">${escapeHtml(c.label)}</label><select id="${id}" data-ficha-key="${c.key}"><option value="">—</option><option value="sim">Sim</option><option value="nao">Não</option></select><input type="text" id="${complementId}" data-ficha-key="${c.key}_complement" placeholder="${escapeHtml(complementPlaceholder)}" class="anamnese-ficha-complement">`, "anamnese-field--wide");
+    return wrap(`<span class="anamnese-sn-pergunta" id="${id}_label">${escapeHtml(c.label)}</span>${htmlSimNao(id, c.key)}<input type="text" id="${complementId}" data-ficha-key="${c.key}_complement" placeholder="${escapeHtml(complementPlaceholder)}" aria-label="${escapeHtml(c.label)} — ${escapeHtml(complementPlaceholder)}" class="anamnese-ficha-complement" hidden>`, "anamnese-field--wide anamnese-field--sn");
   }
   if (c.type === "textarea") {
     return wrap(`<label for="${id}">${escapeHtml(c.label)}</label><textarea id="${id}" data-ficha-key="${c.key}" placeholder="${escapeHtml(c.placeholder || "")}" rows="3"></textarea>`, "anamnese-field--wide");
@@ -99,7 +144,11 @@ const FICHA_CAMPOS = {
     { key: "filtro_solar_diario", label: "Utiliza filtro solar diariamente?", type: "sim_nao" },
     { key: "alergias_cremes", label: "Alergias a cremes/loções?", type: "sim_nao_complement", complementPlaceholder: "Quais?" },
     { key: "problema_pele", label: "Apresenta algum problema de pele?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
+    PS.herpes,
+    PS.autoimune,
+    PS.queloide,
     { key: "gestante", label: "Está grávida ou suspeita de gestação?", type: "sim_nao_complement", complementPlaceholder: "Quanto tempo de gestação?" },
+    PS.amamentando,
     { key: "ciclo_menstrual", label: "Ciclo menstrual normal? Menopausa?", type: "text", placeholder: "Ex.: regular; não menopausa" },
     { key: "dum", label: "DUM (dia da última menstruação)", type: "text", placeholder: "DD/MM/AAAA" },
     { key: "contraceptivo", label: "Utiliza contraceptivo?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
@@ -110,9 +159,11 @@ const FICHA_CAMPOS = {
     { key: "diabetico", label: "É diabético(a)?", type: "sim_nao" },
     { key: "epiletico", label: "É epilético(a)?", type: "sim_nao" },
     { key: "fumante", label: "Fumante?", type: "sim_nao_complement", complementPlaceholder: "Quantos maços por dia?" },
-    { key: "ingestao_agua", label: "Ingestão de água por dia", type: "select", options: [{ value: "2_4_copos", label: "2 a 4 copos" }, { value: "3_5_copos", label: "3 a 5 copos" }, { value: "5_7_copos", label: "5 a 7 copos" }, { value: "mais_2l", label: "Mais de 2 L" }, { value: "menos_2l", label: "Menos de 2 L" }] },
+    { key: "ingestao_agua", label: "Ingestão de água por dia", type: "select", options: AGUA_OPCOES },
     { key: "tumor_lesao_cancerosa", label: "Tumor ou lesão cancerosa?", type: "sim_nao_complement", complementPlaceholder: "Local?" },
     { key: "medicacao_habitual", label: "Medicação habitual?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
+    PS.isotretinoina,
+    PS.anticoagulante,
     { key: "doenca_transmissivel_sangue", label: "Doença transmissível pelo sangue (HIV, hepatite, sífilis)?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
     { key: "skincare", label: "Faz skincare?", type: "sim_nao_complement", complementPlaceholder: "Pela manhã / à noite (relate)" },
     { key: "outras_informacoes", label: "Outras informações que gostaria de relatar", type: "textarea", placeholder: "Alguma informação não citada acima…" }
@@ -121,6 +172,15 @@ const FICHA_CAMPOS = {
     { key: "queixa_principal", label: "Queixa principal", type: "textarea", placeholder: "Ex.: preenchimento, harmonização…" },
     { key: "historico_preenchimentos", label: "Histórico de preenchimentos / toxina", type: "textarea", placeholder: "Quando, onde, produto…" },
     { key: "alergias", label: "Alergias / contraindicações", type: "textarea", placeholder: "Ex.: ácido hialurônico, anestésico…" },
+    { key: "sec_seguranca_inj", label: "Segurança antes de aplicar", type: "section" },
+    { key: "gestante", label: "Está grávida ou suspeita de gestação?", type: "sim_nao_complement", complementPlaceholder: "Quanto tempo de gestação?" },
+    PS.amamentando,
+    PS.alergia_anestesico,
+    PS.anticoagulante,
+    PS.autoimune,
+    PS.herpes,
+    PS.queloide,
+    { key: "medicacao_habitual", label: "Medicação habitual?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
     { key: "areas_aplicacao_obs", label: "Marque no desenho ao lado as áreas de aplicação (respaldo visual).", type: "section" }
   ],
   corporal: [
@@ -131,6 +191,17 @@ const FICHA_CAMPOS = {
     { key: "ja_tratamento_corporal", label: "Já fez algum tratamento corporal?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
     { key: "resultado_atendeu", label: "O resultado atendeu seus objetivos?", type: "sim_nao_complement", complementPlaceholder: "Por quê?" },
     { key: "pratica_atividade_fisica", label: "Pratica atividade física?", type: "sim_nao_complement", complementPlaceholder: "Com que frequência?" },
+    { key: "sec_seguranca_corp", label: "Segurança", type: "section" },
+    { key: "gestante", label: "Está grávida ou suspeita de gestação?", type: "sim_nao_complement", complementPlaceholder: "Quanto tempo de gestação?" },
+    PS.amamentando,
+    { key: "marca_passo", label: "Portador de marca-passo?", type: "sim_nao" },
+    { key: "pinos_placas", label: "Portador de pinos ou placas?", type: "sim_nao" },
+    { key: "cirurgia_recente", label: "Cirurgia recente?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
+    { key: "tumor_lesao_cancerosa", label: "Tumor ou lesão cancerosa?", type: "sim_nao_complement", complementPlaceholder: "Local?" },
+    PS.anticoagulante,
+    { key: "diabetico", label: "É diabético(a)?", type: "sim_nao" },
+    PS.queloide,
+    { key: "medicacao_habitual", label: "Medicação habitual?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
     { key: "outras_informacoes", label: "Outras informações que gostaria de relatar", type: "textarea", placeholder: "Histórico, cirurgias, hábitos…" }
   ]
 };
@@ -320,6 +391,48 @@ export async function init() {
     return opt?.dataset?.slug || "";
   }
 
+  let slugAtualFicha = "";
+  const sexoCache = new Map();
+  async function sexoDaPaciente(clientId) {
+    if (!clientId) return "";
+    if (!sexoCache.has(clientId)) {
+      sexoCache.set(clientId, getClientById(clientId).then((c) => c?.sex || "").catch(() => ""));
+    }
+    return sexoCache.get(clientId);
+  }
+
+  /** Alerta de contraindicação ao vivo: lembrete para conferir, não bloqueia. */
+  function atualizarAlertas() {
+    const el = document.getElementById("anamneseAlertas");
+    if (!el) return;
+    const alertas = alertasContraindicacao(getFichaFromForm(slugAtualFicha), { area: slugAtualFicha });
+    el.innerHTML = alertas.length
+      ? `<p class="anamnese-alertas-titulo">Confira antes de atender</p><ul>${alertas
+          .map((a) => `<li class="anamnese-alerta anamnese-alerta--${a.nivel}">${escapeHtml(a.texto)}</li>`)
+          .join("")}</ul>`
+      : "";
+  }
+
+  /** Mostra "Copiar respostas da última ficha" quando há ficha anterior nesta área. */
+  async function prepararCopiaUltima(funcaoId, slug) {
+    const btn = document.getElementById("btnCopiarUltimaFicha");
+    if (!btn || !currentClientId || !funcaoId) return;
+    let ultima = null;
+    try {
+      const lista = await listRegistrosByClientAndFuncao(currentClientId, funcaoId);
+      ultima = (lista || []).find((r) => r.ficha && Object.keys(respostasParaCopiar(r.ficha)).length);
+    } catch (_) {}
+    if (!ultima || slugAtualFicha !== slug) return;
+    const quando = new Date(ultima.created_at).toLocaleDateString("pt-BR");
+    btn.textContent = `Copiar respostas da última ficha (${quando})`;
+    btn.classList.remove("hidden");
+    btn.onclick = () => {
+      setFichaInForm(slug, respostasParaCopiar(ultima.ficha));
+      atualizarAlertas();
+      toast(`Respostas copiadas da ficha de ${quando}. Confira com a paciente antes de salvar.`);
+    };
+  }
+
   async function renderFichaCampos(slug) {
     const funcaoId = funcaoSelect.value || "";
     let customCampos = [];
@@ -330,9 +443,22 @@ export async function init() {
     }
     currentCustomCampos = customCampos.map((c) => ({ key: c.key, label: c.label, type: c.type, placeholder: c.placeholder, options: c.options || [] }));
 
-    const campos = FICHA_CAMPOS[slug] || [];
+    // Sem gestação/menstruação/contraceptivo para quem está cadastrado como sexo masculino.
+    const campos = camposParaSexo(FICHA_CAMPOS[slug] || [], await sexoDaPaciente(currentClientId));
     const allCampos = [...campos, ...customCampos.map((c) => ({ key: c.key, label: c.label, type: c.type, placeholder: c.placeholder, options: c.options || [], _id: c.id }))];
-    fichaCamposEl.innerHTML = allCampos.map((c) => renderFichaField(c, escapeHtml)).join("");
+    fichaCamposEl.innerHTML =
+      `<div class="anamnese-ficha-topo"><button type="button" class="btn-secondary btn-sm hidden" id="btnCopiarUltimaFicha">Copiar respostas da última ficha</button></div>` +
+      `<div class="anamnese-alertas" id="anamneseAlertas" aria-live="polite"></div>` +
+      allCampos.map((c) => renderFichaField(c, escapeHtml)).join("");
+    slugAtualFicha = slug;
+    ligarSimNao(fichaCamposEl, atualizarAlertas);
+    if (!fichaCamposEl._alertasLigados) {
+      fichaCamposEl._alertasLigados = true;
+      fichaCamposEl.addEventListener("change", () => atualizarAlertas());
+    }
+    sincronizarSimNao(fichaCamposEl);
+    atualizarAlertas();
+    prepararCopiaUltima(funcaoId, slug);
 
     if (slug === "rosto_injetaveis") {
       const faceWrap = document.createElement("div");
@@ -791,6 +917,7 @@ export async function init() {
       const el = document.getElementById("ficha_" + c.key);
       if (el && ficha[c.key] != null) el.value = String(ficha[c.key]);
     }
+    sincronizarSimNao(fichaCamposEl);
     if (slug === "rosto_injetaveis") {
       const pts = ficha.pontos_aplicacao;
       if (Array.isArray(pts) && pts.length > 0) {
