@@ -6,6 +6,7 @@
 
 import { submitAnalisePele, getAnalisesPeleByToken } from "./client-portal.service.js";
 import { toast } from "./ui/toast.client.js";
+import { carregando, vazio } from "./ui/icones.client.js";
 
 const app = document.getElementById("app");
 let step = 0;
@@ -303,7 +304,7 @@ function renderResultado() {
 }
 
 async function renderListaAnalises() {
-  app.innerHTML = "<p>Carregando suas análises…</p>";
+  app.innerHTML = carregando("Carregando suas análises…");
   try {
     const list = await getAnalisesPeleByToken();
     const items = list.length
@@ -325,7 +326,7 @@ async function renderListaAnalises() {
         </div>
       `;
         }).join("")
-      : "<p>Nenhuma análise ainda.</p>";
+      : vazio({ icon: "pele", titulo: "Nenhuma análise ainda", texto: "Envie fotos e respostas; a clínica valida e devolve aqui." });
     app.innerHTML = `
       <section class="client-header">
         <h2>Suas análises</h2>

@@ -10,6 +10,7 @@ import {
 } from "./client-portal.service.js";
 import { listPortalJornadaAgenda, listPortalAppointments } from "./agenda-portal.service.js";
 import { toast } from "./ui/toast.client.js";
+import { icone, carregando } from "./ui/icones.client.js";
 import { buildPortalJornada, cartaoProximoPortal, resumoSessoesPortal, textoPortalSeguro } from "../utils/portal-jornada.js";
 
 const app =
@@ -24,9 +25,9 @@ async function mostrarContratosPendentes() {
     return;
   }
   const pendentes = lista.filter((c) => c.status === "enviado").length;
-  const acoes = document.querySelector(".client-actions");
+  const acoes = document.querySelector(".portal-acoes-grid");
   if (lista.length && acoes && !document.getElementById("btnContratosPortal")) {
-    acoes.insertAdjacentHTML("afterbegin", `<button id="btnContratosPortal">Meus contratos</button>`);
+    acoes.insertAdjacentHTML("beforeend", `<button type="button" id="btnContratosPortal" class="portal-acao">${icone("contrato")}<span>Meus contratos</span></button>`);
     document.getElementById("btnContratosPortal").addEventListener("click", () => { window.location.hash = "#contratos"; });
   }
   if (!pendentes) return;
@@ -56,8 +57,7 @@ export async function init(){
 
  try{
 
-  app.innerHTML =
-   "<p>Carregando...</p>";
+  app.innerHTML = carregando("Preparando sua jornada…");
 
   const t = token();
   const [protocol, records, skincareRotina, cliente, anamneses, analises, sessoes] = await Promise.all([
@@ -158,6 +158,13 @@ function renderDashboard(
   ${hero}
   ${sessoesHtml}
 
+  <nav class="portal-acoes-grid" aria-label="O que você pode fazer">
+   <button type="button" id="btnAgendaPortal" class="portal-acao">${icone("agenda")}<span>Agendar ou remarcar</span></button>
+   <button type="button" id="btnAnalisePele" class="portal-acao">${icone("pele")}<span>Análise de pele</span></button>
+   ${hasSkincareRotina ? `<button type="button" id="btnSkincareRotina" class="portal-acao">${icone("skincare")}<span>Minha rotina</span></button>` : ""}
+   <button type="button" id="btnAnamnesePortal" class="portal-acao">${icone("anamnese")}<span>Ficha de saúde</span></button>
+  </nav>
+
   <div class="portal-acoes-principais">
    <button type="button" class="btn-secondary" id="btnEvolucao">Ver evolução</button>
   </div>
@@ -174,14 +181,10 @@ function renderDashboard(
   ` : ""}
 
   <details class="portal-mais">
-   <summary>Outras ações</summary>
+   <summary>Contar uma reação ou mandar uma dúvida</summary>
    <section class="client-actions">
-    <button id="btnAgendaPortal" class="btn-agenda-portal">Agendar ou remarcar</button>
-    <button id="btnAnamnesePortal" class="btn-anamnese-portal">Anamnese à distância</button>
-    <button id="btnAnalisePele" class="btn-analise-pele">Análise de pele</button>
-    ${hasSkincareRotina ? `<button id="btnSkincareRotina" class="btn-skincare-rotina">Minha rotina de skincare</button>` : ""}
-    <button id="btnRelatarEvento">Relatar evento</button>
-    <button id="btnMensagem">Relatar reação ou dúvida</button>
+    <button id="btnRelatarEvento">${icone("mensagem", { tamanho: 18 })} Relatar evento</button>
+    <button id="btnMensagem">${icone("mensagem", { tamanho: 18 })} Relatar reação ou dúvida</button>
    </section>
   </details>
 
