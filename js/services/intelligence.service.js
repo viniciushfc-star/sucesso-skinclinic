@@ -68,6 +68,7 @@ export function montarInsightCausa({
   acao,
   fonte,
   view,
+  financeiroTab = "",
   urgency = 0,
   impact = 0,
   actionable = 0,
@@ -88,6 +89,7 @@ export function montarInsightCausa({
     fonte: fonteTxt,
     action,
     view: view || "dashboard",
+    ...(financeiroTab ? { financeiroTab } : {}),
     urgency,
     impact,
     actionable,
@@ -108,6 +110,7 @@ export function buildAttentionInsights({
   contratosAguardando = [],
   recadosPortal = { irritou: [], pedidos: [], outros: [] },
   estoquePendencias = { parecidos: 0, semValidade: 0 },
+  receberAtrasado = { valor: 0, parcelas: 0, pacientes: [] },
 } = {}) {
   const out = [];
   if (atrasos > 0) {
@@ -141,6 +144,28 @@ export function buildAttentionInsights({
         impact: 0.8,
         actionable: 1,
         count: contasVencidas,
+      })
+    );
+  }
+  const nAtr = Number(receberAtrasado?.parcelas) || 0;
+  if (nAtr > 0) {
+    const primeiros = (receberAtrasado.pacientes || []).map((c) => String(c.nome || "").trim().split(/\s+/)[0]).filter(Boolean);
+    const quem = primeiros.length > 3 ? `${primeiros.slice(0, 3).join(", ")} e mais ${primeiros.length - 3}` : primeiros.join(", ");
+    const valorTxt = "R$ " + Number(receberAtrasado.valor || 0).toFixed(2).replace(".", ",");
+    out.push(
+      montarInsightCausa({
+        theme: "receber_atrasado",
+        title: `${valorTxt} a receber em atraso`,
+        causa: `${nAtr === 1 ? "1 parcela venceu" : `${nAtr} parcelas venceram`} e não teve baixa${quem ? `: ${quem}` : ""}.`,
+        impacto: "Dinheiro da clínica parado com pacientes; quanto mais tempo, mais difícil receber.",
+        acao: "Cobrar com mensagem pronta",
+        fonte: "contas a receber",
+        view: "financeiro",
+        financeiroTab: "receber",
+        urgency: 0.85,
+        impact: 0.8,
+        actionable: 1,
+        count: nAtr,
       })
     );
   }

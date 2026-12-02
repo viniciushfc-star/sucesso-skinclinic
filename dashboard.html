@@ -16,7 +16,7 @@
 </script>
 
 <link rel="stylesheet" href="./js/css/style.css?v=pix-1">
-<link rel="stylesheet" href="./js/css/tema-claro.css?v=1">
+<link rel="stylesheet" href="./js/css/tema-claro.css?v=receber-1">
 
 <!-- Chart.js 3 (UMD completo: line, scales) para gráficos do dashboard -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
@@ -74,6 +74,7 @@
               <ul class="sidebar-submenu" id="financeiroSubmenu">
                 <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="visao-geral" title="Visão geral"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg></span><span class="sidebar-label">Visão geral</span></button></li>
                 <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="fechamento" title="Fechamento do dia"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="sidebar-label">Fechamento</span></button></li>
+                <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="receber" title="Contas a receber"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.5 14.5l2.2 2 4.8-4.5"/></svg></span><span class="sidebar-label">A receber</span></button></li>
                 <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="comissoes" title="Comissões"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg></span><span class="sidebar-label">Comissões</span></button></li>
                 <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="contador" title="Pasta e CSV para o contador"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="sidebar-label">Contador</span></button></li>
                 <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="custo-fixo" title="Custo fixo"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></span><span class="sidebar-label">Custo fixo</span></button></li>
@@ -790,6 +791,7 @@
           <div class="financeiro-main-tabs" role="tablist" aria-label="Abas do Financeiro">
             <button type="button" class="financeiro-main-tab is-active" data-tab="visao-geral" role="tab">Visão geral</button>
             <button type="button" class="financeiro-main-tab" data-tab="fechamento" role="tab">Fechamento</button>
+            <button type="button" class="financeiro-main-tab" data-tab="receber" role="tab">A receber</button>
             <button type="button" class="financeiro-main-tab" data-tab="comissoes" role="tab">Comissões</button>
             <button type="button" class="financeiro-main-tab" data-tab="dre" role="tab">DRE</button>
             <button type="button" class="financeiro-main-tab" data-tab="contador" role="tab">Contador e fiscal</button>
@@ -1017,6 +1019,32 @@
             </form>
             <div id="fiscalPastaLista" class="crm-list"></div>
           </div>
+        </div>
+        <div id="financeiroReceberPanel" class="financeiro-main-panel hidden" role="tabpanel" data-tab="receber" aria-label="Contas a receber">
+          <p class="view-lead view-financeiro-tab-lead">Vendas parceladas e pagamentos combinados para depois. Veja o que vence, o que atrasou e cobre com uma mensagem pronta. Ao dar baixa, a entrada vai para o Financeiro sozinha.</p>
+          <div id="receberResumo" class="receber-resumo"></div>
+          <details class="view-card receber-nova" id="receberNovaCard">
+            <summary class="view-card-title">Nova venda a receber</summary>
+            <form id="receberForm" class="receber-form">
+              <label for="receberCliente">Paciente</label>
+              <select id="receberCliente"><option value="">Sem paciente</option></select>
+              <label for="receberDescricao">O que foi vendido</label>
+              <input type="text" id="receberDescricao" maxlength="140" placeholder="Ex.: Pacote 4 sessões de bioestimulador" required>
+              <div class="receber-form-linha">
+                <div><label for="receberTotal">Valor total (R$)</label><input type="number" id="receberTotal" min="0.01" step="0.01" inputmode="decimal" required></div>
+                <div><label for="receberParcelas">Parcelas</label><input type="number" id="receberParcelas" min="1" max="48" step="1" value="1" required></div>
+                <div><label for="receberVencimento">1º vencimento</label><input type="date" id="receberVencimento" required></div>
+              </div>
+              <p id="receberPrevia" class="view-hint"></p>
+              <button type="submit" class="btn-primary">Salvar</button>
+            </form>
+          </details>
+          <div class="receber-filtros" role="tablist" aria-label="Filtrar parcelas">
+            <button type="button" class="receber-filtro is-active" data-filtro="abertas">Em aberto</button>
+            <button type="button" class="receber-filtro" data-filtro="vencidas">Atrasadas</button>
+            <button type="button" class="receber-filtro" data-filtro="pagas">Pagas</button>
+          </div>
+          <div id="receberLista" class="receber-lista"></div>
         </div>
         <div id="financeiroCustoFixoPanel" class="financeiro-main-panel hidden" role="tabpanel" data-tab="custo-fixo" aria-label="Custo fixo — organizar custos da clínica">
           <p class="view-lead view-financeiro-tab-lead financeiro-custo-fixo-placeholder">Organize aluguel, luz, internet e outros gastos recorrentes. Marque os itens, informe o valor e crie os lançamentos no Financeiro.</p>

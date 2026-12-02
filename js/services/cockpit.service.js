@@ -13,6 +13,7 @@ import { listRecadosPortalRecentes } from "./client-events.service.js";
 import { listPendenciasEstoque } from "./estoque-produtos.service.js";
 import { agruparRecadosPortal } from "../utils/rotina-retorno.js";
 import { listContasAPagar } from "./contas-a-pagar.service.js";
+import { listParcelasVencidas } from "./contas-receber.service.js";
 import { getTodayLocal, getPeriodRange, getDashboardMetricsForUser, getRankingProcedimentosComReceita } from "./metrics.service.js";
 import { getMargemEmRisco } from "./audit.service.js";
 import { horaAgenda, statusAgendaItem } from "./cockpit-status.js";
@@ -81,7 +82,7 @@ export async function getCockpitSnapshot() {
   const now = hhmmNow();
 
   const amanha = amanhaIso(hoje);
-  const [appointments, appointmentsOntem, appointmentsAmanha, entradasHoje, entradasOntem, consumos, procedures, inativos, espera, analises, contas, radar, margem, contratos, recados, pendEstoque] = await Promise.all([
+  const [appointments, appointmentsOntem, appointmentsAmanha, entradasHoje, entradasOntem, consumos, procedures, inativos, espera, analises, contas, radar, margem, contratos, recados, pendEstoque, receberVencidas] = await Promise.all([
     soft(() => listAppointmentsByDate(hoje)),
     soft(() => listAppointmentsByDate(ontem)),
     soft(() => listAppointmentsByDate(amanha)),
@@ -98,6 +99,7 @@ export async function getCockpitSnapshot() {
     soft(() => resumoContratosHoje()),
     soft(() => listRecadosPortalRecentes(72)),
     soft(() => listPendenciasEstoque()),
+    soft(() => listParcelasVencidas(hoje)),
   ]);
 
   const procMap = (procedures || []).reduce((acc, p) => {
@@ -160,6 +162,11 @@ export async function getCockpitSnapshot() {
     estoquePendencias: {
       parecidos: (pendEstoque?.parecidos || []).length,
       semValidade: (pendEstoque?.semValidade || []).length,
+    },
+    receberAtrasado: {
+      parcelas: (receberVencidas || []).length,
+      valor: (receberVencidas || []).reduce((s, p) => s + (Number(p.valor) || 0), 0),
+      pacientes: [...new Map((receberVencidas || []).filter((p) => p.client_id).map((p) => [p.client_id, { nome: p.cliente_nome }])).values()],
     },
   });
   const oportunidades = buildOpportunityInsights({
