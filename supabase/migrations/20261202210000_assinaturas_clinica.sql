@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-assinaturas-clinica-colar.sql (entrou no projeto em 2026-12-02).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode no SQL Editor.
+-- Aplicado no banco em 2026-12-02 (rodado no SQL Editor).
 -- ============================================================
 -- Assinatura de cada clínica no SkinClinic (Essencial R$ 98 / Com IA R$ 149).
 --   assinaturas_clinica: uma linha por clínica com plano, situação,

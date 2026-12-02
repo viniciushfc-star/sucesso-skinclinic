@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-funil-vendas-colar.sql (entrou no projeto em 2026-12-02).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode no SQL Editor.
+-- Aplicado no banco em 2026-12-02 (rodado no SQL Editor).
 -- ============================================================
 -- Funil de vendas (leads) no Relacionamento.
 --   leads: quem ainda não é paciente, com origem, campanha, etapa,
