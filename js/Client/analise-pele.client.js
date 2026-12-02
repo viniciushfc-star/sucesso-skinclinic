@@ -7,6 +7,51 @@
 import { submitAnalisePele, getAnalisesPeleByToken, getAnaliseLiberadaByToken } from "./client-portal.service.js";
 import { toast } from "./ui/toast.client.js";
 import { carregando, vazio } from "./ui/icones.client.js";
+import { DICAS_FOTO_PELE, QUALIDADE_JPEG, avisosFotoPele, brilhoMedio, dimensoesReduzidas } from "../utils/foto-pele.js";
+
+/** "Etapa 2 de 3" com barra: a paciente sabe quanto falta. */
+function progresso(n, total = 3) {
+  const nomes = ["Autorização", "Fotos", "Perguntas"];
+  return `<div class="portal-etapas" role="progressbar" aria-valuemin="1" aria-valuemax="${total}" aria-valuenow="${n}" aria-label="Etapa ${n} de ${total}">
+    <div class="portal-etapas-barra"><span style="width:${Math.round((n / total) * 100)}%"></span></div>
+    <p class="portal-etapas-texto">Etapa ${n} de ${total} · ${nomes[n - 1] || ""}</p>
+  </div>`;
+}
+
+/**
+ * Lê a foto, reduz para no máximo 1600 px (JPEG) e mede o brilho.
+ * Devolve a imagem pronta para enviar e avisos de qualidade (não bloqueiam).
+ */
+async function prepararFoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((ok, falha) => {
+      const i = new Image();
+      i.onload = () => ok(i);
+      i.onerror = () => falha(new Error("Não foi possível abrir esta foto. Tente outra."));
+      i.src = url;
+    });
+    const { largura, altura } = dimensoesReduzidas(img.naturalWidth, img.naturalHeight);
+    const canvas = document.createElement("canvas");
+    canvas.width = largura;
+    canvas.height = altura;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0, largura, altura);
+    // Brilho numa amostra pequena (rápido mesmo em celular simples).
+    const amostra = document.createElement("canvas");
+    amostra.width = 64;
+    amostra.height = 64;
+    const actx = amostra.getContext("2d");
+    actx.drawImage(canvas, 0, 0, 64, 64);
+    const brilho = brilhoMedio(actx.getImageData(0, 0, 64, 64).data);
+    return {
+      dataUrl: canvas.toDataURL("image/jpeg", QUALIDADE_JPEG),
+      avisos: avisosFotoPele({ largura: img.naturalWidth, altura: img.naturalHeight, brilho }),
+    };
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 const app = document.getElementById("app");
 let step = 0;
@@ -98,6 +143,7 @@ function renderConsent() {
   app.innerHTML = `
     <section class="client-header">
       <h2>Análise de pele</h2>
+      ${progresso(1)}
       <p class="client-hint">Uma pré-anamnese visual para organizar suas queixas e preparar o cuidado com um profissional. A IA organiza; o profissional valida.</p>
     </section>
     <section class="analise-pele-consent">
@@ -158,20 +204,25 @@ function renderFotos() {
   app.innerHTML = `
     <section class="client-header">
       <h2>Fotos da pele</h2>
-      <p class="client-hint">Precisamos de pelo menos duas fotos: frontal e lateral. Use luz natural, sem maquiagem. Você pode repetir se quiser.</p>
+      ${progresso(2)}
+      <p class="client-hint">São duas fotos: de frente e de lado. Pode tirar de novo quantas vezes quiser.</p>
     </section>
     <section class="analise-pele-fotos">
-      <p class="analise-pele-instruction">Imagem é entrada para contexto; não substitui a avaliação de um profissional.</p>
+      <ul class="analise-pele-dicas" aria-label="Dicas para uma boa foto">
+        ${DICAS_FOTO_PELE.map((d) => `<li><strong>${escapeHtml(d.titulo)}</strong><span>${escapeHtml(d.texto)}</span></li>`).join("")}
+      </ul>
       <div class="analise-pele-foto-slots">
         <div class="analise-pele-slot" data-tipo="frontal">
-          <span class="analise-pele-slot-label">Frontal</span>
+          <span class="analise-pele-slot-label">De frente</span>
           <div id="previewFrontal" class="analise-pele-preview"></div>
+          <p id="avisoFrontal" class="analise-pele-aviso" aria-live="polite"></p>
           <input type="file" id="fileFrontal" accept="image/*" capture="user" class="hidden">
           <button type="button" id="btnFrontal" class="btn-secondary">Tirar ou escolher foto</button>
         </div>
         <div class="analise-pele-slot" data-tipo="lateral">
-          <span class="analise-pele-slot-label">Lateral</span>
+          <span class="analise-pele-slot-label">De lado</span>
           <div id="previewLateral" class="analise-pele-preview"></div>
+          <p id="avisoLateral" class="analise-pele-aviso" aria-live="polite"></p>
           <input type="file" id="fileLateral" accept="image/*" capture="user" class="hidden">
           <button type="button" id="btnLateral" class="btn-secondary">Tirar ou escolher foto</button>
         </div>
@@ -186,17 +237,24 @@ function renderFotos() {
     const btn = document.getElementById(btnId);
     if (!file || !preview || !btn) return;
     btn.onclick = () => file.click();
-    file.onchange = (e) => {
+    const aviso = document.getElementById(tipo === "frontal" ? "avisoFrontal" : "avisoLateral");
+    file.onchange = async (e) => {
       const f = e.target?.files?.[0];
       if (!f) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const dataUrl = reader.result;
+      btn.disabled = true;
+      try {
+        const { dataUrl, avisos } = await prepararFoto(f);
         const idx = tipo === "frontal" ? 0 : 1;
         state.imagens[idx] = dataUrl;
-        preview.innerHTML = `<img src="${dataUrl}" alt="Preview" class="analise-pele-preview-img">`;
-      };
-      reader.readAsDataURL(f);
+        preview.innerHTML = `<img src="${dataUrl}" alt="Foto ${tipo === "frontal" ? "de frente" : "de lado"}" class="analise-pele-preview-img">`;
+        if (aviso) aviso.textContent = avisos.join(" ");
+        btn.textContent = "Tirar de novo";
+      } catch (err) {
+        toast(err?.message || "Não foi possível abrir esta foto. Tente outra.");
+      } finally {
+        btn.disabled = false;
+        file.value = "";
+      }
     };
   }
   setupSlot("frontal", "fileFrontal", "previewFrontal", "btnFrontal");
@@ -206,7 +264,7 @@ function renderFotos() {
     const hasFrontal = state.imagens[0];
     const hasLateral = state.imagens[1];
     if (!hasFrontal || !hasLateral) {
-      toast("Adicione as duas fotos (frontal e lateral) para continuar.");
+      toast("Adicione as duas fotos (de frente e de lado) para continuar.");
       return;
     }
     step = 2;
@@ -232,6 +290,7 @@ function renderPerguntas() {
   app.innerHTML = `
     <section class="client-header">
       <h2>Algumas perguntas</h2>
+      ${progresso(3)}
       <p class="client-hint">Suas respostas (incluindo gestação, alergias e medicamentos) ajudam a clínica a dar um retorno mais seguro e preciso, além da análise das fotos.</p>
     </section>
     <section class="analise-pele-perguntas">

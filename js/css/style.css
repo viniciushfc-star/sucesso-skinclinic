@@ -5849,3 +5849,33 @@ body:has(.app-wrapper) .copilot-fab:not(.copilot-fab--hidden) { display: inline-
   .copilot-fab.copilot-fab--recolhido { transform: translateY(90px); opacity: 0; pointer-events: none; }
   .main-content { padding-bottom: 80px; }
 }
+
+/* Portal: etapas (ficha e análise de pele) */
+.portal-etapas { margin: 0.5rem 0 1rem; }
+.portal-etapas-barra { height: 6px; border-radius: 999px; background: var(--sc-line); overflow: hidden; }
+.portal-etapas-barra > span { display: block; height: 100%; background: var(--sc-teal); border-radius: 999px; transition: width 0.25s; }
+.portal-etapas-texto { margin: 0.4rem 0 0; font-size: 0.85rem; color: var(--sc-ink-muted); }
+.portal-anamnese-pergunta { font-weight: 600; margin: 0 0 0.75rem; }
+.portal-areas { display: grid; gap: 0.6rem; margin-bottom: 1.25rem; }
+body .portal-area-btn { width: 100%; padding: 1rem; text-align: left; font-size: 1rem; font-weight: 600; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-surface, #fff); color: var(--sc-ink); cursor: pointer; }
+.portal-area-btn:hover, .portal-area-btn:focus-visible { border-color: var(--sc-teal); }
+.portal-etapa[hidden] { display: none; }
+.portal-campo { display: grid; gap: 0.35rem; margin-bottom: 1rem; position: relative; }
+.portal-campo label, .portal-sn-pergunta { font-weight: 600; font-size: 0.95rem; }
+.portal-campo input, .portal-campo textarea, .portal-campo select { width: 100%; box-sizing: border-box; padding: 0.65rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+.portal-sn { display: flex; gap: 0.5rem; }
+body .portal-sn-btn { flex: 1; min-height: 44px; border: 1px solid var(--sc-line-strong, #cbd5e1); border-radius: 999px; background: var(--sc-surface, #fff); color: var(--sc-ink); font-size: 1rem; cursor: pointer; }
+.portal-sn-btn.is-on[data-sn-valor="sim"] { background: var(--sc-teal); border-color: var(--sc-teal); color: #fff; }
+.portal-sn-btn.is-on[data-sn-valor="nao"] { border-color: var(--sc-ink-muted); font-weight: 600; }
+.portal-sn-select { position: absolute !important; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; clip-path: inset(50%); }
+.portal-sn-complemento[hidden] { display: none; }
+.portal-etapa-acoes { display: flex; justify-content: space-between; gap: 0.75rem; margin-top: 1.25rem; }
+.portal-etapa-acoes > * { flex: 1; }
+
+/* Análise de pele: dicas e aviso de qualidade da foto */
+.analise-pele-dicas { list-style: none; margin: 0 0 1rem; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0.5rem; }
+.analise-pele-dicas li { display: grid; gap: 0.2rem; padding: 0.65rem 0.75rem; border-radius: 10px; background: #f1f7f7; font-size: 0.9rem; line-height: 1.35; }
+.analise-pele-dicas strong { color: var(--sc-teal); }
+.analise-pele-aviso { margin: 0.25rem 0 0.5rem; font-size: 0.85rem; color: #92400e; }
+.analise-pele-aviso:empty { display: none; }
+.portal-etapa { scroll-margin-top: 80px; }
