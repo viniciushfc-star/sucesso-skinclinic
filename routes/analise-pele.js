@@ -88,31 +88,40 @@ export default async function handler(req, res) {
       JSON.stringify(respostasObj, null, 2)
     );
 
+    const IA_INDISPONIVEL =
+      "Não foi possível gerar análise visual desta vez. Suas respostas foram registradas e um profissional poderá entrar em contato para validar e complementar.";
     let ia_preliminar = "";
     if (arrImages.length > 0 && process.env.OPENAI_KEY) {
-      const content = [
-        { type: "text", text: promptText },
-        ...arrImages.slice(0, 5).map((img) => {
-          const url = typeof img === "string" && img.startsWith("data:") ? img : `data:image/jpeg;base64,${img}`;
-          return { type: "image_url", image_url: { url } };
-        }),
-      ];
-      const { content: reply } = await askAI({
-        userId: `org:${org_id}`,
-        orgId: org_id,
-        feature: "analise-pele",
-        messages: [{ role: "user", content }],
-        complexity: COMPLEXITY.RARE,
-        checks: {},
-        outputType: "analysis",
-        systemInstruction: "",
-        skipCache: true,
-        extraCreateOptions: { max_tokens: 600 },
-      });
-      ia_preliminar = (reply || "").trim();
+      // Falha da IA (chave, crédito, orçamento) não pode impedir a paciente de enviar.
+      try {
+        const content = [
+          { type: "text", text: promptText },
+          ...arrImages.slice(0, 5).map((img) => {
+            const url = typeof img === "string" && img.startsWith("data:") ? img : `data:image/jpeg;base64,${img}`;
+            return { type: "image_url", image_url: { url } };
+          }),
+        ];
+        const { content: reply } = await askAI({
+          userId: `org:${org_id}`,
+          orgId: org_id,
+          feature: "analise-pele",
+          messages: [{ role: "user", content }],
+          complexity: COMPLEXITY.RARE,
+          checks: {},
+          outputType: "analysis",
+          systemInstruction: "",
+          skipCache: true,
+          extraCreateOptions: { max_tokens: 600 },
+        });
+        ia_preliminar = (reply || "").trim() || IA_INDISPONIVEL;
+      } catch (iaErr) {
+        const motivo = String(iaErr?.message || "erro desconhecido").replace(/sk-[\w-]+/g, "sk-…").slice(0, 160);
+        console.error("[ANALISE-PELE] IA falhou; análise salva sem texto da IA:", motivo);
+        // Só a equipe vê ia_preliminar (a resposta à paciente remove este campo).
+        ia_preliminar = IA_INDISPONIVEL + "\n\n[Equipe] IA indisponível: " + motivo;
+      }
     } else {
-      ia_preliminar =
-        "Não foi possível gerar análise visual desta vez. Suas respostas foram registradas e um profissional poderá entrar em contato para validar e complementar.";
+      ia_preliminar = IA_INDISPONIVEL;
     }
 
     let imagensPaths = [];
