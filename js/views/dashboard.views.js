@@ -582,7 +582,7 @@ async function renderCockpit() {
   if (execEl) {
     const cards = snap.executive?.cards || []
     execEl.innerHTML = cards.length
-      ? `<h3 class="cockpit-executive-title">Por que mudou</h3><div class="cockpit-executive-list">${cards.map((c) => `<article class="cockpit-executive-card cockpit-executive-card--${escapeHtml(c.direcao)}"><strong>${escapeHtml(c.titulo)}</strong><span class="cockpit-row-causa">Causa: ${escapeHtml(c.causa)}</span><span class="cockpit-row-impacto">Impacto: ${escapeHtml(c.impacto)}</span><span class="cockpit-row-fonte">Fonte: ${escapeHtml(c.fonte)}</span></article>`).join("")}</div>`
+      ? `<h3 class="cockpit-executive-title">Por que mudou</h3><div class="cockpit-executive-list">${cards.map((c) => `<article class="cockpit-executive-card cockpit-executive-card--${escapeHtml(c.direcao)}" title="Dados: ${escapeHtml(c.fonte || "—")}"><strong>${escapeHtml(c.titulo)}</strong><span class="cockpit-row-causa">Causa: ${escapeHtml(c.causa)}</span><span class="cockpit-row-impacto">Impacto: ${escapeHtml(c.impacto)}</span><span class="cockpit-row-fonte">Fonte: ${escapeHtml(c.fonte)}</span></article>`).join("")}</div>`
       : ""
   }
 
@@ -625,9 +625,9 @@ function prepararAnaliseDoDia(calmo) {
 
 function cardReuniao(tipo, item) {
   if (!item) {
-    return `<article class="cockpit-reuniao-card cockpit-reuniao-card--${tipo}"><span class="cockpit-reuniao-kicker">${tipo}</span><strong>Não informado</strong><span class="cockpit-reuniao-fonte">Sem número com fonte neste elo.</span></article>`
+    return `<article class="cockpit-reuniao-card cockpit-reuniao-card--${tipo}"><span class="cockpit-reuniao-kicker">${tipo}</span><strong>Nada a destacar</strong><span>Ainda sem dados suficientes hoje.</span></article>`
   }
-  return `<button type="button" class="cockpit-reuniao-card cockpit-reuniao-card--${tipo}" data-view="${escapeHtml(item.view || "dashboard")}">
+  return `<button type="button" class="cockpit-reuniao-card cockpit-reuniao-card--${tipo}" title="Dados: ${escapeHtml(item.fonte || "—")}" data-view="${escapeHtml(item.view || "dashboard")}">
     <span class="cockpit-reuniao-kicker">${tipo}</span>
     <strong>${escapeHtml(item.titulo)}</strong>
     <span>${escapeHtml(item.texto)}</span>
@@ -700,7 +700,7 @@ function renderFecharDia(resumo, lembretes = []) {
   const linhas = (r.linhas || [])
     .map(
       (l) =>
-        `<li><span>${escapeHtml(l.label)}</span><strong>${escapeHtml(fmtLinhaValor(l))}</strong><span class="cockpit-fechar-dia-fonte">Fonte: ${escapeHtml(l.fonte || "—")}</span></li>`
+        `<li title="Dados: ${escapeHtml(l.fonte || "—")}"><span>${escapeHtml(l.label)}</span><strong>${escapeHtml(fmtLinhaValor(l))}</strong><span class="cockpit-fechar-dia-fonte">Fonte: ${escapeHtml(l.fonte || "—")}</span></li>`
     )
     .join("")
   const nomes = (lembretes || [])
@@ -712,7 +712,7 @@ function renderFecharDia(resumo, lembretes = []) {
   const confirmarHtml = r.status === "vazio"
     ? ""
     : ja
-      ? `<p class="cockpit-fechar-dia-lead">Conferência já registrada nesta sessão. Não criou lançamento.</p>`
+      ? `<p class="cockpit-fechar-dia-lead">Fechamento do dia já conferido.</p>`
       : `<button type="button" class="btn-primary btn-sm" id="btnFecharDia">Confirmar fechamento do dia</button>`
   el.classList.toggle("cockpit-fechar-dia--ok", r.status === "ok")
   el.classList.toggle("cockpit-fechar-dia--aberto", r.status === "aberto")
@@ -735,7 +735,7 @@ function renderFecharDia(resumo, lembretes = []) {
     ${corpoFechar}
     <div class="cockpit-lembretes">
       <h4 class="cockpit-lembretes-title">Lembrete de amanhã (${nLembrete})</h4>
-      <p class="cockpit-fechar-dia-lead">WhatsApp só no clique, um a um, na Agenda. O lote da madrugada não dispara mensagem.</p>
+      <p class="cockpit-fechar-dia-lead">Envie o lembrete pela Agenda, uma paciente por vez. Nada é enviado sozinho.</p>
       ${nLembrete ? `<ul class="cockpit-lembretes-list">${nomes}${extra}</ul>` : `<p class="cockpit-fechar-dia-lead">Nenhum horário de amanhã pendente de lembrete.</p>`}
       <div class="cockpit-fechar-dia-acoes">
         <button type="button" class="btn-secondary btn-sm" data-view="agenda">Abrir agenda de amanhã</button>
@@ -786,7 +786,7 @@ function insightRow(card) {
   const corpo = causa
     ? `${causa ? `<span class="cockpit-row-causa">Causa: ${causa}</span>` : ""}${impacto ? `<span class="cockpit-row-impacto">Impacto: ${impacto}</span>` : ""}${fonte ? `<span class="cockpit-row-fonte">Fonte: ${fonte}</span>` : ""}`
     : (reason ? `<span class="cockpit-row-reason">${reason}</span>` : "")
-  return `<button type="button" class="cockpit-row cockpit-row--insight" data-view="${view}"${crmAttr}><span class="cockpit-row-text"><strong>${title}</strong>${corpo}${action ? `<span class="cockpit-row-action">${action}</span>` : ""}</span></button>`
+  return `<button type="button" class="cockpit-row cockpit-row--insight" data-view="${view}"${crmAttr}${fonte ? ` title="Dados: ${fonte}"` : ""}><span class="cockpit-row-text"><strong>${title}</strong>${corpo}${action ? `<span class="cockpit-row-action">${action}</span>` : ""}</span></button>`
 }
 
 async function renderCockpitMes() {

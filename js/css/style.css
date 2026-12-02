@@ -5808,3 +5808,44 @@ html{
 .cockpit-dia-calmo .cockpit-analise { border: none; background: none; margin-top: 0; }
 .cockpit-dia-calmo .cockpit-analise > summary { display: none; }
 .cockpit-dia-calmo .cockpit-analise > :not(summary) { margin-left: 0; margin-right: 0; }
+
+/* De onde veio cada número: fica como dica (title), não polui a leitura. */
+.cockpit-row-fonte, .cockpit-reuniao-fonte, .cockpit-fechar-dia-fonte { display: none !important; }
+
+/* Lista de pacientes no celular: cada linha vira um cartão (no computador continua tabela). */
+@media (max-width: 720px) {
+  .clientes-table-wrap { border: none; background: none; overflow: visible; }
+  .clientes-table, .clientes-table tbody { display: block; }
+  .clientes-table thead { display: none; }
+  .clientes-table .clientes-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "nome nome" "rel estado" "contato contato" "acoes acoes";
+    gap: 0.4rem 0.5rem;
+    align-items: center;
+    margin-bottom: 0.6rem;
+    padding: 0.85rem 0.9rem;
+    border: 1px solid var(--sc-line);
+    border-radius: var(--sc-radius);
+    background: var(--sc-surface);
+  }
+  .clientes-table .clientes-row td { display: block; padding: 0; border: none; }
+  .clientes-table .clientes-td-nome { grid-area: nome; font-size: 1rem; }
+  .clientes-table .clientes-td-relacao { grid-area: rel; }
+  .clientes-table .clientes-td-estado { grid-area: estado; justify-self: start; }
+  .clientes-table .clientes-td-contato { grid-area: contato; color: var(--sc-ink-muted); font-size: 0.9rem; }
+  .clientes-table .clientes-td-desde { display: none !important; }
+  .clientes-table .clientes-col-acoes { grid-area: acoes; width: auto; white-space: normal; padding-top: 0.35rem !important; border-top: 1px solid var(--sc-line) !important; }
+  .clientes-table .clientes-row-acoes { gap: 0.25rem 1rem; }
+  .clientes-table .clientes-row-acoes > * { min-height: 40px; display: inline-flex; align-items: center; }
+}
+
+/* Botão do assistente redondo: a regra geral "button { width: auto }" do app vencia a largura. */
+body:has(.app-wrapper) .copilot-fab { width: 56px; height: 56px; padding: 0; }
+body:has(.app-wrapper) .copilot-fab:not(.copilot-fab--hidden) { display: inline-flex; align-items: center; justify-content: center; }
+/* Botão do assistente no celular: menor, e some ao rolar para baixo. */
+@media (max-width: 720px) {
+  body:has(.app-wrapper) .copilot-fab { width: 48px; height: 48px; font-size: 1.3rem; bottom: 1rem; right: 1rem; transition: transform 0.2s, opacity 0.2s; }
+  .copilot-fab.copilot-fab--recolhido { transform: translateY(90px); opacity: 0; pointer-events: none; }
+  .main-content { padding-bottom: 80px; }
+}

@@ -49,6 +49,6 @@ export function proximaAcaoDoHorario(row, { temBaixa = false } = {}) {
   }
   return {
     primary: "chegou",
-    hint: "Marque quando a pessoa chegar. Sem WhatsApp automático.",
+    hint: "Marque quando a pessoa chegar.",
   };
 }

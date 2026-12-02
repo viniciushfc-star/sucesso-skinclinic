@@ -108,7 +108,7 @@ function explicarRecebido(linhas, extra) {
     return card({
       titulo: `Recebido ${brl(Math.abs(rec.delta))} a mais que ontem`,
       causa: `Houve mais baixas (${baixasHoje} hoje, ${baixasOntem} ontem).`,
-      impacto: "Mais previsto virou recebido. Sem WhatsApp automático.",
+      impacto: "Mais do previsto virou dinheiro recebido.",
       fonte: "baixas do financeiro ligadas à agenda",
       direcao: "mais",
       metrica: "recebido",
