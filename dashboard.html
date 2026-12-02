@@ -16,7 +16,7 @@
 </script>
 
 <link rel="stylesheet" href="./js/css/style.css?v=pix-1">
-<link rel="stylesheet" href="./js/css/tema-claro.css?v=receber-1">
+<link rel="stylesheet" href="./js/css/tema-claro.css?v=nfse-1">
 
 <!-- Chart.js 3 (UMD completo: line, scales) para gráficos do dashboard -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
@@ -1605,13 +1605,43 @@
       <section id="view-ocr" class="view hidden">
         <div class="view-header">
           <h2>Notas fiscais</h2>
-          <p class="view-lead">Emissão de nota fiscal de serviço (NFS-e). Para dar entrada no estoque a partir de nota ou caderno, use <a href="#" data-view="estoque">Estoque</a> → Ler nota ou caderno (sempre com Revisar).</p>
+          <p class="view-lead">Nota fiscal de serviço (NFS-e) dos recebimentos da clínica. Para dar entrada no estoque a partir de nota ou caderno, use <a href="#" data-view="estoque">Estoque</a> → Ler nota ou caderno.</p>
         </div>
-        <div class="view-card ocr-emitir-card">
-          <h3 class="view-card-title">Emitir nota fiscal</h3>
-          <p class="view-hint">Emita NFS-e ou NF-e a partir dos atendimentos e receitas. Use o link do sistema da prefeitura ou do seu contador; em breve: integração direta aqui.</p>
-          <a id="ocrEmitirLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-primary ocr-emitir-btn hidden">Abrir sistema de emissão</a>
-          <p id="ocrEmitirPlaceholder" class="ocr-emitir-placeholder">Configure em <a href="#" data-view="empresa">Empresa</a> (Configurações) o link do sistema de emissão da sua prefeitura ou contador para o botão aparecer aqui.</p>
+        <div id="nfseAviso" class="nfse-aviso"></div>
+        <div class="view-card" id="nfseDadosCard">
+          <h3 class="view-card-title">Dados fiscais da clínica</h3>
+          <p class="view-hint">Preenche uma vez, com a ajuda do contador. CNPJ, cidade e estado vêm de <a href="#" data-view="empresa">Empresa</a>.</p>
+          <form id="nfseDadosForm" class="nfse-form">
+            <label for="nfseInscricao">Inscrição municipal</label>
+            <input type="text" id="nfseInscricao" maxlength="30" autocomplete="off">
+            <label for="nfseCodigo">Código do serviço</label>
+            <select id="nfseCodigo"><option value="">Escolha o código</option></select>
+            <label for="nfseAliquota">Alíquota do ISS (%)</label>
+            <input type="number" id="nfseAliquota" min="2" max="5" step="0.01" inputmode="decimal" placeholder="Ex.: 2">
+            <label for="nfseDescricao">Descrição padrão do serviço</label>
+            <input type="text" id="nfseDescricao" maxlength="300" placeholder="Ex.: Procedimento estético facial">
+            <fieldset class="nfse-modo">
+              <legend>Quando emitir</legend>
+              <label><input type="radio" name="nfseModo" value="revisao" checked> Com revisão: aparece "Emitir nota" e a equipe confere antes</label>
+              <label><input type="radio" name="nfseModo" value="auto"> Sozinha: no fim do dia, para os recebimentos com paciente</label>
+            </fieldset>
+            <p id="nfsePendencias" class="view-hint"></p>
+            <button type="submit" class="btn-primary">Salvar dados fiscais</button>
+          </form>
+        </div>
+        <div class="view-card">
+          <h3 class="view-card-title">Recebimentos sem nota</h3>
+          <p class="view-hint">Entradas dos últimos 30 dias que ainda não têm nota.</p>
+          <div id="nfseSemNota" class="nfse-lista"></div>
+        </div>
+        <div class="view-card">
+          <h3 class="view-card-title">Notas emitidas</h3>
+          <div id="nfseEmitidas" class="nfse-lista"></div>
+        </div>
+        <div class="view-card ocr-emitir-card hidden" id="ocrEmitirCard">
+          <h3 class="view-card-title">Sistema da prefeitura</h3>
+          <p class="view-hint">Link que você cadastrou em Empresa, para emitir fora do app.</p>
+          <a id="ocrEmitirLink" href="#" target="_blank" rel="noopener noreferrer" class="btn-secondary ocr-emitir-btn">Abrir sistema de emissão</a>
         </div>
       </section>
 

@@ -123,3 +123,25 @@ body:has(.app-wrapper):not(.dark) .sidebar-tagline { color: var(--sc-blush); }
 .receber-item-valor { font-weight: 600; font-family: var(--sc-num, inherit); white-space: nowrap; }
 .receber-item-acoes { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
 .receber-item-acoes button { width: auto; }
+
+/* Notas fiscais (NFS-e) */
+.nfse-aviso-texto { background: var(--sc-blue-soft, #eef3fb); border: 1px solid var(--sc-line); border-radius: var(--sc-radius); padding: 10px 14px; margin: 0 0 12px; color: var(--sc-ink); }
+.nfse-aviso-texto--teste { background: #fff6e5; border-color: var(--sc-warn); }
+.nfse-form { display: flex; flex-direction: column; gap: 6px; }
+.nfse-form select, .nfse-form input[type="text"], .nfse-form input[type="number"] { width: 100%; }
+.nfse-modo { border: 1px solid var(--sc-line); border-radius: var(--sc-radius); padding: 8px 12px; margin: 6px 0; display: flex; flex-direction: column; gap: 6px; }
+.nfse-modo label { display: flex; gap: 8px; align-items: flex-start; font-weight: normal; }
+.nfse-modo input { width: auto; margin-top: 3px; }
+.nfse-lista { display: flex; flex-direction: column; gap: 8px; }
+.nfse-item { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; border: 1px solid var(--sc-line); border-left: 4px solid var(--sc-line-strong, var(--sc-line)); border-radius: var(--sc-radius); padding: 10px 12px; background: var(--sc-surface, #fff); }
+.nfse-item--autorizada { border-left-color: var(--sc-ok); }
+.nfse-item--erro { border-left-color: var(--sc-err); }
+.nfse-item--cancelada { opacity: 0.7; }
+.nfse-item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.nfse-item-info span, .nfse-item-info small { color: var(--sc-ink-muted); overflow-wrap: anywhere; }
+.nfse-item-valor { font-weight: 600; white-space: nowrap; }
+.nfse-item > .btn-sm, .nfse-item-acoes { grid-column: 1 / -1; justify-self: start; display: flex; gap: 6px; flex-wrap: wrap; width: auto; }
+.nfse-item-acoes:empty { display: none; }
+.nfse-revisao label { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 0.9rem; }
+.nfse-revisao input, .nfse-revisao textarea { width: 100%; }
+.nfse-revisao-falta { color: var(--sc-err); }
