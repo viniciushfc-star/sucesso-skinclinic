@@ -1,3 +1,4 @@
+import { carregandoHtml, vazioHtml } from "../ui/estados.js"
 import {
  getNotificacoes,
  marcarLida,
@@ -58,7 +59,7 @@ export function initHeaderNotif() {
       if (error) throw error
       const items = (data || []).slice(0, 15)
       if (items.length === 0) {
-        panelList.innerHTML = "<p class=\"notif-panel-empty\">Nenhuma notificação. Quando aparecer um número no sino, vale a pena clicar.</p>"
+        panelList.innerHTML = vazioHtml({ icone: "sino", titulo: "Tudo em dia", texto: "Quando aparecer um número no sino, vale a pena abrir.", compacto: true })
       } else {
         panelList.innerHTML = items.map((n) => {
           const time = n.created_at ? new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""

@@ -2,6 +2,7 @@
    IMPORTS
 ===================== */
 
+import { carregandoHtml, vazioHtml } from "../ui/estados.js"
 import { openModal, closeModal, openConfirmModal }
 from "../ui/modal.js"
 
@@ -680,7 +681,7 @@ function renderDayList(date, professionalId = null, weekItems = null) {
 
       if (items.length === 0 && !(externals || []).length) {
         listaAgenda.innerHTML = `
-          <p class="agenda-empty">Nenhum horário neste dia. Clique na grade acima ou em <strong>Novo horário</strong>.</p>
+          ${vazioHtml({ icone: "agenda", titulo: "Dia livre na agenda", texto: "Clique num horário da grade ou crie um novo.", acao: { rotulo: "Novo horário", alvo: "btnNovoAgendamento" } })}
         `
         renderAgendaAfazeres(date)
         return

@@ -146,7 +146,8 @@ async function main() {
     throw new Error("Ficha ao vivo incompleta (falta preço ou aluguel).");
   }
 
-  await db.auth.signOut();
+  // Só esta sessão: o padrão (global) derrubava o login da clínica aberto no navegador.
+  await db.auth.signOut({ scope: "local" });
   console.log("\nCenário gravado. Conferir em Procedimentos → HIFU facial.");
 }
 

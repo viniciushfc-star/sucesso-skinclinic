@@ -2,6 +2,7 @@
    PROCEDIMENTOS – Tipos de serviço da clínica
 ===================== */
 
+import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { toast } from "../ui/toast.js";
 import {
@@ -537,7 +538,7 @@ async function runRelatorioProcedimentosRealizados() {
     tableEl.innerHTML = "<p class=\"procedimento-relatorio-empty\">Defina as datas De e Até e clique em Atualizar.</p>";
     return;
   }
-  tableEl.innerHTML = "<p class=\"procedimento-relatorio-loading\">Carregando…</p>";
+  tableEl.innerHTML = carregandoHtml("Somando os procedimentos do período…");
   try {
     const rows = await getProcedimentosRealizadosPorPeriodo(start, end, { professionalId });
     relatorioProcedimentosRealizadosCache = rows;
@@ -669,7 +670,7 @@ export async function renderProcedimentos() {
       const lucroElEmpty = document.getElementById("procLucroHora");
       if (lucroElEmpty) lucroElEmpty.textContent = "Lucro/hora não informado — falta preço ou duração.";
       listEl.innerHTML = `
-        <p class="procedimento-empty">Nenhum procedimento encontrado. Ajuste os filtros ou clique em "+ Novo procedimento".</p>
+        ${vazioHtml({ icone: "estetoscopio", titulo: "Nenhum procedimento por aqui", texto: "Cadastre o que a clínica faz para usar na agenda e no preço.", acao: { rotulo: "Novo procedimento", alvo: "btnNovoProcedimento" } })}
       `;
       return;
     }

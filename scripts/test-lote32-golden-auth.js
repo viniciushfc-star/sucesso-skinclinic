@@ -76,7 +76,8 @@ describe("ciclo ouro autenticado", () => {
       if (!leitura.ok) falhas.push(`${elo.id}:${leitura.detalhe}`);
     }
 
-    await supabase.auth.signOut();
+    // Só esta sessão: o padrão (global) derrubava o login da clínica aberto no navegador.
+    await supabase.auth.signOut({ scope: "local" });
     assert.equal(falhas.length, 0, falhas.join(" | "));
   });
 });

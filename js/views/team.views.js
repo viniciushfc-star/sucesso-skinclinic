@@ -1,3 +1,4 @@
+import { carregandoHtml, vazioHtml } from "../ui/estados.js"
 import { getTeam } from "../services/user.service.js"
 import { createInvite } from "../services/invite.service.js"
 import { getOrganizationProfile } from "../services/organization-profile.service.js"
@@ -737,7 +738,7 @@ async function renderAfazeres() {
     }
     const tipoLabel = (tipo) => TIPOS_AFAZERES[tipo] || tipo || "Geral"
     if (!afazeres || afazeres.length === 0) {
-      listEl.innerHTML = "<p class=\"team-afazeres-empty\">Nenhum afazer. Clique em \"+ Novo afazer\".</p>"
+      listEl.innerHTML = vazioHtml({ icone: "check", titulo: "Nenhum afazer pendente", texto: "Anote tarefas da equipe com prazo e responsável.", acao: { rotulo: "Novo afazer", alvo: "btnNovoAfazer" }, compacto: true })
     } else {
       listEl.innerHTML = afazeres.map((a) => {
         const prazoStr = a.prazo ? new Date(a.prazo).toLocaleDateString("pt-BR") : "—"
