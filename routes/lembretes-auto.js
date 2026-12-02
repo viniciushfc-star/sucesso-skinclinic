@@ -12,6 +12,21 @@ import { isCronAuthorized, requireStaffAccess, sendAuthError } from "../lib/api-
 import { canonicalPhoneDigits } from "../lib/phone-match.js";
 import { persistApiEvent } from "../lib/observability.js";
 import { mapaSilencioPorCliente, estaEmSilencio, SILENCIO_EVENT_TYPE } from "../js/utils/whatsapp-regua.js";
+import {
+  decifrarToken,
+  decisaoWhatsappClinica,
+  enviarMensagem,
+  inicioDoMes,
+  mensagemLembrete,
+  tipoLembrete,
+} from "../lib/whatsapp-clinica.js";
+
+/** Hoje, amanhã e hora atual em Brasília (o servidor roda em UTC). */
+export function agoraBrasilia(agora = new Date()) {
+  const fmt = (d) => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
+  const hhmm = new Intl.DateTimeFormat("en-GB", { timeZone: "America/Sao_Paulo", hour: "2-digit", minute: "2-digit", hour12: false }).format(agora);
+  return { hojeIso: fmt(agora), amanhaIso: fmt(new Date(agora.getTime() + 24 * 3600 * 1000)), hhmm };
+}
 
 /**
  * Decide se o cron pode disparar WhatsApp. Não envia.
@@ -117,19 +132,32 @@ export default async function lembretesAuto(req, res) {
     return res.status(500).json({ error: "Erro interno" });
   }
   const now = new Date();
-  const today = now.toISOString().slice(0, 10);
-  const tomorrow = new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const { hojeIso: today, amanhaIso: tomorrow, hhmm: agoraHHMM } = agoraBrasilia(now);
   const baseUrl = (process.env.BASE_URL || "").replace(/\/$/, "") || "https://skinclinic-one.vercel.app";
 
+  // Véspera usa reminder_sent_at; o do dia usa reminder_dia_sent_at (SQL do WhatsApp da clínica).
+  let temMarcaDia = true;
   let query = admin
     .from("agenda")
-    .select("id, org_id, data, hora, cliente_id, reminder_sent_at, cancelled_at")
+    .select("id, org_id, data, hora, cliente_id, reminder_sent_at, reminder_dia_sent_at, cancelled_at")
     .gte("data", today)
-    .lte("data", tomorrow)
-    .is("reminder_sent_at", null);
+    .lte("data", tomorrow);
   if (orgFiltro) query = query.eq("org_id", orgFiltro);
 
   let { data: itens, error } = await query;
+  if (error && String(error.message || "").includes("reminder_dia_sent_at")) {
+    temMarcaDia = false;
+    let q1 = admin
+      .from("agenda")
+      .select("id, org_id, data, hora, cliente_id, reminder_sent_at, cancelled_at")
+      .gte("data", today)
+      .lte("data", tomorrow)
+      .is("reminder_sent_at", null);
+    if (orgFiltro) q1 = q1.eq("org_id", orgFiltro);
+    const r1 = await q1;
+    itens = r1.data;
+    error = r1.error;
+  }
   if (error && String(error.message || "").includes("cancelled_at")) {
     let q2 = admin
       .from("agenda")
@@ -148,8 +176,38 @@ export default async function lembretesAuto(req, res) {
     return res.status(500).json({ error: "Erro interno" });
   }
 
-  const pendentes = (itens || []).filter((a) => a.cliente_id && !a.cancelled_at);
+  const pendentes = (itens || [])
+    .filter((a) => a.cliente_id && !a.cancelled_at)
+    .map((a) => ({ ...a, tipo: tipoLembrete({ data: a.data, hora: a.hora, hojeIso: today, amanhaIso: tomorrow, agoraHHMM }) }))
+    .filter((a) => {
+      if (a.tipo === "vespera") return !a.reminder_sent_at;
+      if (a.tipo === "dia") return temMarcaDia ? !a.reminder_dia_sent_at : !a.reminder_sent_at;
+      return false;
+    });
   const resultados = [];
+  // Número de WhatsApp de cada clínica e uso do mês (busca uma vez por clínica).
+  const conexoes = new Map();
+  async function conexaoDaClinica(orgId) {
+    if (conexoes.has(orgId)) return conexoes.get(orgId);
+    let c = null;
+    try {
+      const { data } = await admin.from("whatsapp_conexoes").select("*").eq("org_id", orgId).maybeSingle();
+      if (data) {
+        const { count } = await admin
+          .from("whatsapp_logs")
+          .select("id", { count: "exact", head: true })
+          .eq("org_id", orgId)
+          .eq("status", "enviado")
+          .ilike("channel", "%whatsapp%")
+          .gte("created_at", inicioDoMes(now));
+        c = { ...data, usadas: count || 0 };
+      }
+    } catch (_) {
+      c = null; // sem a tabela: segue só com e-mail
+    }
+    conexoes.set(orgId, c);
+    return c;
+  }
 
   for (const ag of pendentes) {
     if (orgFiltro && String(ag.org_id) !== String(orgFiltro)) {
@@ -193,8 +251,45 @@ export default async function lembretesAuto(req, res) {
     const assunto = `Lembrete: agendamento ${dataFmt} às ${hora} — ${clinica}`;
 
     const envios = [];
-    if (email) envios.push(await sendEmail(email, assunto, texto));
-    if (tel.length >= 12) {
+    // E-mail: uma vez por horário (na véspera, ou no dia se foi marcado em cima da hora).
+    if (email && !ag.reminder_sent_at) envios.push(await sendEmail(email, assunto, texto));
+    const conexao = await conexaoDaClinica(ag.org_id);
+    if (conexao && tel.length >= 12) {
+      const { data: evsSil } = await admin
+        .from("client_events")
+        .select("client_id, event_type, description, created_at")
+        .eq("org_id", ag.org_id)
+        .eq("client_id", cli.id)
+        .eq("event_type", SILENCIO_EVENT_TYPE)
+        .order("created_at", { ascending: true })
+        .limit(50);
+      const emSilencio = estaEmSilencio(mapaSilencioPorCliente(evsSil || [], today), cli.id);
+      const dec = decisaoWhatsappClinica({ conexao, tipo: ag.tipo, usadasNoMes: conexao.usadas, emSilencio, telefone: tel });
+      if (!dec.enviar) {
+        envios.push({ sent: false, reason: dec.reason });
+      } else {
+        let token = null;
+        try {
+          token = decifrarToken(conexao.token_cifrado);
+        } catch (_) {
+          envios.push({ sent: false, reason: "chave_invalida" });
+        }
+        if (token) {
+          const corpo = mensagemLembrete({
+            tipo: ag.tipo,
+            para: tel,
+            nome: String(nome).split(" ")[0],
+            clinica,
+            data: dataFmt.slice(0, 5),
+            hora,
+            confirmToken: link ? link.split("confirmToken=")[1] : null,
+          });
+          const r = await enviarMensagem({ phoneNumberId: conexao.phone_number_id, token, corpo });
+          envios.push(r);
+          if (r.sent) conexao.usadas += 1;
+        }
+      }
+    } else if (tel.length >= 12) {
       const { data: evs } = await admin
         .from("client_events")
         .select("client_id, event_type, description, created_at")
@@ -220,7 +315,9 @@ export default async function lembretesAuto(req, res) {
 
     const ok = envios.some((e) => e.sent);
     if (ok) {
-      await admin.from("agenda").update({ reminder_sent_at: new Date().toISOString() }).eq("id", ag.id);
+      const marca = ag.tipo === "dia" && temMarcaDia ? { reminder_dia_sent_at: new Date().toISOString() } : {};
+      if (!ag.reminder_sent_at) marca.reminder_sent_at = new Date().toISOString();
+      await admin.from("agenda").update(marca).eq("id", ag.id);
     }
     await logEnvio(admin, {
       org_id: ag.org_id,
