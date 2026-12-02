@@ -525,9 +525,12 @@ export async function createClientPortalSession(clientId) {
       const base = getApiBase();
       const healthRes = await fetch(`${base}/api/health`).catch(() => null);
       if (healthRes?.ok) {
-        throw new Error("A rota do portal não carregou no servidor. No terminal onde rodou npm start, veja se apareceu \"Rota não carregada: /api/create-portal-session\" e confira o .env (SUPABASE_URL, SUPABASE_SERVICE_KEY, SUPABASE_ANON_KEY).");
+        // Detalhe técnico só no console; a clínica vê o que fazer.
+        console.warn("[PORTAL] /api/create-portal-session respondeu 404 com o servidor no ar", json);
+        throw new Error(json.error === "Cliente não encontrado" ? "Paciente não encontrada nesta clínica. Recarregue a página e tente de novo." : "Não foi possível gerar o link agora. Tente de novo em instantes; se continuar, fale com o suporte.");
       }
-      throw new Error("Servidor da API não está rodando. No terminal, execute: npm start e abra o app em http://localhost:3000");
+      console.warn("[PORTAL] servidor da API não respondeu em", base);
+      throw new Error("O servidor não respondeu. Confira a internet e tente de novo em instantes.");
     }
     throw new Error(json.error || "Não foi possível gerar o link");
   }

@@ -450,7 +450,7 @@ async function bindIntegracoes(orgId) {
       const res = await apiFetch("/api/integracoes-status");
       const json = await res.json().catch(() => ({}));
       if (!res.ok) {
-        statusEl.textContent = json.error || "Servidor não respondeu. No PC: npm start. Na Vercel: variáveis de ambiente.";
+        statusEl.textContent = json.error || "O servidor não respondeu. Tente de novo em instantes; se continuar, confira as variáveis de ambiente na Vercel.";
         return;
       }
       statusEl.innerHTML = [

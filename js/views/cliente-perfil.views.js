@@ -2401,6 +2401,8 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         ]);
         const produtosEstoque = (resumoEstoque || []).map((r) => (r.produto_nome || "").trim()).filter(Boolean).sort((a, b) => a.localeCompare(b));
         renderPerfil(currentClient, events, canEditClient, rotina, protocolos, aplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther);
+        // Continua na aba Skincare (antes voltava para "Dados" depois de salvar).
+        document.querySelector(".tab-btn[data-tab=\"rotina-skincare\"]")?.click();
       } catch (err) {
         console.error(err);
         toast(err?.message || "Erro ao salvar rotina");
@@ -2425,6 +2427,8 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         ]);
         const produtosEstoque = (resumoEstoque || []).map((r) => (r.produto_nome || "").trim()).filter(Boolean).sort((a, b) => a.localeCompare(b));
         renderPerfil(currentClient, events, canEditClient, rotina, protocolos, aplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther);
+        // Continua na aba Skincare (antes voltava para "Dados" depois de salvar).
+        document.querySelector(".tab-btn[data-tab=\"rotina-skincare\"]")?.click();
       } catch (err) {
         console.error(err);
         toast(err?.message || "Erro ao liberar rotina");

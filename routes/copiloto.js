@@ -35,7 +35,7 @@ export default async function handler(req, res) {
   if (!supabaseUrl || !supabaseServiceKey) {
     console.warn("[COPILOTO] SUPABASE_URL ou SUPABASE_SERVICE_KEY ausentes no .env")
     return res.status(200).json({
-      resposta: "Supabase não configurado. Preencha SUPABASE_URL e SUPABASE_SERVICE_KEY no .env e reinicie o servidor."
+      resposta: "O assistente não está disponível agora. Tente de novo mais tarde."
     })
   }
 
@@ -134,7 +134,7 @@ ${ctxNotif}`
   } catch (err) {
     if (err?.message?.includes("OPENAI_KEY")) {
       return res.status(200).json({
-        resposta: "A chave da OpenAI não está configurada. Adicione OPENAI_KEY no arquivo .env na pasta do projeto e reinicie o servidor (npm start)."
+        resposta: "O assistente de IA não está ligado nesta clínica. Fale com o suporte para ativar."
       })
     }
     if (err?.message?.includes("Orçamento mensal")) {

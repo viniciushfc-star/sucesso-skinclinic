@@ -1,3 +1,4 @@
+import { invalidatePermissionCache } from "../core/permissions.js";
 import { PERMISSIONS } 
 from "../core/permissions.catalog.js";
 
@@ -76,6 +77,7 @@ function bindSave(userId) {
 
       changes.push({ permission, allowed });
     }
+    invalidatePermissionCache();
 
     await audit({
       action: "team.permissions.update",

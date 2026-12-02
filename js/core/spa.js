@@ -226,10 +226,16 @@ function normalizeSpaUrl() {
 }
 
 async function init() {
+  // Marca antes de qualquer espera: cliques feitos durante a abertura contam.
+  const seqInicioApp = navSeq;
   if (window.__scSpaBooted) return;
   window.__scSpaBooted = true;
 
   if (normalizeSpaUrl()) return;
+
+  // Menu responde desde o primeiro instante: antes, um clique feito enquanto o app
+  // conferia a sessão era ignorado e a pessoa "voltava" para Hoje.
+  bindMenu();
 
   await protectPage();
   setupSessionExpiredRedirect();
@@ -289,11 +295,14 @@ async function init() {
       const { bootstrapAfterLogin } = await import("./bootstrap.js");
       const { next } = await bootstrapAfterLogin();
       const target = next || "dashboard";
+      // A pessoa já abriu outra tela enquanto o app carregava: não volta para "Hoje".
+      // (onboarding/convite continuam tendo prioridade.)
+      const pessoaJaNavegou = navSeq !== seqInicioApp && target === "dashboard";
       if (target === "dashboard" && isLoginPage()) {
         redirect("/dashboard.html");
         return;
       }
-      await navigate(target);
+      if (!pessoaJaNavegou) await navigate(target);
     } catch (err) {
       console.warn("[SPA] Bootstrap falhou, indo para criar clínica", err);
       redirect("/onboarding.html");
@@ -606,11 +615,15 @@ async function importViewFile(file) {
   }
 }
 
+/** Conta navegações: a abertura do app não pode passar por cima de um clique feito enquanto carregava. */
+let navSeq = 0;
+
 export async function navigate(route) {
 
 if (!route || typeof route !== "string") {
     return;
 }
+  navSeq += 1;
 
   if (route === "logs") {
     history.replaceState({}, "", "#auditoria");
@@ -952,7 +965,10 @@ function setActive(view) {
    MENU — delegação + preventDefault para clicar sempre ir à view certa
 ========================= */
 
+let menuLigado = false;
 function bindMenu() {
+  if (menuLigado) return;
+  menuLigado = true;
   document.addEventListener("click", async (e) => {
     const el = e.target.closest("[data-view]");
     if (!el || !el.dataset.view) return;
