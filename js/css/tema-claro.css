@@ -1,0 +1,99 @@
+/**
+ * Tema claro e suave (opção B) — app da clínica.
+ * Carregado depois de style.css: menu claro com ícones de linha, item ativo em
+ * teal clarinho, botões em pílula (principal em ameixa) e cartões mais arredondados.
+ * Modo escuro (body.dark) continua como estava.
+ */
+
+:root {
+  --sc-radius: 14px;
+  --sc-ameixa: #5c5270;
+  --sc-ameixa-escura: #4a4160;
+  --sc-ameixa-clara: #ece8f1;
+}
+
+/* ---------- Ícones de linha ---------- */
+.sc-ico { display: block; flex: 0 0 auto; }
+.sidebar .sidebar-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; font-size: 0; }
+.sidebar .sidebar-icon .sc-ico { width: 20px; height: 20px; }
+.sidebar-submenu .sidebar-subitem .sidebar-icon .sc-ico { width: 18px; height: 18px; }
+.notif-bell-icon { display: inline-flex; }
+.notif-bell-icon .sc-ico { width: 20px; height: 20px; }
+.sidebar-open-mobile { display: inline-flex; align-items: center; justify-content: center; }
+
+/* ---------- Menu lateral claro ---------- */
+body:has(.app-wrapper):not(.dark) .sidebar {
+  background: var(--sc-paper) !important;
+  color: var(--sc-ink-muted);
+  border-right: 1px solid var(--sc-line);
+}
+body:has(.app-wrapper):not(.dark) .sidebar .sidebar-logo,
+body:has(.app-wrapper):not(.dark) .sidebar .sidebar-logo-text { color: var(--sc-ink); }
+body:has(.app-wrapper):not(.dark) .sidebar-nav-label { color: rgba(92, 83, 76, 0.6); }
+body:has(.app-wrapper):not(.dark) .sidebar-header,
+body:has(.app-wrapper):not(.dark) .sidebar-footer { border-color: var(--sc-line); }
+body:has(.app-wrapper):not(.dark) .sidebar-toggle { background: var(--sc-teal-soft); color: var(--sc-teal-deep); }
+body:has(.app-wrapper):not(.dark) .sidebar-menu .sidebar-item,
+body:has(.app-wrapper):not(.dark) .sidebar-footer .sidebar-item {
+  color: var(--sc-ink-muted);
+  border-radius: 999px;
+  gap: 0.65rem;
+}
+body:has(.app-wrapper):not(.dark) .sidebar-menu .sidebar-item:hover,
+body:has(.app-wrapper):not(.dark) .sidebar-footer .sidebar-item:hover {
+  background: rgba(15, 92, 98, 0.06);
+  color: var(--sc-teal-deep);
+}
+body:has(.app-wrapper):not(.dark) .sidebar-menu .sidebar-item.active,
+body:has(.app-wrapper):not(.dark) .sidebar button.sidebar-item.active,
+body:has(.app-wrapper):not(.dark) .sidebar-item-parent.parent-active {
+  background: var(--sc-teal-soft) !important;
+  color: var(--sc-teal-deep) !important;
+  font-weight: 600;
+}
+body:has(.app-wrapper):not(.dark) .sidebar-submenu .sidebar-submenu { border-left-color: var(--sc-line); }
+body:has(.app-wrapper):not(.dark) .sidebar-item-logout { color: var(--sc-err) !important; }
+body:has(.app-wrapper):not(.dark) .sidebar-item-logout:hover { background: rgba(155, 44, 44, 0.08) !important; }
+body:has(.app-wrapper):not(.dark) .sidebar-powered { color: rgba(92, 83, 76, 0.7); border-top-color: var(--sc-line); }
+
+/* ---------- Topo ---------- */
+body:has(.app-wrapper):not(.dark) .notif-bell { background: var(--sc-teal-soft); color: var(--sc-teal-deep); }
+body:has(.app-wrapper):not(.dark) .notif-bell:hover { background: #d5ebeb; }
+body:has(.app-wrapper):not(.dark) .sidebar-open-mobile { background: var(--sc-teal-soft); color: var(--sc-teal-deep); border-radius: 12px; }
+
+/* ---------- Botões: pílula, mesma altura, principal em ameixa ---------- */
+body:has(.app-wrapper) .btn-primary,
+body:has(.app-wrapper) .btn-secondary {
+  border-radius: 999px;
+  min-height: 40px;
+  padding: 0.5rem 1.15rem;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  text-decoration: none;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+body:has(.app-wrapper):not(.dark) .btn-primary { background: var(--sc-ameixa); color: #fff; border: none; }
+body:has(.app-wrapper):not(.dark) .btn-primary:hover { background: var(--sc-ameixa-escura); }
+body:has(.app-wrapper):not(.dark) .btn-secondary { background: #fff !important; color: var(--sc-ink) !important; border: 1px solid var(--sc-line-strong) !important; }
+body:has(.app-wrapper):not(.dark) .btn-secondary:hover { background: var(--sc-ameixa-clara) !important; }
+body:has(.app-wrapper) .btn-primary.btn-sm,
+body:has(.app-wrapper) .btn-secondary.btn-sm { min-height: 32px; padding: 0.3rem 0.85rem; font-size: 0.88rem; }
+body:has(.app-wrapper) .btn-primary:disabled,
+body:has(.app-wrapper) .btn-secondary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+/* ---------- Cartões e avisos mais suaves ---------- */
+body:has(.app-wrapper):not(.dark) .cockpit-card,
+body:has(.app-wrapper):not(.dark) .view-card,
+body:has(.app-wrapper):not(.dark) .dashboard-agenda-hoje,
+body:has(.app-wrapper):not(.dark) .cockpit-fechar-dia,
+body:has(.app-wrapper):not(.dark) .cockpit-reuniao { border-radius: var(--sc-radius); }
+body:has(.app-wrapper):not(.dark) .cockpit-row { border-radius: 12px; }
+body:has(.app-wrapper):not(.dark) .cockpit-tab { border-radius: 999px; }
+
+/* Itens com submenu e rodapé alinhados como os demais (ícone, texto, seta no fim). */
+.sidebar:not(.sidebar-collapsed) .sidebar-item-parent .sidebar-label { flex: 1; text-align: left; }
+.sidebar:not(.sidebar-collapsed) .sidebar-footer .sidebar-item { justify-content: flex-start; display: flex; align-items: center; }
+body:has(.app-wrapper):not(.dark) .sidebar-tagline { color: var(--sc-blush); }
