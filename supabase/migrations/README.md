@@ -33,3 +33,4 @@
 --   supabase-fase0-banco-limpeza-colar.sql e supabase-fase0-banco-limpeza-legado-colar.sql — limpeza única de tabelas antigas.
 --
 -- Regra a partir daqui: todo script colar novo ganha uma migration com o mesmo conteúdo.
+-- 20261202130000_estoque_baixa_unica.sql — trava de baixa repetida no estoque (colar: supabase-estoque-baixa-unica-colar.sql)

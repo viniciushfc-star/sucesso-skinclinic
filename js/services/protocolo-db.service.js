@@ -6,7 +6,8 @@
 import { supabase } from "../core/supabase.js";
 import { getActiveOrg } from "../core/org.js";
 import { getTodayLocal } from "./metrics.service.js";
-import { getResumoPorProduto, registrarConsumoEstimado } from "./estoque-entradas.service.js";
+import { chavesJaBaixadasNoAtendimento, getResumoPorProduto, registrarConsumoEstimado } from "./estoque-entradas.service.js";
+import { chaveProduto } from "../utils/estoque-chave.js";
 import { itensParaConsumoEstoque } from "../utils/estoque-previsto-real.js";
 import { audit } from "./audit.service.js";
 
@@ -197,20 +198,22 @@ export async function createProtocoloAplicado(payload) {
     .single();
   if (error) throw error;
 
-  const ja = new Set();
+  // Já saiu: o que o gatilho do banco baixou agora e o que saiu pela baixa da agenda.
+  const ja = await chavesJaBaixadasNoAtendimento(agendaId);
   const { data: existingCons } = await supabase
     .from("estoque_consumo")
     .select("produto_nome")
     .eq("protocolo_aplicado_id", data.id);
   for (const row of existingCons || []) {
-    const n = String(row.produto_nome || "").trim().toLowerCase();
+    const n = chaveProduto(row.produto_nome);
     if (n) ja.add(n);
   }
 
   const consumo_erros = [];
   for (const p of itensParaConsumoEstoque(previstos, produtosUsados)) {
-    const key = String(p.produto_nome || "").trim().toLowerCase();
+    const key = chaveProduto(p.produto_nome);
     if (key && ja.has(key)) continue;
+    if (key) ja.add(key); // o mesmo produto duas vezes na lista também sai uma vez só
     try {
       await registrarConsumoEstimado({
         produto_nome: p.produto_nome,

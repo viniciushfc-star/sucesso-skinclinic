@@ -11,6 +11,7 @@ import { custoRealFromUsage } from "../utils/estoque-custo.js";
 import { custoUnitarioComFrete, DIAS_VALIDADE_ALERTA } from "../utils/estoque-revenda.js";
 import { lotesComSaldo, payloadPerda, payloadAjustePorInventario, conferirInventario } from "../utils/estoque-lotes.js";
 import { garantirCatalogoPorNome, listProdutosCatalogo } from "./estoque-produtos.service.js";
+import { chaveProduto, ehBaixaRepetida, grupoProduto } from "../utils/estoque-chave.js";
 
 function getOrgOrThrow() {
   const orgId = getActiveOrg();
@@ -127,43 +128,34 @@ export async function getResumoPorProduto() {
     catalogo = [];
   }
 
-  const byProduto = {};
+  // "Luva" e "luva " são o mesmo produto: agrupa pela chave; o nome do cadastro vence.
+  const byProduto = new Map();
+  const novo = () => ({ entrada_qty: 0, entrada_total: 0, consumo_qty: 0, minimo: null });
   for (const p of catalogo) {
-    const nome = (p.nome || "").trim();
-    if (!nome) continue;
+    const g = grupoProduto(byProduto, p.nome, novo);
+    if (!g) continue;
     const min = p.quantidade_minima != null && p.quantidade_minima !== "" ? Number(p.quantidade_minima) : null;
-    byProduto[nome] = {
-      produto_nome: nome,
-      entrada_qty: 0,
-      entrada_total: 0,
-      consumo_qty: 0,
-      minimo: Number.isFinite(min) ? min : null,
-    };
+    g.minimo = Number.isFinite(min) ? min : null;
   }
   for (const e of entradas) {
-    const nome = (e.produto_nome || "").trim();
-    if (!nome) continue;
-    if (!byProduto[nome]) {
-      byProduto[nome] = { produto_nome: nome, entrada_qty: 0, entrada_total: 0, consumo_qty: 0, minimo: null };
-    }
+    const g = grupoProduto(byProduto, e.produto_nome, novo);
+    if (!g) continue;
     const qty = Number(e.quantidade) || 0;
-    byProduto[nome].entrada_qty += qty;
+    g.entrada_qty += qty;
     const unit = custoUnitarioComFrete({
       valorUnitario: e.valor_unitario,
       valorTotal: e.valor_total,
       quantidade: qty,
       valorFrete: e.valor_frete,
     });
-    if (qty > 0 && unit != null) byProduto[nome].entrada_total += unit * qty;
+    if (qty > 0 && unit != null) g.entrada_total += unit * qty;
   }
   for (const c of consumos) {
-    const nome = (c.produto_nome || "").trim();
-    if (!nome) continue;
-    if (!byProduto[nome]) byProduto[nome] = { produto_nome: nome, entrada_qty: 0, entrada_total: 0, consumo_qty: 0, minimo: null };
-    byProduto[nome].consumo_qty += Number(c.quantidade) || 0;
+    const g = grupoProduto(byProduto, c.produto_nome, novo);
+    if (g) g.consumo_qty += Number(c.quantidade) || 0;
   }
 
-  return Object.values(byProduto).map((p) => ({
+  return [...byProduto.values()].map((p) => ({
     ...p,
     saldo_estimado: Math.max(0, p.entrada_qty - p.consumo_qty),
     custo_medio: p.entrada_qty > 0 ? p.entrada_total / p.entrada_qty : null
@@ -208,8 +200,27 @@ export async function registrarConsumoEstimado(payload) {
     data = retry.data;
     error = retry.error;
   }
+  if (error && ehBaixaRepetida(error)) {
+    // A trava do banco recusou: este material já saiu nesta sessão. Não conta de novo.
+    return { ja_registrado: true, produto_nome: insertPayload.produto_nome };
+  }
   if (error) throw error;
   return data;
+}
+
+/** Produtos que já saíram do estoque nesta sessão da agenda (chaves), para não baixar de novo. */
+export async function chavesJaBaixadasNoAtendimento(agendaId) {
+  if (!agendaId) return new Set();
+  const orgId = getOrgOrThrow();
+  const { data, error } = await supabase
+    .from("estoque_consumo")
+    .select("produto_nome")
+    .eq("org_id", orgId)
+    .eq("agenda_id", agendaId)
+    .is("protocolo_aplicado_id", null) // só a baixa da agenda; cada protocolo tem a sua (igual à trava do banco)
+    .eq("tipo", "estimado");
+  if (error) return new Set();
+  return new Set((data || []).map((r) => chaveProduto(r.produto_nome)).filter(Boolean));
 }
 
 export async function listConsumoEstoque(limit = 2000) {
@@ -285,15 +296,15 @@ export async function getAcuraciaEstoque(periodoDias = 30) {
   if (error) throw error;
   const rows = data ?? [];
 
-  const byProduto = {};
+  const grupos = new Map();
   for (const r of rows) {
-    const nome = (r.produto_nome || "").trim();
-    if (!nome) continue;
-    if (!byProduto[nome]) byProduto[nome] = { produto_nome: nome, previsto: 0, real: 0 };
+    const g = grupoProduto(grupos, r.produto_nome, () => ({ previsto: 0, real: 0 }));
+    if (!g) continue;
     const qty = Number(r.quantidade) || 0;
-    if (r.tipo === "estimado") byProduto[nome].previsto += qty;
-    else if (r.tipo === "real") byProduto[nome].real += qty;
+    if (r.tipo === "estimado") g.previsto += qty;
+    else if (r.tipo === "real") g.real += qty;
   }
+  const byProduto = Object.fromEntries(grupos);
 
   let totalPrevisto = 0;
   let totalReal = 0;
