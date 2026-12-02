@@ -5959,3 +5959,4 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 .pix-status { margin: 0.25rem 0; color: var(--sc-ink-muted); }
 .pix-status.is-pago { color: var(--sc-teal); font-weight: 700; }
 .pix-aviso-teste { margin: 0 0 0.75rem; padding: 0.5rem 0.7rem; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 0.88rem; }
+.pix-qr[hidden] { display: none; }
