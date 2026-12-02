@@ -9,6 +9,8 @@ import { listInactiveClients, getRadarRetorno } from "./crm.service.js";
 import { listWaitlist } from "./waitlist.service.js";
 import { listAnalisesPele } from "./analise-pele.service.js";
 import { resumoContratosHoje } from "./contratos.service.js";
+import { listRecadosPortalRecentes } from "./client-events.service.js";
+import { agruparRecadosPortal } from "../utils/rotina-retorno.js";
 import { listContasAPagar } from "./contas-a-pagar.service.js";
 import { getTodayLocal, getPeriodRange, getDashboardMetricsForUser, getRankingProcedimentosComReceita } from "./metrics.service.js";
 import { getMargemEmRisco } from "./audit.service.js";
@@ -78,7 +80,7 @@ export async function getCockpitSnapshot() {
   const now = hhmmNow();
 
   const amanha = amanhaIso(hoje);
-  const [appointments, appointmentsOntem, appointmentsAmanha, entradasHoje, entradasOntem, consumos, procedures, inativos, espera, analises, contas, radar, margem, contratos] = await Promise.all([
+  const [appointments, appointmentsOntem, appointmentsAmanha, entradasHoje, entradasOntem, consumos, procedures, inativos, espera, analises, contas, radar, margem, contratos, recados] = await Promise.all([
     soft(() => listAppointmentsByDate(hoje)),
     soft(() => listAppointmentsByDate(ontem)),
     soft(() => listAppointmentsByDate(amanha)),
@@ -93,6 +95,7 @@ export async function getCockpitSnapshot() {
     soft(() => getRadarRetorno({ minDaysInativa: 60 })),
     soft(() => getMargemEmRisco(30)),
     soft(() => resumoContratosHoje()),
+    soft(() => listRecadosPortalRecentes(72)),
   ]);
 
   const procMap = (procedures || []).reduce((acc, p) => {
@@ -151,6 +154,7 @@ export async function getCockpitSnapshot() {
     margemLinha,
     contratosAssinados: contratos?.assinadosRecentes || [],
     contratosAguardando: contratos?.aguardando || [],
+    recadosPortal: agruparRecadosPortal(recados || []),
   });
   const oportunidades = buildOpportunityInsights({
     espera: esperaN,

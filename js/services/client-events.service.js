@@ -113,3 +113,22 @@ export async function listWhatsappSilencios() {
   if (error) return [];
   return data || [];
 }
+
+/**
+ * Recados que as pacientes mandaram pelo portal nos últimos dias
+ * (retorno da rotina, pedido de produto, mensagem). Para o aviso no Hoje.
+ */
+export async function listRecadosPortalRecentes(horas = 72) {
+  const orgId = getOrgOrThrow();
+  const desde = new Date(Date.now() - Math.max(1, Number(horas) || 72) * 3600 * 1000).toISOString();
+  const { data, error } = await supabase
+    .from("client_events")
+    .select("client_id, event_type, description, created_at, created_by_client, clients(name)")
+    .eq("org_id", orgId)
+    .eq("created_by_client", true)
+    .gte("created_at", desde)
+    .order("created_at", { ascending: false })
+    .limit(50);
+  if (error) return [];
+  return data || [];
+}

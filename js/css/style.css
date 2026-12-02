@@ -5879,3 +5879,19 @@ body .portal-sn-btn { flex: 1; min-height: 44px; border: 1px solid var(--sc-line
 .analise-pele-aviso { margin: 0.25rem 0 0.5rem; font-size: 0.85rem; color: #92400e; }
 .analise-pele-aviso:empty { display: none; }
 .portal-etapa { scroll-margin-top: 80px; }
+
+/* Portal: rotina — como está indo e pedido de produto */
+.rotina-retorno, .rotina-pedido { margin: 1.25rem 0; padding: 1rem; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-surface, #fff); display: grid; gap: 0.6rem; }
+.rotina-retorno-opcoes { display: grid; gap: 0.5rem; }
+body .rotina-retorno-btn { width: 100%; min-height: 44px; padding: 0.6rem 0.9rem; text-align: left; border: 1px solid var(--sc-line-strong, #cbd5e1); border-radius: 10px; background: var(--sc-surface, #fff); color: var(--sc-ink); font-size: 0.98rem; cursor: pointer; }
+.rotina-retorno-btn.is-on { border-color: var(--sc-teal); background: #e6f2f2; font-weight: 600; }
+.rotina-retorno-btn[data-retorno="irritou"].is-on { border-color: #b45309; background: #fff7ed; }
+.rotina-retorno-label { font-weight: 600; font-size: 0.92rem; }
+.rotina-retorno textarea, .rotina-pedido input[type="text"] { width: 100%; box-sizing: border-box; padding: 0.6rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; }
+.rotina-retorno-msg { margin: 0; color: var(--sc-teal); font-weight: 600; }
+.rotina-retorno-msg:empty { display: none; }
+.rotina-pedido-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.35rem; }
+.rotina-pedido-item { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.5rem 0.25rem; cursor: pointer; }
+.rotina-pedido-item input { width: 20px; height: 20px; margin-top: 2px; flex: 0 0 auto; }
+.rotina-pedido-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.rotina-pedido-acoes > * { flex: 1 1 140px; text-align: center; }

@@ -4,7 +4,16 @@
  * Rotina com "Manhã / Noite / Semanal" vira checklist; o que a paciente marca fica no aparelho dela.
  */
 
-import { getSkincareRotinaByToken } from "./client-portal.service.js";
+import { getSkincareRotinaByToken, getClinicaByToken, reportClientEvent } from "./client-portal.service.js";
+import {
+  RETORNO_OPCOES,
+  TIPO_PEDIDO_PRODUTO,
+  TIPO_RETORNO_ROTINA,
+  descricaoPedido,
+  descricaoRetorno,
+  linkWhatsappClinica,
+  orientacaoRetorno,
+} from "../utils/rotina-retorno.js";
 import { toast } from "./ui/toast.client.js";
 import { carregando, icone, vazio } from "./ui/icones.client.js";
 import { ROTULOS_SECAO, chaveDia, chaveSemana, progressoDoDia, rotinaParaChecklist } from "../utils/rotina-checklist.js";
@@ -77,9 +86,11 @@ function renderTexto(texto) {
     </section>
     <section class="skincare-rotina-portal">
       <div class="skincare-rotina-conteudo">${texto.split("\n").map((p) => `<p>${escapeHtml(p)}</p>`).join("")}</div>
-      <button type="button" class="btn-primary" id="btnVoltarSkincare">Voltar ao início</button>
     </section>
+    ${htmlRetornoEPedido([])}
+    <button type="button" class="btn-secondary" id="btnVoltarSkincare">Voltar ao início</button>
   `;
+  ligarRetornoEPedido();
   document.getElementById("btnVoltarSkincare").onclick = () => {
     window.location.hash = "#dashboard";
   };
@@ -124,8 +135,10 @@ function renderChecklist(rotina, checklist) {
     ${checklist.notas.length
       ? `<section class="rotina-notas"><h3 class="rotina-bloco-titulo">Orientações da clínica</h3>${checklist.notas.map((n) => `<p>${escapeHtml(n)}</p>`).join("")}</section>`
       : ""}
+    ${htmlRetornoEPedido([...checklist.manha, ...checklist.noite, ...checklist.semanal].map((i) => i.texto))}
     <button type="button" class="btn-secondary" id="btnVoltarSkincare">Voltar ao início</button>
   `;
+  ligarRetornoEPedido();
 
   const atualizarProgresso = () => {
     const p = progressoDoDia(checklist, [...marcadosDia]);
@@ -149,4 +162,112 @@ function renderChecklist(rotina, checklist) {
     window.location.hash = "#dashboard";
   };
   atualizarProgresso();
+}
+
+/* ---------- Como está indo + pedir produtos ---------- */
+
+/** Passos da rotina que a paciente pode pedir (texto de cada passo). */
+let itensPedido = [];
+
+function htmlRetornoEPedido(passos) {
+  const itens = [...new Set((passos || []).map((p) => String(p || "").trim()).filter(Boolean))];
+  itensPedido = itens;
+  return `
+    <section class="rotina-retorno" aria-labelledby="rotinaRetornoTitulo">
+      <h3 class="rotina-bloco-titulo" id="rotinaRetornoTitulo">Como está indo?</h3>
+      <div class="rotina-retorno-opcoes" role="radiogroup" aria-labelledby="rotinaRetornoTitulo">
+        ${RETORNO_OPCOES.map((o) => `<button type="button" class="rotina-retorno-btn" role="radio" aria-checked="false" data-retorno="${o.valor}">${escapeHtml(o.rotulo)}</button>`).join("")}
+      </div>
+      <label for="rotinaRetornoTexto" class="rotina-retorno-label">Quer contar mais? (opcional)</label>
+      <textarea id="rotinaRetornoTexto" rows="2" placeholder="Ex.: o sérum ardeu na segunda noite"></textarea>
+      <button type="button" class="btn-primary" id="btnEnviarRetorno">Enviar para a clínica</button>
+      <p class="rotina-retorno-msg" id="rotinaRetornoMsg" aria-live="polite"></p>
+    </section>
+    <section class="rotina-pedido" aria-labelledby="rotinaPedidoTitulo">
+      <h3 class="rotina-bloco-titulo" id="rotinaPedidoTitulo">Precisa de algum produto?</h3>
+      <p class="client-hint">Marque o que quer comprar. A clínica confirma o valor e como retirar ou receber.</p>
+      ${itens.length
+        ? `<ul class="rotina-pedido-lista">${itens.map((t, i) => `<li><label class="rotina-pedido-item"><input type="checkbox" value="${i}"> <span>${escapeHtml(t)}</span></label></li>`).join("")}</ul>`
+        : ""}
+      <label for="rotinaPedidoTexto" class="rotina-retorno-label">${itens.length ? "Outro produto ou observação (opcional)" : "Qual produto você quer?"}</label>
+      <input type="text" id="rotinaPedidoTexto" placeholder="Ex.: protetor solar com cor">
+      <div class="rotina-pedido-acoes">
+        <button type="button" class="btn-primary" id="btnEnviarPedido">Pedir à clínica</button>
+        <a class="btn-secondary hidden" id="linkPedidoWhatsapp" target="_blank" rel="noopener noreferrer">Falar no WhatsApp</a>
+      </div>
+      <p class="rotina-retorno-msg" id="rotinaPedidoMsg" aria-live="polite"></p>
+    </section>
+  `;
+}
+
+function ligarRetornoEPedido() {
+  let opcao = "";
+  const botoes = [...app.querySelectorAll(".rotina-retorno-btn")];
+  botoes.forEach((b) =>
+    b.addEventListener("click", () => {
+      opcao = opcao === b.dataset.retorno ? "" : b.dataset.retorno;
+      botoes.forEach((x) => {
+        const on = x.dataset.retorno === opcao;
+        x.classList.toggle("is-on", on);
+        x.setAttribute("aria-checked", String(on));
+      });
+    })
+  );
+
+  document.getElementById("btnEnviarRetorno")?.addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget;
+    const texto = document.getElementById("rotinaRetornoTexto")?.value || "";
+    if (!opcao) return toast("Escolha como está indo.");
+    btn.disabled = true;
+    try {
+      await reportClientEvent(TIPO_RETORNO_ROTINA, descricaoRetorno({ opcao, texto }));
+      document.getElementById("rotinaRetornoMsg").textContent = orientacaoRetorno(opcao);
+      document.getElementById("rotinaRetornoTexto").value = "";
+    } catch (err) {
+      console.error("[ROTINA] retorno", err);
+      toast("Não foi possível enviar agora. Tente de novo em instantes.");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  const itens = itensPedido;
+  const pedidoAtual = () => {
+    const marcados = [...app.querySelectorAll(".rotina-pedido-item input:checked")].map((c) => itens[Number(c.value)]);
+    return descricaoPedido({ itens: marcados, texto: document.getElementById("rotinaPedidoTexto")?.value || "" });
+  };
+
+  // WhatsApp da clínica, se ela tiver telefone cadastrado: a mensagem já vai escrita.
+  const linkWa = document.getElementById("linkPedidoWhatsapp");
+  getClinicaByToken()
+    .then((c) => {
+      if (!linkWa || !linkWhatsappClinica(c?.telefone)) return;
+      linkWa.dataset.telefone = c.telefone;
+      linkWa.classList.remove("hidden");
+    })
+    .catch(() => {});
+  linkWa?.addEventListener("click", (e) => {
+    const texto = pedidoAtual() || "Olá! Quero saber sobre os produtos da minha rotina.";
+    const href = linkWhatsappClinica(linkWa.dataset.telefone, texto);
+    if (!href) return e.preventDefault();
+    linkWa.href = href;
+  });
+
+  document.getElementById("btnEnviarPedido")?.addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget;
+    const descricao = pedidoAtual();
+    if (!descricao) return toast("Marque um produto ou escreva qual quer.");
+    btn.disabled = true;
+    try {
+      await reportClientEvent(TIPO_PEDIDO_PRODUTO, descricao);
+      document.getElementById("rotinaPedidoMsg").textContent = "Pedido enviado. A clínica vai responder com o valor e como receber.";
+      app.querySelectorAll(".rotina-pedido-item input").forEach((c) => { c.checked = false; });
+      document.getElementById("rotinaPedidoTexto").value = "";
+    } catch (err) {
+      console.error("[ROTINA] pedido", err);
+      toast("Não foi possível enviar agora. Tente de novo em instantes.");
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }
