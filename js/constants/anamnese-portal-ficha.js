@@ -45,3 +45,40 @@ export const PORTAL_FUNCAO_OPCOES = [
   { slug: "capilar", label: "Cabelo / couro cabeludo" },
   { slug: "corporal", label: "Corpo" }
 ];
+
+/**
+ * Etapas da ficha no portal: poucas perguntas por tela, no celular.
+ * Pergunta que não estiver listada cai na última etapa (nada some).
+ */
+export const PORTAL_FICHA_ETAPAS = {
+  rosto_pele: [
+    { titulo: "Sua pele hoje", keys: ["queixa_principal", "quando_comecou", "ja_tratamento_facial", "filtro_solar_diario", "usa_acidos_peelings"] },
+    { titulo: "Saúde", keys: ["gestante", "amamentando", "medicacao_habitual", "isotretinoina", "anticoagulante", "diabetico", "fumante"] },
+    { titulo: "Pele e alergias", keys: ["alergias_cremes", "herpes", "autoimune", "queloide", "problema_pele"] },
+    { titulo: "Para terminar", keys: ["outras_informacoes"] },
+  ],
+  capilar: [
+    { titulo: "Seu cabelo hoje", keys: ["queixa_principal", "tipo_cabelo", "condicao_couro"] },
+    { titulo: "Para terminar", keys: ["produtos_uso"] },
+  ],
+  corporal: [
+    { titulo: "O que tratar", keys: ["afecacao_interesse", "ja_tratamento_corporal", "pratica_atividade_fisica"] },
+    { titulo: "Saúde e segurança", keys: ["gestante", "marca_passo", "cirurgia_recente", "anticoagulante"] },
+    { titulo: "Para terminar", keys: ["outras_informacoes"] },
+  ],
+};
+
+/** Campos de cada etapa, na ordem; sobras vão para a última. */
+export function etapasDaFichaPortal(slug) {
+  const campos = PORTAL_FICHA_CAMPOS[slug] || PORTAL_FICHA_CAMPOS.rosto_pele;
+  const definicao = PORTAL_FICHA_ETAPAS[slug] || [{ titulo: "Ficha", keys: campos.map((c) => c.key) }];
+  const porChave = new Map(campos.map((c) => [c.key, c]));
+  const usados = new Set();
+  const etapas = definicao.map((e) => ({
+    titulo: e.titulo,
+    campos: e.keys.filter((k) => porChave.has(k)).map((k) => (usados.add(k), porChave.get(k))),
+  }));
+  const sobras = campos.filter((c) => !usados.has(c.key));
+  if (sobras.length) etapas[etapas.length - 1].campos.push(...sobras);
+  return etapas.filter((e) => e.campos.length);
+}
