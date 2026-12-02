@@ -5638,3 +5638,29 @@ html{
   .mapa-anatomico-stage{ min-height:360px; height:min(58vh, 520px); max-width:none; }
   .mapa-anatomico-side{ min-height:0; }
 }
+
+/* ===== Contratos com assinatura (ficha da clínica e portal da paciente) ===== */
+.cliente-contratos-block { margin-top: var(--sc-space-4); padding-top: var(--sc-space-3); border-top: 1px solid var(--sc-line); }
+.cliente-contratos-titulo { margin: 0 0 var(--sc-space-2); font-family: var(--sc-display); }
+.cliente-contratos-lista { list-style: none; margin: 0 0 var(--sc-space-3); padding: 0; display: grid; gap: var(--sc-space-2); }
+.cliente-contrato-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sc-space-2); padding: var(--sc-space-3); border: 1px solid var(--sc-line-strong); border-radius: var(--sc-radius); background: var(--sc-surface); }
+.cliente-contrato-item small { display: block; color: var(--sc-ink-muted); }
+.cliente-contrato-status { display: inline-block; margin-left: var(--sc-space-2); padding: 0 var(--sc-space-2); border-radius: 999px; font-size: .78rem; background: var(--sc-paper); color: var(--sc-warn); }
+.cliente-contrato-item--assinado .cliente-contrato-status { color: var(--sc-ok); background: var(--sc-teal-soft); }
+.cliente-contrato-item--cancelado { opacity: .6; }
+.cliente-contrato-acoes { display: flex; flex-wrap: wrap; gap: var(--sc-space-2); align-items: center; }
+.contrato-previa, .portal-contrato-texto { max-height: 50vh; overflow-y: auto; padding: var(--sc-space-4); border: 1px solid var(--sc-line-strong); border-radius: var(--sc-radius); background: var(--sc-surface); line-height: 1.6; font-size: .95rem; }
+.contrato-previa p, .portal-contrato-texto p { margin: 0 0 var(--sc-space-3); }
+.contrato-prova, .portal-contrato-prova { margin-top: var(--sc-space-3); }
+.contrato-prova img, .portal-contrato-prova img { max-width: 260px; max-height: 110px; background: #fff; border: 1px solid var(--sc-line); border-radius: var(--sc-radius-sm); }
+.contrato-hash { word-break: break-all; font-size: .72rem; }
+.portal-contrato-aviso { margin: 0 0 var(--sc-space-4); padding: var(--sc-space-4); border-radius: var(--sc-radius-lg); background: var(--sc-teal-soft); border: 1px solid var(--sc-line-strong); }
+.portal-contrato-aviso p { margin: 0 0 var(--sc-space-2); }
+.portal-contratos-lista { display: grid; gap: var(--sc-space-2); margin-bottom: var(--sc-space-4); }
+.portal-contrato-item { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; text-align: left; padding: var(--sc-space-4); border: 1px solid var(--sc-line-strong); border-radius: var(--sc-radius); background: var(--sc-surface); color: var(--sc-ink); cursor: pointer; }
+.portal-contrato-item span { color: var(--sc-ink-muted); font-size: .88rem; }
+.portal-contrato-item--enviado { border-color: var(--sc-teal); }
+.portal-contrato-assinar { display: grid; gap: var(--sc-space-2); margin-top: var(--sc-space-4); }
+.portal-assinatura-quadro { position: relative; }
+.portal-assinatura-quadro canvas { display: block; width: 100%; height: 170px; background: #fff; border: 2px dashed var(--sc-line-strong); border-radius: var(--sc-radius); touch-action: none; cursor: crosshair; }
+.portal-assinatura-quadro button { position: absolute; top: var(--sc-space-2); right: var(--sc-space-2); }
