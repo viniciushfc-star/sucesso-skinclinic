@@ -3,6 +3,7 @@
  * Pesquisar cliente, ficha rápida para a IA e fotos em cabine.
  */
 
+import { fichaSemAssinatura } from "../utils/anamnese-ficha.js";
 import { gerarSkincare } from "../services/skincare.service.js";
 import { createRecord } from "../services/client-records.service.js";
 import { audit } from "../services/audit.service.js";
@@ -55,7 +56,7 @@ function buildContextForSkincare(cliente, registrosAnamnese, analisesPele) {
         funcao: r.anamnesis_funcoes?.nome || r.anamnesis_funcoes?.slug,
         data: r.created_at,
         conteudo: r.conteudo,
-        ficha: r.ficha,
+        ficha: fichaSemAssinatura(r.ficha),
         conduta_tratamento: r.conduta_tratamento
       }))
     });

@@ -44,6 +44,8 @@ import { payloadCombinadoConsulta } from "../utils/consulta-combinado.js";
 import { payloadPlanoFicha, mesclarPlanosFicha, jaCombinouPlano } from "../utils/plano-ficha.js";
 import { mostrarLinkPortalCadastro } from "../utils/portal-link-cadastro.js";
 import { montarContratosFicha } from "./contratos-ficha.js";
+import { resumoDocumentos, pendenciasDocumentos } from "../utils/documentos-cliente.js";
+import { listarContratosDoCliente } from "../services/contratos.service.js";
 import { montarLiberacaoAnaliseFicha } from "./analise-liberacao-ficha.js";
 import { payloadSilencio, mapaSilencioPorCliente, estaEmSilencio } from "../utils/whatsapp-regua.js";
 import { audit } from "../services/audit.service.js";
@@ -330,6 +332,9 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
           <p><strong>Sexo:</strong> ${escapeHtml(client.sex || "—")}</p>
           <p><strong>Observações:</strong> ${escapeHtml(client.notes || "—")}</p>
           <p><strong>Criação:</strong> ${formatDate(client.created_at)}</p>
+          <section class="cliente-documentos" id="clienteDocumentos" aria-labelledby="clienteDocumentosTitulo">
+          <h3 id="clienteDocumentosTitulo" class="cliente-documentos-titulo">Documentos <span id="clienteDocsPendentes"></span></h3>
+          <ul id="clienteDocsResumo" class="cliente-docs-resumo">${htmlResumoDocumentos(resumoDocumentos({ client, registrosAnamnese }))}</ul>
           ${client.consent_terms_accepted_at
             ? `<div class="cliente-consent-block">
                 <p><strong>Termo de consentimento:</strong> aceito em ${formatDateTime(client.consent_terms_accepted_at)}${client.consent_terms_version ? ` (${escapeHtml(client.consent_terms_version)})` : ""}</p>
@@ -349,6 +354,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
               </div>`}
           <div class="cliente-contratos-block" id="clienteContratosBlock"></div>
           <div class="cliente-contratos-block" id="clienteLiberacaoAnaliseBlock"></div>
+          </section>
           ${renderLgpdBlock(client)}
         </div>
       </div>
@@ -600,6 +606,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
   `;
 
   bindPerfilEvents(client, canEdit, proceduresList, orcamentos);
+  atualizarResumoDocumentos(client, registrosAnamnese);
 }
 
 function renderLinhaDoTempoUnificada(events, anamnese, aplicados, orcamentos, pacotes) {
@@ -2835,3 +2842,34 @@ function openEventModal(client) {
     }
   );
 }
+
+/** Linhas do resumo de documentos (termo, anamnese assinada, contratos). */
+function htmlResumoDocumentos(itens) {
+  const icone = { ok: "✓", pendente: "!", info: "·" };
+  return (itens || []).map((i) => `<li class="cliente-doc cliente-doc--${i.estado}"><span class="cliente-doc-icone" aria-hidden="true">${icone[i.estado] || "·"}</span><span><strong>${escapeHtml(i.titulo)}:</strong> ${escapeHtml(i.texto)}${i.chave === "anamnese" && i.estado === "pendente" ? ' <button type="button" class="btn-link cliente-doc-assinar">Pedir assinatura</button>' : ""}</span></li>`).join("");
+}
+
+/** Completa o resumo com os contratos (busca à parte) e o número de pendências. */
+async function atualizarResumoDocumentos(client, registrosAnamnese) {
+  const ul = document.getElementById("clienteDocsResumo");
+  if (!ul) return;
+  let contratos = null;
+  try {
+    contratos = await listarContratosDoCliente(client.id);
+  } catch {
+    contratos = null; // sem a tabela de contratos: o resumo mostra só termo e anamnese
+  }
+  if (!document.body.contains(ul)) return;
+  const itens = resumoDocumentos({ client, registrosAnamnese, contratos });
+  ul.innerHTML = htmlResumoDocumentos(itens);
+  const n = pendenciasDocumentos(itens);
+  const badge = document.getElementById("clienteDocsPendentes");
+  if (badge) {
+    badge.textContent = n ? `${n} pendente${n > 1 ? "s" : ""}` : "em dia";
+    badge.className = n ? "cliente-docs-badge is-pendente" : "cliente-docs-badge is-ok";
+  }
+  ul.querySelectorAll(".cliente-doc-assinar").forEach((b) => b.addEventListener("click", () => {
+    document.querySelector(".btn-open-anamnese")?.click();
+  }));
+}
+

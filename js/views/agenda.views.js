@@ -8,6 +8,7 @@ from "../ui/modal.js"
 import { supabase }
 from "../core/supabase.js"
 
+import { tornarSelectBuscavel } from "../ui/busca-select.js"
 import { toast }
 from "../ui/toast.js"
 
@@ -1119,7 +1120,7 @@ async function openCreateModal(opts = {}){
    <select id="cliente">
     <option value="">Selecione o paciente…</option>
     ${(clientes || []).map(c=>`
-     <option value="${c.id}" ${c.id === prefillClient ? "selected" : ""} data-modelo="${c.is_paciente_modelo ? "1" : "0"}" data-discount="${c.model_discount_pct != null ? c.model_discount_pct : ""}">${(c.nome || c.name || "").replace(/</g, "&lt;")}${c.is_paciente_modelo ? " (modelo)" : ""}</option>
+     <option value="${c.id}" ${c.id === prefillClient ? "selected" : ""} data-busca="${[c.phone, c.cpf].filter(Boolean).join(" ").replace(/"/g, "")}" data-modelo="${c.is_paciente_modelo ? "1" : "0"}" data-discount="${c.model_discount_pct != null ? c.model_discount_pct : ""}">${(c.nome || c.name || "").replace(/</g, "&lt;")}${c.is_paciente_modelo ? " (modelo)" : ""}</option>
     `).join("")}
    </select>
    <button type="button" class="btn-link" id="btnAgendaNovoPaciente">Cadastrar paciente agora</button>
@@ -1200,6 +1201,7 @@ async function openCreateModal(opts = {}){
   }
  }
  if (clienteSelect) {
+  tornarSelectBuscavel(clienteSelect, { placeholder: "Digite o nome ou telefone…" })
   clienteSelect.addEventListener("change", updateModeloWrap)
   updateModeloWrap()
   bindAgendaCadastroRapido(clienteSelect)
@@ -1783,7 +1785,7 @@ async function openEditModal(id){
     <label for="cliente">Cliente</label>
     <select id="cliente">
      ${(clientes || []).map(c=>`
-      <option value="${c.id}" data-modelo="${c.is_paciente_modelo ? "1" : "0"}" data-discount="${c.model_discount_pct != null ? c.model_discount_pct : ""}" ${c.id === data.cliente_id ? "selected" : ""}>${(c.nome || c.name || "").replace(/</g, "&lt;")}${c.is_paciente_modelo ? " (modelo)" : ""}</option>
+      <option value="${c.id}" data-busca="${[c.phone, c.cpf].filter(Boolean).join(" ").replace(/"/g, "")}" data-modelo="${c.is_paciente_modelo ? "1" : "0"}" data-discount="${c.model_discount_pct != null ? c.model_discount_pct : ""}" ${c.id === data.cliente_id ? "selected" : ""}>${(c.nome || c.name || "").replace(/</g, "&lt;")}${c.is_paciente_modelo ? " (modelo)" : ""}</option>
      `).join("")}
     </select>
     <div id="agendaModeloWrapEdit" class="agenda-modelo-wrap hidden">
@@ -1825,6 +1827,7 @@ async function openEditModal(id){
    }
   }
   if (clienteSelectEdit) {
+   tornarSelectBuscavel(clienteSelectEdit, { placeholder: "Digite o nome ou telefone…" })
    clienteSelectEdit.addEventListener("change", updateModeloWrapEdit)
    updateModeloWrapEdit()
   }

@@ -6,6 +6,7 @@
 
 import { supabase } from "../core/supabase.js";
 import { navigate } from "../core/spa.js";
+import { tornarSelectBuscavel } from "../ui/busca-select.js";
 import { toast } from "../ui/toast.js";
 import { getClientes, getClientById } from "../services/clientes.service.js";
 import {
@@ -30,7 +31,9 @@ import { bindMapa3d, htmlToolbarMapa3d } from "../utils/mapa-3d.js";
 import { htmlMapaAnatomico, bindMapaAnatomicoFicha } from "../utils/mapa-anatomico-ui.js";
 import { montarProntuarioVisual3d, serializarMarcacoes } from "../utils/anatomia-marcacoes.js";
 import { gravarMarcacoesMapa } from "../services/mapa-anatomico.service.js";
-import { AGUA_OPCOES, PERGUNTAS_SEGURANCA as PS, alertasContraindicacao, camposParaSexo, respostasParaCopiar } from "../utils/anamnese-ficha.js";
+import { AGUA_OPCOES, PERGUNTAS_SEGURANCA as PS, alertasContraindicacao, camposParaSexo, respostasParaCopiar, DECLARACAO_ANAMNESE, CHAVE_ASSINATURA, montarAssinaturaAnamnese, conferirAssinaturaAnamnese } from "../utils/anamnese-ficha.js";
+import { criarQuadroAssinatura } from "../ui/quadro-assinatura.js";
+import { nomeCompletoValido } from "../utils/contrato.js";
 
 const STORAGE_AGENDA = "anamnese_agenda_id";
 const STORAGE_CLIENT = "anamnese_client_id";
@@ -245,12 +248,51 @@ export async function init() {
   if (clienteSelect) {
     const currentStored = sessionStorage.getItem(STORAGE_CLIENT) || "";
     clienteSelect.innerHTML = "<option value=\"\">— Selecione o cliente —</option>" +
-      clientList.map((c) => `<option value="${escapeHtml(c.id)}"${c.id === currentStored ? " selected" : ""}>${escapeHtml(c.name || c.nome || "—")}</option>`).join("");
+      clientList.map((c) => `<option value="${escapeHtml(c.id)}" data-busca="${escapeHtml([c.phone, c.cpf, c.email].filter(Boolean).join(" "))}"${c.id === currentStored ? " selected" : ""}>${escapeHtml(c.name || c.nome || "—")}</option>`).join("");
+    tornarSelectBuscavel(clienteSelect, { placeholder: "Digite o nome, telefone ou CPF…" });
   }
 
   let currentClientId = sessionStorage.getItem(STORAGE_CLIENT) || "";
   let lastRegistrosList = [];
   const fotoPick = { antes: new Set(), depois: new Set() };
+
+  // Assinatura da paciente na ficha (opcional). O quadro só é criado quando aberto,
+  // para ter o tamanho certo na tela.
+  const assin = { quadro: null };
+  const assinSecao = document.getElementById("anamneseAssinatura");
+  const assinCorpo = document.getElementById("anamneseAssinaturaCorpo");
+  const btnAssinar = document.getElementById("btnAnamneseAssinar");
+  function fecharAssinatura() {
+    assin.quadro?.destruir();
+    assin.quadro = null;
+    if (assinCorpo) assinCorpo.hidden = true;
+    if (btnAssinar) btnAssinar.hidden = false;
+  }
+  btnAssinar?.addEventListener("click", async () => {
+    if (!currentClientId) return;
+    assinCorpo.hidden = false;
+    btnAssinar.hidden = true;
+    document.getElementById("anamneseAssinaturaDeclaracao").textContent = DECLARACAO_ANAMNESE;
+    const nomeEl = document.getElementById("anamneseAssinaturaNome");
+    nomeEl.value = await nomeDaPaciente(currentClientId);
+    assin.quadro?.destruir();
+    assin.quadro = criarQuadroAssinatura(document.getElementById("anamneseQuadroAssinatura"));
+    assinCorpo.scrollIntoView({ block: "center", behavior: "smooth" });
+  });
+  document.getElementById("btnAnamneseLimparAssinatura")?.addEventListener("click", () => assin.quadro?.limpar());
+  document.getElementById("btnAnamneseCancelarAssinatura")?.addEventListener("click", fecharAssinatura);
+
+  /** PNG menor (até 600px de largura) para não pesar no prontuário. */
+  function imagemAssinaturaCompacta() {
+    const origem = document.getElementById("anamneseQuadroAssinatura");
+    const escala = Math.min(1, 600 / (origem.width || 600));
+    if (escala >= 1) return assin.quadro.imagem();
+    const c = document.createElement("canvas");
+    c.width = Math.round(origem.width * escala);
+    c.height = Math.round(origem.height * escala);
+    c.getContext("2d").drawImage(origem, 0, 0, c.width, c.height);
+    return c.toDataURL("image/png");
+  }
 
   function setAnamneseTab(name) {
     document.querySelectorAll(".anamnese-tab").forEach((btn) => {
@@ -287,6 +329,7 @@ export async function init() {
   });
 
   function renderWithClient(id) {
+    if ((id || "") !== currentClientId) fecharAssinatura();
     currentClientId = id || "";
     sessionStorage.setItem(STORAGE_CLIENT, currentClientId || "");
     if (clienteSelect) clienteSelect.value = currentClientId || "";
@@ -396,9 +439,15 @@ export async function init() {
   async function sexoDaPaciente(clientId) {
     if (!clientId) return "";
     if (!sexoCache.has(clientId)) {
-      sexoCache.set(clientId, getClientById(clientId).then((c) => c?.sex || "").catch(() => ""));
+      sexoCache.set(clientId, getClientById(clientId).catch(() => null));
     }
-    return sexoCache.get(clientId);
+    return (await sexoCache.get(clientId))?.sex || "";
+  }
+
+  async function nomeDaPaciente(clientId) {
+    await sexoDaPaciente(clientId);
+    const c = await sexoCache.get(clientId);
+    return c?.name || c?.nome || "";
   }
 
   /** Alerta de contraindicação ao vivo: lembrete para conferir, não bloqueia. */
@@ -934,6 +983,8 @@ export async function init() {
   function toggleFichaVisivel() {
     if (fichaCamposWrap) fichaCamposWrap.classList.toggle("hidden", isModoEvolucao());
     if (btnSalvar) btnSalvar.textContent = isModoEvolucao() ? "Registrar evolução" : "Salvar ficha";
+    if (assinSecao) assinSecao.hidden = isModoEvolucao();
+    if (isModoEvolucao()) fecharAssinatura();
   }
 
   async function onFuncaoChange() {
@@ -1076,6 +1127,7 @@ export async function init() {
       registrosEl.innerHTML = list.length === 0
         ? "<p class=\"anamnese-empty\">Nenhum registro ainda para esta área.</p>"
         : list.map((r) => renderRegistroItem(r, list)).join("");
+      conferirAssinaturas(list);
       registrosEl.querySelectorAll(".anamnese-foto-download").forEach((btn) => {
         btn.addEventListener("click", () => {
           downloadImageUrl(btn.getAttribute("data-url"), btn.getAttribute("data-name") || "foto.jpg");
@@ -1085,6 +1137,20 @@ export async function init() {
       console.error("[ANAMNESE] listRegistros", e);
       registrosEl.innerHTML = "<p class=\"anamnese-empty\">Erro ao carregar histórico.</p>";
     }
+  }
+
+  /** Mostra se as respostas ainda são as mesmas que a paciente assinou. */
+  function conferirAssinaturas(list) {
+    (list || []).forEach(async (r) => {
+      if (!r.ficha?.[CHAVE_ASSINATURA]) return;
+      const estado = await conferirAssinaturaAnamnese(r.ficha);
+      const el = registrosEl.querySelector(`.anamnese-registro[data-id="${CSS.escape(String(r.id))}"] [data-assin-verif]`);
+      if (!el || !estado) return;
+      el.textContent = estado === "ok"
+        ? "Respostas iguais às que a paciente assinou."
+        : "Atenção: as respostas mudaram depois da assinatura.";
+      el.classList.add(estado === "ok" ? "is-ok" : "is-mudou");
+    });
   }
 
   function collectFotosFromRegistros(list) {
@@ -1164,6 +1230,14 @@ export async function init() {
   }
 
   function fichaEntryToHtml(k, v) {
+    if (k === CHAVE_ASSINATURA) {
+      if (!v || typeof v !== "object") return "";
+      const quando = v.assinado_em ? new Date(v.assinado_em).toLocaleString("pt-BR") : "";
+      const img = String(v.imagem || "").startsWith("data:image/png")
+        ? `<img src="${escapeHtml(v.imagem)}" alt="Assinatura de ${escapeHtml(v.nome || "paciente")}" class="anamnese-registro-assinatura-img">`
+        : "";
+      return `<div class="anamnese-registro-assinatura"><p><strong>Assinada pela paciente:</strong> ${escapeHtml(v.nome || "")}${quando ? " em " + escapeHtml(quando) : ""}</p>${img}<p class="anamnese-assin-verif" data-assin-verif></p></div>`;
+    }
     if (k === "pontos_aplicacao" && Array.isArray(v) && v.length > 0) {
       const byMapa = {};
       v.forEach((p) => {
@@ -1223,6 +1297,7 @@ export async function init() {
   function renderRegistroItem(r, list) {
     const data = r.created_at ? new Date(r.created_at).toLocaleString("pt-BR") : "";
     const versao = rotuloVersaoAnamnese(mapaVersaoAnamnese(list || [])[r.id]);
+    const assinada = r.ficha?.[CHAVE_ASSINATURA] ? "<span class=\"anamnese-badge-assinada\">Assinada</span>" : "";
     let body = "";
     if (r.ficha && Object.keys(r.ficha).length > 0) {
       body += "<div class=\"anamnese-registro-ficha\">" + Object.entries(r.ficha).map(([k, v]) => fichaEntryToHtml(k, v)).join("") + "</div>";
@@ -1250,7 +1325,7 @@ export async function init() {
     const origemBadge = r.origem === "portal"
       ? `<span class="anamnese-origem-portal">Preenchida pelo cliente (à distância)</span>`
       : "";
-    return `<article class="anamnese-registro" data-id="${escapeHtml(r.id)}"><div class="anamnese-registro-header"><span class="anamnese-registro-data">${escapeHtml(data)}</span>${versao ? `<span class="anamnese-versao">${escapeHtml(versao)}</span>` : ""}${origemBadge}</div>${body}</article>`;
+    return `<article class="anamnese-registro" data-id="${escapeHtml(r.id)}"><div class="anamnese-registro-header"><span class="anamnese-registro-data">${escapeHtml(data)}</span>${versao ? `<span class="anamnese-versao">${escapeHtml(versao)}</span>` : ""}${origemBadge}${assinada}</div>${body}</article>`;
   }
 
   function bindCompare(list) {
@@ -1463,6 +1538,16 @@ export async function init() {
       toast("Selecione a área/queixa.");
       return;
     }
+    if (assin.quadro && !modoEvolucao) {
+      if (!assin.quadro.temTraco()) {
+        toast("A paciente ainda não assinou no quadro. Peça a assinatura ou toque em “Salvar sem assinatura”.");
+        return;
+      }
+      if (!nomeCompletoValido(document.getElementById("anamneseAssinaturaNome")?.value)) {
+        toast("Escreva o nome completo da paciente (nome e sobrenome) para a assinatura.");
+        return;
+      }
+    }
     const hasPendingFotos = pendingFotos.length > 0;
     if (modoEvolucao) {
       if (!conteudo && !conduta && !hasPendingFotos) {
@@ -1500,6 +1585,13 @@ export async function init() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const fichaLimpa = sanitizeFicha(ficha);
+      if (assin.quadro && !modoEvolucao) {
+        fichaLimpa[CHAVE_ASSINATURA] = await montarAssinaturaAnamnese({
+          ficha: fichaLimpa,
+          nome: document.getElementById("anamneseAssinaturaNome").value,
+          imagem: imagemAssinaturaCompacta(),
+        });
+      }
       const atuais = await listRegistrosByClientAndFuncao(currentClientId, funcaoId).catch(() => []);
       if (ehDuplicataDaUltima({
         ficha: fichaLimpa,
@@ -1536,6 +1628,7 @@ export async function init() {
       pendingFotos = [];
       renderFotosPreview();
       setFichaInForm(slug, {});
+      fecharAssinatura();
       const dataStr = new Date().toLocaleDateString("pt-BR");
       toast("Versão " + (atuais.length + 1) + " salva no prontuário (" + dataStr + "). As anteriores continuam lá.");
       await loadRegistros();
