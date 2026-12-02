@@ -82,7 +82,8 @@ import {
 import { createConfirmation } from "../services/confirmations.service.js"
 import { getAniversariantes } from "../services/clientes.service.js"
 import { getProtocolos, getProtocolosAplicadosByAgendaId, createProtocoloAplicado, getAlertaEstoqueProtocolo } from "../services/protocolo-db.service.js"
-import { getCustoRealProcedimento, getResumoPorProduto, registrarConsumoEstimado } from "../services/estoque-entradas.service.js"
+import { chavesJaBaixadasNoAtendimento, getCustoRealProcedimento, getResumoPorProduto, registrarConsumoEstimado } from "../services/estoque-entradas.service.js"
+import { chaveProduto } from "../utils/estoque-chave.js"
 import { getTaxas, getTaxaForParcelas } from "../services/precificacao-taxas.service.js"
 import { getOrganizationProfile } from "../services/organization-profile.service.js"
 import { buildMessage, buildEmailLembrete } from "../services/message-templates.service.js"
@@ -2472,7 +2473,13 @@ async function submitDarBaixa(item) {
       const linhas = collectReceitaBaixaLinhas(document.getElementById("baixaReceitaList"))
       if (linhas.length && !(jaAplicados && jaAplicados.length)) {
         const erros = []
+        // Baixa dada de novo (outro clique, outra aba): o que já saiu não sai outra vez.
+        const jaSaiu = await chavesJaBaixadasNoAtendimento(item.id)
+        let repetidos = 0
         for (const p of linhas) {
+          const k = chaveProduto(p.produto_nome)
+          if (k && jaSaiu.has(k)) { repetidos++; continue }
+          if (k) jaSaiu.add(k)
           try {
             await registrarConsumoEstimado({
               produto_nome: p.produto_nome,
@@ -2487,7 +2494,9 @@ async function submitDarBaixa(item) {
         }
         extraEstoque = erros.length
           ? " Estoque: " + erros.join("; ")
-          : " Materiais da ficha baixados no estoque (quantidade confirmada)."
+          : repetidos && repetidos === linhas.length
+            ? " Os materiais deste atendimento já tinham saído do estoque; nada foi baixado de novo."
+            : " Materiais da ficha baixados no estoque (quantidade confirmada)."
       }
     } catch (_) {}
 
