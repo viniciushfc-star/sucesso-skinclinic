@@ -120,6 +120,8 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/nfse", () => import("./routes/nfse.js"));
   await useApi("get", "/api/nfse-auto", () => import("./routes/nfse-auto.js"));
   await useApi("post", "/api/nfse", () => import("./routes/nfse.js"));
+  await useApi("get", "/api/assinatura", () => import("./routes/assinatura.js"));
+  await useApi("post", "/api/assinatura", () => import("./routes/assinatura.js"));
   await useApi("get", "/api/portal-push", () => import("./routes/portal-push.js"));
   await useApi("post", "/api/portal-push", () => import("./routes/portal-push.js"));
   await useApi("post", "/api/obs-login-fail", () => import("./routes/obs-login-fail.js"));

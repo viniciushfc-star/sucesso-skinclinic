@@ -27,6 +27,7 @@ import {
 import { payloadSilencio, mapaSilencioPorCliente, estaEmSilencio, proximoPassoRegua } from "../utils/whatsapp-regua.js";
 import { getOrganizationProfile } from "../services/organization-profile.service.js";
 import { getActiveOrg } from "../core/org.js";
+import { initFunil } from "./crm-funil.js";
 
 function escapeHtml(s) {
   return String(s ?? "")
@@ -590,7 +591,7 @@ export async function init() {
     }
   }
 
-  await Promise.all([loadRadar(), loadInativos(), loadFidelidade(), loadAniversario(), loadEspera(), loadDesfechos(), loadOrigens(), loadSilencios()]);
+  await Promise.all([initFunil().catch(() => {}), loadRadar(), loadInativos(), loadFidelidade(), loadAniversario(), loadEspera(), loadDesfechos(), loadOrigens(), loadSilencios()]);
 
   const section = sessionStorage.getItem("crm_open_section");
   sessionStorage.removeItem("crm_open_section");
@@ -598,6 +599,8 @@ export async function init() {
     const det = document.getElementById("crmMaisDetalhes");
     if (det) det.open = true;
     document.getElementById("crmListaRadar")?.scrollIntoView({ block: "start" });
+  } else if (section === "funil") {
+    document.getElementById("crmFunil")?.scrollIntoView({ block: "start" });
   } else if (section === "espera") {
     document.getElementById("crmListaEspera")?.scrollIntoView({ block: "start" });
   }

@@ -8,6 +8,7 @@
 import { createClient } from "@supabase/supabase-js";
 import { askAI, COMPLEXITY } from "../ai/core/index.js";
 import { ANALISE_PELE_BUCKET, publicSubmitAnaliseBody } from "../lib/analise-pele-storage.js";
+import { exigirPlanoComIA } from "../lib/api-auth.js";
 
 const supabase = createClient(
   process.env.SUPABASE_URL,
@@ -42,6 +43,22 @@ Com base nas imagens e nas respostas acima, produza um texto em português, em p
 
 Retorne APENAS o texto da análise, sem título extra nem JSON.
 `;
+
+/**
+ * O plano da clínica inclui IA? Só o bloqueio por plano devolve motivo;
+ * erro de leitura libera (mesma regra das rotas da equipe).
+ * @returns {Promise<string>} "" = liberada; texto = motivo do bloqueio
+ */
+export async function motivoSemIAPlano(orgId, opts = {}) {
+  try {
+    await exigirPlanoComIA(orgId, opts);
+    return "";
+  } catch (e) {
+    if (e?.code === "plano") return e.message || "Plano sem IA.";
+    console.warn("[ANALISE-PELE] plano não conferido; IA liberada:", e?.message || e);
+    return "";
+  }
+}
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
@@ -113,7 +130,11 @@ export default async function handler(req, res) {
     const IA_INDISPONIVEL =
       "Não foi possível gerar análise visual desta vez. Suas respostas foram registradas e um profissional poderá entrar em contato para validar e complementar.";
     let ia_preliminar = "";
-    if (arrImages.length > 0 && process.env.OPENAI_KEY) {
+    // Análise com IA é do plano Com IA. Sem ela, fotos e respostas seguem para a profissional.
+    const semIA = await motivoSemIAPlano(org_id, { admin: supabase });
+    if (semIA) {
+      ia_preliminar = IA_INDISPONIVEL + "\n\n[Equipe] " + semIA;
+    } else if (arrImages.length > 0 && process.env.OPENAI_KEY) {
       // Falha da IA (chave, crédito, orçamento) não pode impedir a paciente de enviar.
       try {
         const content = [

@@ -145,3 +145,39 @@ body:has(.app-wrapper):not(.dark) .sidebar-tagline { color: var(--sc-blush); }
 .nfse-revisao label { display: flex; flex-direction: column; gap: 4px; margin: 8px 0; font-size: 0.9rem; }
 .nfse-revisao input, .nfse-revisao textarea { width: 100%; }
 .nfse-revisao-falta { color: var(--sc-err); }
+
+/* Funil de vendas (Relacionamento) */
+.funil-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.funil-topo .btn-sm { width: auto; }
+.funil-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; margin: 8px 0; }
+.funil-kpis > div { border: 1px solid var(--sc-line); border-radius: var(--sc-radius); padding: 8px 12px; display: flex; flex-direction: column; background: var(--sc-surface, #fff); }
+.funil-kpis strong { font-size: 1.15rem; color: var(--sc-ink); }
+.funil-kpis span { font-size: 0.8rem; color: var(--sc-ink-muted); }
+.funil-sub { margin: 12px 0 4px; font-size: 0.9rem; color: var(--sc-ink); }
+.funil-n { opacity: 0.75; margin-left: 2px; }
+.funil-info { min-width: 0; flex: 1; }
+.funil-acoes { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.funil-acoes .btn-sm { width: auto; }
+.funil-tag { display: inline-block; font-size: 0.72rem; border-radius: 999px; padding: 1px 8px; margin-left: 4px; background: var(--sc-ameixa-clara); color: var(--sc-ameixa-escura); }
+.funil-tag.is-atrasado { background: #fdecea; color: var(--sc-err); }
+.funil-painel { margin-top: 8px; }
+.funil-contato-form label { display: flex; flex-direction: column; gap: 4px; font-size: 0.9rem; }
+.funil-hist { margin: 4px 0 0; padding-left: 18px; font-size: 0.88rem; color: var(--sc-ink-muted); }
+.funil-tabela { width: 100%; border-collapse: collapse; font-size: 0.88rem; margin-bottom: 4px; }
+.funil-tabela th, .funil-tabela td { text-align: left; padding: 4px 6px; border-bottom: 1px solid var(--sc-line); }
+.funil-tabela th:not(:first-child), .funil-tabela td:not(:first-child) { text-align: right; }
+
+/* Assinatura do SkinClinic (Empresa) */
+.assin-status { display: flex; flex-direction: column; gap: 2px; border: 1px solid var(--sc-line); border-left: 4px solid var(--sc-ok); border-radius: var(--sc-radius); padding: 10px 14px; margin-bottom: 10px; }
+.assin-status span, .assin-status small { color: var(--sc-ink-muted); }
+.assin-status--teste, .assin-status--atrasada { border-left-color: var(--sc-warn); }
+.assin-status--suspensa, .assin-status--cancelada { border-left-color: var(--sc-err); }
+.assin-status .assin-aviso { color: var(--sc-ink); }
+.assin-planos { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.assin-plano { border: 1px solid var(--sc-line); border-radius: var(--sc-radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.assin-plano.is-atual { border-color: var(--sc-ameixa); background: var(--sc-ameixa-clara); }
+.assin-plano h4 { margin: 0; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+.assin-plano h4 span { font-weight: 600; color: var(--sc-ameixa-escura); }
+.assin-plano small { color: var(--sc-ink-muted); }
+.assin-plano .btn-sm { width: auto; }
+.assin-tag { font-size: 0.75rem; border-radius: 999px; padding: 2px 10px; background: var(--sc-surface, #fff); border: 1px solid var(--sc-line); }
