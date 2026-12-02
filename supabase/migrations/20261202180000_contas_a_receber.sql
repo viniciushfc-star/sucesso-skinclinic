@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-contas-a-receber-colar.sql (entrou no projeto em 2026-12-02).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda NÃO aplicado no banco (aguarda o dono rodar no SQL Editor).
+-- Aplicado no banco em 2026-12-02 (rodado no SQL Editor).
 -- ============================================================
 -- Contas a receber: parcelas, vencimentos e inadimplência.
 --   contas_a_receber  uma linha por parcela (venda à vista = 1 parcela).
