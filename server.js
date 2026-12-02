@@ -116,6 +116,7 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/integracoes-status", () => import("./routes/integracoes-status.js"));
   await useApi("get", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
   await useApi("post", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
+  await useApi("post", "/api/pagamento-webhook", () => import("./routes/pagamento-webhook.js"));
   await useApi("post", "/api/obs-login-fail", () => import("./routes/obs-login-fail.js"));
   await useApi("get", "/api/ops-summary", () => import("./routes/ops-summary.js"));
   await useApi("post", "/api/ops-summary", () => import("./routes/ops-summary.js"));
