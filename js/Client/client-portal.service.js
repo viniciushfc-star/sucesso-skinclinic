@@ -269,6 +269,19 @@ export async function getSkincareRotinaByToken() {
 }
 
 /* =========================
+   ANÁLISE LIBERADA PELA CLÍNICA
+========================= */
+
+/** Quantas análises a clínica liberou e ainda não foram enviadas. Erro → 0 (fechado). */
+export async function getAnaliseLiberadaByToken() {
+  const token = getToken();
+  if (!token) return 0;
+  const { data, error } = await supabase.rpc("get_analise_liberada_by_token", { p_token: token });
+  if (error) return 0;
+  return Number(data) || 0;
+}
+
+/* =========================
    CLÍNICA (topo do portal)
 ========================= */
 

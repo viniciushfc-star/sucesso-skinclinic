@@ -44,6 +44,7 @@ import { payloadCombinadoConsulta } from "../utils/consulta-combinado.js";
 import { payloadPlanoFicha, mesclarPlanosFicha, jaCombinouPlano } from "../utils/plano-ficha.js";
 import { mostrarLinkPortalCadastro } from "../utils/portal-link-cadastro.js";
 import { montarContratosFicha } from "./contratos-ficha.js";
+import { montarLiberacaoAnaliseFicha } from "./analise-liberacao-ficha.js";
 import { payloadSilencio, mapaSilencioPorCliente, estaEmSilencio } from "../utils/whatsapp-regua.js";
 import { audit } from "../services/audit.service.js";
 import { exportTitularJson, eraseTitular } from "../services/lgpd.service.js";
@@ -346,6 +347,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
                 </div>` : ""}
               </div>`}
           <div class="cliente-contratos-block" id="clienteContratosBlock"></div>
+          <div class="cliente-contratos-block" id="clienteLiberacaoAnaliseBlock"></div>
           ${renderLgpdBlock(client)}
         </div>
       </div>
@@ -2070,6 +2072,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
   }
 
   montarContratosFicha(document.getElementById("clienteContratosBlock"), client, { canEdit, toast, openModal, closeModal });
+  montarLiberacaoAnaliseFicha(document.getElementById("clienteLiberacaoAnaliseBlock"), client, { canEdit, toast, openModal });
 
   document.getElementById("btnEnviarLinkCadastro")?.addEventListener("click", async () => {
     try {

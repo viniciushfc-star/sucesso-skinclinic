@@ -7,6 +7,7 @@ import {
   listAnamnesePortalByToken,
   getClientByToken,
   listContratosByToken,
+  getAnaliseLiberadaByToken,
 } from "./client-portal.service.js";
 import { listPortalJornadaAgenda, listPortalAppointments } from "./agenda-portal.service.js";
 import { toast } from "./ui/toast.client.js";
@@ -60,7 +61,7 @@ export async function init(){
   app.innerHTML = carregando("Preparando sua jornada…");
 
   const t = token();
-  const [protocol, records, skincareRotina, cliente, anamneses, analises, sessoes] = await Promise.all([
+  const [protocol, records, skincareRotina, cliente, anamneses, analises, sessoes, analisesLiberadas] = await Promise.all([
     safeGetProtocol(),
     getSharedRecords().catch(() => []),
     getSkincareRotinaByToken().catch(() => null),
@@ -68,6 +69,7 @@ export async function init(){
     listAnamnesePortalByToken().catch(() => []),
     getAnalisesPeleByToken().catch(() => []),
     listPortalJornadaAgenda().catch(() => listPortalAppointments().catch(() => [])),
+    getAnaliseLiberadaByToken(),
   ]);
 
   const ctxJornada = {
@@ -76,6 +78,7 @@ export async function init(){
     anamneses: anamneses || [],
     analises: analises || [],
     sessoes: sessoes || [],
+    analisesLiberadas,
   };
   const jornada = buildPortalJornada({
     ...ctxJornada,
@@ -86,7 +89,9 @@ export async function init(){
   const cartao = cartaoProximoPortal(ctxJornada);
   const sessoesResumo = resumoSessoesPortal(ctxJornada);
 
-  renderDashboard(protocol, records || [], !!skincareRotina, jornada, cartao, sessoesResumo);
+  // Análise de pele só aparece se a clínica liberou ou se já existe análise para ler.
+  const mostrarAnalise = analisesLiberadas > 0 || (analises || []).length > 0;
+  renderDashboard(protocol, records || [], !!skincareRotina, jornada, cartao, sessoesResumo, mostrarAnalise);
   mostrarContratosPendentes();
 
  }catch(err){
@@ -118,7 +123,8 @@ function renderDashboard(
   hasSkincareRotina = false,
   jornada = [],
   cartao = null,
-  sessoesResumo = null
+  sessoesResumo = null,
+  mostrarAnalise = true
 ) {
   const stepsHtml = (jornada || []).map((s) => `
     <li class="portal-jornada-item portal-jornada-item--${s.estado}">
@@ -160,7 +166,7 @@ function renderDashboard(
 
   <nav class="portal-acoes-grid" aria-label="O que você pode fazer">
    <button type="button" id="btnAgendaPortal" class="portal-acao">${icone("agenda")}<span>Agendar ou remarcar</span></button>
-   <button type="button" id="btnAnalisePele" class="portal-acao">${icone("pele")}<span>Análise de pele</span></button>
+   ${mostrarAnalise ? `<button type="button" id="btnAnalisePele" class="portal-acao">${icone("pele")}<span>Análise de pele</span></button>` : ""}
    ${hasSkincareRotina ? `<button type="button" id="btnSkincareRotina" class="portal-acao">${icone("skincare")}<span>Minha rotina</span></button>` : ""}
    <button type="button" id="btnAnamnesePortal" class="portal-acao">${icone("anamnese")}<span>Ficha de saúde</span></button>
   </nav>
