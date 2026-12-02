@@ -85,7 +85,7 @@ export async function init(){
  const openTab = typeof sessionStorage !== "undefined" ? sessionStorage.getItem("financeiro_open_tab") : null
  if (openTab) {
    if (typeof sessionStorage !== "undefined") sessionStorage.removeItem("financeiro_open_tab")
-   switchFinanceiroMainTab(["custo-fixo", "dre", "contador", "comissoes", "fechamento"].includes(openTab) ? openTab : "visao-geral")
+   switchFinanceiroMainTab(["custo-fixo", "dre", "contador", "comissoes", "fechamento", "receber"].includes(openTab) ? openTab : "visao-geral")
  } else {
    const viewEl = document.getElementById("view-financeiro")
    if (viewEl) viewEl.dataset.currentTab = "visao-geral"
@@ -281,6 +281,11 @@ function switchFinanceiroMainTab(tabId) {
   if (tabId === "dre") {
     bindDreEvents()
     renderDrePanel()
+  }
+  if (tabId === "receber") {
+    import("./financeiro-receber.views.js")
+      .then((m) => m.initReceberPanel && m.initReceberPanel())
+      .catch((err) => console.warn("[Financeiro] A receber:", err))
   }
   if (tabId === "contador") {
     import("./financeiro-contador.views.js")
@@ -652,6 +657,7 @@ async function renderCardMargemRisco(containerId) {
 
 export async function renderFinanceiro(){
   const resumoEl = document.getElementById("financeiroResumo")
+  const resumoMesEl = document.getElementById("financeiroResumoMes")
   const porProcEl = document.getElementById("financeiroPorProcedimento")
   const listaEl = document.getElementById("listaFinanceiro")
   if (!listaEl) return

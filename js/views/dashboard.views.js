@@ -777,6 +777,7 @@ function insightRow(card) {
   const view = escapeHtml(card.view || "dashboard")
   const crmSection = card.theme === "radar" ? "radar" : card.theme === "espera" ? "espera" : ""
   const crmAttr = crmSection ? ` data-crm-section="${crmSection}"` : ""
+  const finAttr = card.financeiroTab ? ` data-financeiro-tab="${escapeHtml(card.financeiroTab)}"` : ""
   const title = escapeHtml(card.title || "Atenção")
   const causa = escapeHtml(card.causa || "")
   const impacto = escapeHtml(card.impacto || "")
@@ -786,7 +787,7 @@ function insightRow(card) {
   const corpo = causa
     ? `${causa ? `<span class="cockpit-row-causa">Causa: ${causa}</span>` : ""}${impacto ? `<span class="cockpit-row-impacto">Impacto: ${impacto}</span>` : ""}${fonte ? `<span class="cockpit-row-fonte">Fonte: ${fonte}</span>` : ""}`
     : (reason ? `<span class="cockpit-row-reason">${reason}</span>` : "")
-  return `<button type="button" class="cockpit-row cockpit-row--insight" data-view="${view}"${crmAttr}${fonte ? ` title="Dados: ${fonte}"` : ""}><span class="cockpit-row-text"><strong>${title}</strong>${corpo}${action ? `<span class="cockpit-row-action">${action}</span>` : ""}</span></button>`
+  return `<button type="button" class="cockpit-row cockpit-row--insight" data-view="${view}"${crmAttr}${finAttr}${fonte ? ` title="Dados: ${fonte}"` : ""}><span class="cockpit-row-text"><strong>${title}</strong>${corpo}${action ? `<span class="cockpit-row-action">${action}</span>` : ""}</span></button>`
 }
 
 async function renderCockpitMes() {

@@ -97,3 +97,29 @@ body:has(.app-wrapper):not(.dark) .cockpit-tab { border-radius: 999px; }
 .sidebar:not(.sidebar-collapsed) .sidebar-item-parent .sidebar-label { flex: 1; text-align: left; }
 .sidebar:not(.sidebar-collapsed) .sidebar-footer .sidebar-item { justify-content: flex-start; display: flex; align-items: center; }
 body:has(.app-wrapper):not(.dark) .sidebar-tagline { color: var(--sc-blush); }
+
+/* Financeiro → A receber */
+.receber-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin: 12px 0; }
+.receber-kpi { background: var(--sc-surface, #fff); border: 1px solid var(--sc-line); border-radius: var(--sc-radius); padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.receber-kpi span { font-size: 0.8rem; color: var(--sc-ink-muted); }
+.receber-kpi strong { font-size: 1.25rem; font-family: var(--sc-num, inherit); color: var(--sc-ink); }
+.receber-kpi small { font-size: 0.75rem; color: var(--sc-ink-muted); }
+.receber-kpi--alerta strong { color: var(--sc-err); }
+.receber-nova summary { cursor: pointer; }
+.receber-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.receber-form-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.receber-form-linha input { width: 100%; }
+.receber-filtros { display: flex; gap: 6px; margin: 14px 0 8px; flex-wrap: wrap; }
+.receber-filtro { border: 1px solid var(--sc-line); background: var(--sc-surface, #fff); color: var(--sc-ink); border-radius: 999px; padding: 6px 14px; cursor: pointer; width: auto; }
+.receber-filtro.is-active { background: var(--sc-ameixa); border-color: var(--sc-ameixa); color: #fff; }
+.receber-lista { display: flex; flex-direction: column; gap: 8px; }
+.receber-item { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; background: var(--sc-surface, #fff); border: 1px solid var(--sc-line); border-left: 4px solid var(--sc-line-strong, var(--sc-line)); border-radius: var(--sc-radius); padding: 10px 12px; }
+.receber-item--vencida { border-left-color: var(--sc-err); }
+.receber-item--vence_hoje { border-left-color: var(--sc-warn); }
+.receber-item--paga { border-left-color: var(--sc-ok); opacity: 0.85; }
+.receber-item-info { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.receber-item-info span, .receber-item-info small { color: var(--sc-ink-muted); overflow-wrap: anywhere; }
+.receber-item--vencida .receber-item-info small { color: var(--sc-err); }
+.receber-item-valor { font-weight: 600; font-family: var(--sc-num, inherit); white-space: nowrap; }
+.receber-item-acoes { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
+.receber-item-acoes button { width: auto; }
