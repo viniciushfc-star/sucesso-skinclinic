@@ -4,6 +4,7 @@
  */
 
 import { lerNota, parseTextoNota } from "../services/ocr.service.js"
+import { conferirNomesAntesDeSalvar, montarPendenciasEstoque } from "./estoque-pendencias.js"
 import { listEntradas, createEntrada, getResumoPorProduto, getAcuraciaEstoque, registrarConsumoReal, getProdutosProximosVencer, getProcedimentosQueUsamProduto, getLotesComSaldo, registrarPerda, registrarInventario } from "../services/estoque-entradas.service.js"
 import { saveOcrNota } from "../services/ocr-notas.service.js"
 import { normalizeParsedNota, parseNfeXml } from "../utils/ocr-nota.js"
@@ -53,6 +54,19 @@ export async function init() {
   await renderLotes()
   await renderProximosVencer()
   await renderAcuracia()
+  await renderPendencias()
+}
+
+/** Pendências do estoque (produtos parecidos e validade/lote faltando). */
+async function renderPendencias() {
+  await montarPendenciasEstoque(document.getElementById("estoquePendencias"), {
+    aoMudar: async () => {
+      await renderCatalogo()
+      await renderResumo()
+      await renderLotes()
+      await renderProximosVencer()
+    },
+  })
 }
 
 function bindUI() {
@@ -918,6 +932,8 @@ function openModalSalvarItensOCR(parsed, rawText = "", origem = "ocr") {
         toast("Revise pelo menos um item com nome e quantidade.")
         return
       }
+      // Nome parecido com produto já cadastrado: pergunta se é o mesmo antes de gravar.
+      if (!(await conferirNomesAntesDeSalvar(conferido))) return
       const ocrNotaId = origem === "ocr"
         ? await saveOcrNota({ rawText, parsed: { fornecedor: fornecedorVal, data: dataVal, itens: conferido } })
         : null
@@ -933,7 +949,12 @@ function openModalSalvarItensOCR(parsed, rawText = "", origem = "ocr") {
         salvos++
       }
       closeModal()
-      toast(salvos > 0 ? `${salvos} item(ns) salvo(s) no estoque.` : "Nenhum item válido.")
+      // A nota não traz validade: cada item fica nas Pendências até alguém completar.
+      const semValidade = conferido.length
+      toast(salvos > 0
+        ? `${salvos} item(ns) salvo(s) no estoque.${semValidade ? " Validade e lote que faltaram ficaram em Pendências do estoque." : ""}`
+        : "Nenhum item válido.")
+      await renderPendencias()
       await renderList()
       await renderResumo()
       await renderLotes()
@@ -1158,9 +1179,11 @@ function openEntradaManual() {
           toast("Informe a quantidade desta entrada. Para só cadastrar o produto, use Cadastrar produto.")
           return
         }
+        const itemManual = { produto_nome: produto }
+        if (!(await conferirNomesAntesDeSalvar([itemManual]))) return
         try {
           await createEntrada({
-            produto_nome: produto,
+            produto_nome: itemManual.produto_nome,
             quantidade: qty,
             valor_unitario: unit || null,
             valor_total: total || null,
@@ -1172,7 +1195,8 @@ function openEntradaManual() {
             origem: "manual"
           })
           closeModal()
-          toast("Entrada salva.")
+          toast(!dataValidade || !lote ? "Entrada salva. Validade e lote que faltaram ficaram em Pendências do estoque." : "Entrada salva.")
+          await renderPendencias()
           await renderList()
           await renderResumo()
           await renderLotes()
