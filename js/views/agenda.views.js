@@ -60,6 +60,8 @@ import { buildPlanoAgendaSlots, expandPlanoSessoes } from "../utils/plano-agenda
 
 import { navigate } from "../core/spa.js"
 import { PAGAMENTO_APP_ENABLED } from "../core/feature-flags.js"
+import { statusPix } from "../services/pagamento-app.service.js"
+import { abrirCobrancaPix } from "./cobranca-pix.js"
 import { redirect } from "../core/base-path.js"
 
 import { getEntradasByAgendaId, createLancamento } from "../services/financeiro.service.js"
@@ -1514,6 +1516,8 @@ async function openSlotPanel(id){
    try { protocolosDestaAgenda = await getProtocolosAplicadosByAgendaId(item.id) } catch (_) {}
   }
   const temBaixa = baixasJaRegistradas.length > 0
+  // Pix em stand by: o botão só aparece quando o servidor tem operadora configurada.
+  const pix = isEvent || temBaixa ? { pix_ativo: false } : await statusPix().catch(() => ({ pix_ativo: false }))
   const primeiraBaixa = baixasJaRegistradas[0]
   const valorBaixa = primeiraBaixa && (primeiraBaixa.valor_recebido != null && primeiraBaixa.valor_recebido !== "" ? Number(primeiraBaixa.valor_recebido) : Number(primeiraBaixa.valor))
   const dataBaixaFmt = primeiraBaixa && primeiraBaixa.data ? new Date(primeiraBaixa.data + "T12:00:00").toLocaleDateString("pt-BR") : ""
@@ -1526,7 +1530,8 @@ async function openSlotPanel(id){
         ${acao.primary === "atendimento" ? `<button type="button" class="btn-primary" id="agendaPanelBtnAtendimento">Em atendimento</button>` : ""}
         ${acao.primary === "baixa" ? `<button type="button" class="btn-primary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Registrar o que foi aplicado nesta sessão">Registrar o que foi aplicado</button>
         <button type="button" class="btn-primary agenda-panel__btn-baixa" id="agendaPanelBtnBaixa" title="Registrar forma de pagamento e valor">Dar baixa (registrar pagamento)</button>
-        ${PAGAMENTO_APP_ENABLED ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}` : ""}
+        ${PAGAMENTO_APP_ENABLED ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
+        ${pix.pix_ativo ? `<button type="button" class="btn-secondary" id="agendaPanelBtnPix">Cobrar por Pix</button>` : ""}` : ""}
       </div>`
     : ""
   const baixaRegistradaHtml = temBaixa
@@ -1590,6 +1595,7 @@ async function openSlotPanel(id){
       ${acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Registrar o que foi aplicado nesta sessão">Registrar o que foi aplicado</button>` : ""}
       ${!temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-baixa" id="agendaPanelBtnBaixa">Dar baixa (registrar pagamento)</button>` : ""}
       ${PAGAMENTO_APP_ENABLED && !temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
+      ${pix.pix_ativo && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnPix">Cobrar por Pix</button>` : ""}
       ${!isEvent && !temBaixa && acao.primary !== "chegou" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnChegou">Chegou</button>` : ""}
       ${!isEvent && !temBaixa && acao.primary !== "atendimento" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnAtendimento">Em atendimento</button>` : ""}
       ${!isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCancelar">Cancelar horário</button>` : ""}
@@ -1654,6 +1660,21 @@ async function openSlotPanel(id){
       sessionStorage.setItem("cobrancaClientId", item.client_id || "")
       closeSlotPanel()
       navigate("pagamento")
+    }
+  }
+  const btnPix = document.getElementById("agendaPanelBtnPix")
+  if (btnPix && pix.pix_ativo) {
+    btnPix.onclick = async () => {
+      const pago = await abrirCobrancaPix({
+        agendaId: item.id,
+        clientId: clientId || null,
+        nome: cliente.name || cliente.nome || "",
+        telefone: cliente.phone || cliente.telefone || "",
+        descricao: item.procedimento || "",
+        teste: pix.pix_teste,
+      })
+      // Pago: a entrada já está no financeiro; o painel mostra a baixa registrada.
+      if (pago) await openSlotPanel(id)
     }
   }
   const btnCancelar = document.getElementById("agendaPanelBtnCancelar")

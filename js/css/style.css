@@ -5948,3 +5948,14 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 .wa-selo--info { background: #eef0f2; color: #475569; }
 .wa-uso { height: 8px; border-radius: 999px; background: var(--sc-line); overflow: hidden; }
 .wa-uso > span { display: block; height: 100%; background: var(--sc-teal); }
+
+/* Cobrar por Pix */
+.pix-janela .pix-label { display: grid; gap: 0.25rem; margin: 0 0 0.75rem; font-weight: 600; font-size: 0.9rem; }
+.pix-janela input, .pix-janela textarea { padding: 0.55rem 0.7rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 1rem; font-family: inherit; }
+.pix-janela textarea { font-family: ui-monospace, monospace; font-size: 0.8rem; word-break: break-all; }
+.pix-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.25rem 0 0.75rem; }
+.pix-valor { font-size: 1.6rem; font-weight: 700; margin: 0 0 0.5rem; color: var(--sc-teal-deep); }
+.pix-qr { display: block; width: 200px; height: 200px; margin: 0 auto 0.75rem; image-rendering: pixelated; }
+.pix-status { margin: 0.25rem 0; color: var(--sc-ink-muted); }
+.pix-status.is-pago { color: var(--sc-teal); font-weight: 700; }
+.pix-aviso-teste { margin: 0 0 0.75rem; padding: 0.5rem 0.7rem; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 0.88rem; }

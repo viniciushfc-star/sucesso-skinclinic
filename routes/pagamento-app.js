@@ -4,6 +4,78 @@
 import { requireStaffAccess, sendAuthError, getAdminClient } from "../lib/api-auth.js";
 import { PARCELAS_MAXIMAS } from "../js/core/pagamento-regras.js";
 import { MSG_PARCERIA, montarCobranca, montarInteresse, recusarSemParceria } from "../js/utils/pagamento-app.js";
+import { provedor, provedorAtivo } from "../lib/pagamento-provedor.js";
+import { darBaixaPix } from "../lib/pix-baixa.js";
+
+/** Pix (stand by até PAGAMENTO_PROVEDOR existir). Cartão continua desligado. */
+async function acaoPix(req, res, auth, acao) {
+  const nomeProv = provedorAtivo();
+  if (!nomeProv) return res.status(403).json({ error: "A cobrança por Pix ainda não está ligada.", pix_ativo: false });
+  const prov = provedor(nomeProv);
+  const admin = getAdminClient();
+
+  if (acao === "pix") {
+    const valor = Math.round(Number(req.body?.valor) * 100) / 100;
+    if (!(valor > 0) || valor > 100000) return res.status(400).json({ error: "Informe um valor válido." });
+    const descricao = String(req.body?.descricao || "").trim().slice(0, 140) || null;
+    const agendaId = req.body?.agenda_id || null;
+    const clientId = req.body?.client_id || null;
+    // Agendamento e paciente precisam ser desta clínica.
+    if (agendaId) {
+      const { data: ag } = await admin.from("agenda").select("id").eq("id", agendaId).eq("org_id", auth.orgId).maybeSingle();
+      if (!ag) return res.status(400).json({ error: "Agendamento não encontrado nesta clínica." });
+    }
+    if (clientId) {
+      const { data: cl } = await admin.from("clients").select("id").eq("id", clientId).eq("org_id", auth.orgId).maybeSingle();
+      if (!cl) return res.status(400).json({ error: "Paciente não encontrada nesta clínica." });
+    }
+    const pix = await prov.criarPix({ valor, descricao, referencia: agendaId || clientId || auth.orgId });
+    const { data, error } = await admin
+      .from("cobrancas_app")
+      .insert({
+        org_id: auth.orgId,
+        client_id: clientId,
+        agenda_id: agendaId,
+        valor,
+        metodo: "pix",
+        parcelas: 1,
+        descricao,
+        status: "aguardando_pagamento",
+        provedor: nomeProv,
+        provedor_ref: pix.ref,
+        copia_e_cola: pix.copia_e_cola,
+        qr_base64: pix.qr_base64,
+        link_pagamento: pix.link,
+        expira_em: pix.expira_em,
+        criado_por: auth.user.id,
+      })
+      .select("id, status, valor, copia_e_cola, qr_base64, link_pagamento, expira_em, provedor")
+      .single();
+    if (error) {
+      if (/provedor|copia_e_cola|schema cache|column/i.test(error.message || "")) {
+        return res.status(400).json({ error: "Falta o SQL do Pix. Cole supabase-cobranca-pix-colar.sql no Supabase." });
+      }
+      return res.status(400).json({ error: "Não foi possível gerar o Pix." });
+    }
+    return res.status(200).json({ ok: true, cobranca: data, teste: nomeProv === "simulado" });
+  }
+
+  const id = String(req.body?.id || "");
+  const { data: cob } = await admin.from("cobrancas_app").select("*").eq("id", id).eq("org_id", auth.orgId).maybeSingle();
+  if (!cob) return res.status(404).json({ error: "Cobrança não encontrada." });
+
+  if (acao === "pix_status") {
+    return res.status(200).json({ ok: true, status: cob.status, pago_em: cob.pago_em, valor_pago: cob.valor_pago });
+  }
+  if (acao === "pix_simular_pago") {
+    // Só no provedor de teste: faz o papel do aviso da operadora.
+    if (nomeProv !== "simulado") return res.status(403).json({ error: "Só no modo de teste." });
+    const r = await darBaixaPix(admin, { provedor: cob.provedor, ref: cob.provedor_ref, valor_pago: cob.valor, pago_em: new Date().toISOString() });
+    if (!r.ok) return res.status(400).json({ error: "Não foi possível simular o pagamento." });
+    return res.status(200).json({ ok: true, status: "pago", financeiro_id: r.financeiro_id });
+  }
+  return res.status(400).json({ error: "Ação inválida." });
+}
 
 function recusa(res) {
   return res.status(403).json({ error: MSG_PARCERIA, ativa: false });
@@ -25,13 +97,24 @@ export default async function handler(req, res) {
   const recusaEnv = recusarSemParceria(process.env);
 
   if (req.method === "GET") {
+    const nomeProv = provedorAtivo();
     return res.status(200).json({
       ativa: !recusaEnv,
       motivo: recusaEnv || "",
+      pix_ativo: !!nomeProv,
+      pix_teste: nomeProv === "simulado",
     });
   }
 
   const acao = String(req.body?.acao || "cobrar");
+  if (acao === "pix" || acao === "pix_status" || acao === "pix_simular_pago") {
+    try {
+      return await acaoPix(req, res, auth, acao);
+    } catch (e) {
+      console.error("[pagamento-app] pix", e?.message || e);
+      return res.status(500).json({ error: "Não foi possível concluir agora. Tente de novo em instantes." });
+    }
+  }
 
   if (acao === "interesse") {
     let interesse;

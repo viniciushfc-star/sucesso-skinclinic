@@ -141,3 +141,31 @@ export async function lancarCobrancaNoCaixa(cobranca) {
   }
   return lanc;
 }
+
+/* ---------- Pix (stand by: só aparece quando o servidor tem operadora configurada) ---------- */
+
+let _pixStatus = null;
+/** { pix_ativo, pix_teste } — consulta o servidor uma vez por sessão. */
+export async function statusPix({ forcar = false } = {}) {
+  if (_pixStatus && !forcar) return _pixStatus;
+  try {
+    const orgId = getActiveOrg();
+    const res = await apiFetch(`/api/pagamento-app?org=${encodeURIComponent(orgId || "")}`);
+    const data = await res.json().catch(() => ({}));
+    _pixStatus = { pix_ativo: !!(res.ok && data.pix_ativo), pix_teste: !!data.pix_teste };
+  } catch {
+    _pixStatus = { pix_ativo: false, pix_teste: false };
+  }
+  return _pixStatus;
+}
+
+async function chamarPix(corpo) {
+  const res = await apiFetch("/api/pagamento-app", { method: "POST", json: corpo });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || "Não foi possível concluir agora.");
+  return data;
+}
+
+export const gerarPix = ({ valor, descricao, agenda_id, client_id }) => chamarPix({ acao: "pix", valor, descricao, agenda_id, client_id });
+export const situacaoPix = (id) => chamarPix({ acao: "pix_status", id });
+export const simularPagamentoPix = (id) => chamarPix({ acao: "pix_simular_pago", id });
