@@ -1,3 +1,4 @@
+import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import {
   getClientes,
   getClientById,
@@ -128,7 +129,12 @@ function renderClientes() {
     tbody.innerHTML = "";
     if (emptyEl) {
       emptyEl.classList.remove("hidden");
-      emptyEl.textContent = "Nenhum paciente encontrado.";
+      const filtrando = !!(document.getElementById("clientesSearch")?.value?.trim()
+        || document.getElementById("clientesFilterState")?.value
+        || document.getElementById("clientesFilterRelacao")?.value);
+      emptyEl.innerHTML = filtrando
+        ? vazioHtml({ icone: "busca", titulo: "Ninguém com essa busca", texto: "Confira o nome ou o telefone, ou limpe os filtros acima." })
+        : vazioHtml({ icone: "pessoa", titulo: "Cadastre sua primeira paciente", texto: "Com o cadastro você agenda, faz a ficha e envia o portal.", acao: { rotulo: "Novo paciente", alvo: "btnNovoCliente" } });
     }
     return;
   }

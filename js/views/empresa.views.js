@@ -3,6 +3,7 @@
  * Inclui quantidade de salas e tipos de procedimento por sala (para agendamento sem gargalo).
  */
 
+import { LOGO_TAMANHO_MAXIMO, logoEhVetor, tamanhoLogo } from "../utils/logo-clinica.js";
 import { getOrganizationProfile, updateOrganizationProfile, uploadOrgLogo } from "../services/organization-profile.service.js";
 import { listSalas, createSala, updateSala, desativarSala } from "../services/salas.service.js";
 import { buscarCep, maskCepInput, fillAddressFields } from "../utils/cep.service.js";
@@ -126,18 +127,53 @@ export async function init() {
   }
 
   let logoFile = null;
+  /** Reduz o logo para no máximo 512 px (PNG, mantém fundo transparente). SVG vai como está. */
+  async function prepararLogo(file) {
+    if (logoEhVetor(file.type)) return file;
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((ok, falha) => {
+        const i = new Image();
+        i.onload = () => ok(i);
+        i.onerror = () => falha(new Error("Não foi possível abrir esta imagem. Tente PNG ou JPG."));
+        i.src = url;
+      });
+      const { largura, altura } = tamanhoLogo(img.naturalWidth, img.naturalHeight);
+      const canvas = document.createElement("canvas");
+      canvas.width = largura;
+      canvas.height = altura;
+      canvas.getContext("2d").drawImage(img, 0, 0, largura, altura);
+      const blob = await new Promise((ok) => canvas.toBlob(ok, "image/png"));
+      if (!blob) throw new Error("Não foi possível preparar o logo. Tente outra imagem.");
+      return new File([blob], "logo.png", { type: "image/png" });
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
   if (empresaLogoFile && empresaLogoPreview) {
-    empresaLogoFile.addEventListener("change", () => {
-      const file = empresaLogoFile.files?.[0] || null;
-      logoFile = file;
+    empresaLogoFile.addEventListener("change", async () => {
+      const original = empresaLogoFile.files?.[0] || null;
+      logoFile = null;
       empresaLogoPreview.innerHTML = "";
-      if (file) {
-        const url = URL.createObjectURL(file);
+      if (!original) return;
+      if (original.size > LOGO_TAMANHO_MAXIMO) {
+        toast("Imagem grande demais (máx. 8 MB). Escolha outra.");
+        empresaLogoFile.value = "";
+        return;
+      }
+      try {
+        logoFile = await prepararLogo(original);
         const img = document.createElement("img");
-        img.src = url;
+        img.src = URL.createObjectURL(logoFile);
         img.alt = "Pré-visualização do logo";
         img.className = "empresa-logo-preview-img";
-        empresaLogoPreview.appendChild(img);
+        const dica = document.createElement("p");
+        dica.className = "empresa-logo-hint";
+        dica.textContent = "Pronto. O logo vai junto quando você salvar.";
+        empresaLogoPreview.append(img, dica);
+      } catch (err) {
+        toast(err?.message || "Não foi possível abrir esta imagem.");
+        empresaLogoFile.value = "";
       }
     });
   }
@@ -393,9 +429,10 @@ export async function init() {
           if (publicUrl && logoUrl) {
             logoUrl.value = publicUrl;
           }
+          logoFile = null;
         } catch (errUpload) {
           console.warn("[EMPRESA] Upload logo falhou", errUpload);
-          toast("Não foi possível enviar o logo. Verifique o arquivo ou tente novamente.");
+          toast("Não foi possível enviar o logo. Os outros dados serão salvos; tente o logo de novo.");
         }
       }
 

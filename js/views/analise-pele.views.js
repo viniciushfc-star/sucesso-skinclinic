@@ -3,6 +3,7 @@
  * Lista análises pendentes; ao abrir uma: imagens, respostas, IA preliminar; validar e/ou incorporar à Anamnese (Pele).
  */
 
+import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import {
   listAnalisesPele,
   getAnalisePeleById,
@@ -26,14 +27,14 @@ function escapeHtml(s) {
 
 export async function init() {
   if (!listaEl) return;
-  listaEl.innerHTML = "<p>Carregando…</p>";
+  listaEl.innerHTML = carregandoHtml("Buscando análises…");
   detalheEl?.classList.add("hidden");
   detalheEl && (detalheEl.innerHTML = "");
 
   try {
     const list = await listAnalisesPele("pending_validation");
     if (list.length === 0) {
-      listaEl.innerHTML = "<p class=\"analise-pele-empty\">Nenhuma análise pendente. As enviadas pelo portal aparecem aqui.</p>";
+      listaEl.innerHTML = vazioHtml({ icone: "rosto", titulo: "Nenhuma análise esperando", texto: "Quando uma paciente enviar fotos pelo portal, a análise aparece aqui para você validar." });
       return;
     }
     listaEl.innerHTML = `
@@ -66,7 +67,7 @@ export async function init() {
 
 async function openDetalhe(id) {
   if (!detalheEl) return;
-  detalheEl.innerHTML = "<p>Carregando…</p>";
+  detalheEl.innerHTML = carregandoHtml("Abrindo a análise…");
   detalheEl.classList.remove("hidden");
 
   try {
@@ -117,7 +118,7 @@ async function openDetalhe(id) {
       </div>
       <div class="analise-pele-detalhe-respostas">
         <h4>Respostas do cliente</h4>
-        ${respostasHtml || "<p>Nenhuma.</p>"}
+        ${respostasHtml || "<p class=\"sc-vazio-texto\">A paciente não respondeu às perguntas.</p>"}
       </div>
       <div class="analise-pele-detalhe-ia">
         <h4>Análise preliminar (IA)</h4>

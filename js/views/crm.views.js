@@ -1,3 +1,4 @@
+import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { toast } from "../ui/toast.js";
 import { sendWhatsapp, listWhatsappLogs } from "../services/whatsapp.service.js";
 import { getAniversariantes, getClientes } from "../services/clientes.service.js";
@@ -102,7 +103,7 @@ export async function init() {
 
   async function loadInativos() {
     if (!listaInativos) return;
-    listaInativos.innerHTML = "<p class=\"view-hint\">Carregando…</p>";
+    listaInativos.innerHTML = carregandoHtml("Buscando quem não volta há tempo…");
     try {
       const dias = Math.max(21, Number(diasEl?.value) || 60);
       const rows = await listInactiveClients(dias);
@@ -241,7 +242,7 @@ export async function init() {
 
   async function loadRadar() {
     if (!listaRadar) return;
-    listaRadar.innerHTML = "<p class=\"view-hint\">Carregando radar…</p>";
+    listaRadar.innerHTML = carregandoHtml("Montando o radar de retorno…");
     try {
       const dias = Math.max(21, Number(diasEl?.value) || 60);
       radarRows = await getRadarRetorno({ minDaysInativa: dias });

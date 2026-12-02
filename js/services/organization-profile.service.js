@@ -3,6 +3,7 @@
  * Referência única: marketing (região), identidade (logo), futura nota (CNPJ/endereço).
  */
 
+import { urlLogoComVersao } from "../utils/logo-clinica.js";
 import { supabase } from "../core/supabase.js";
 import { getActiveOrg } from "../core/org.js";
 import { mergeCanalVenda, writeCanalVendaLocal, normalizeCanalVenda } from "../utils/canal-venda.js";
@@ -175,15 +176,17 @@ export async function uploadOrgLogo(file) {
   const orgId = getOrgOrThrow();
   if (!file || !orgId) throw new Error("Arquivo de logo inválido");
 
-  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  // Logo já reduzido chega como PNG; SVG vai como está.
+  const ext = file.type === "image/svg+xml" ? "svg" : file.type === "image/png" ? "png" : (file.name?.split(".").pop()?.toLowerCase() || "png");
   const path = `${orgId}/logo.${ext}`;
 
   const { error } = await supabase.storage
     .from("org-logos")
-    .upload(path, file, { upsert: true });
+    .upload(path, file, { upsert: true, contentType: file.type || undefined });
 
   if (error) throw error;
 
   const { data } = supabase.storage.from("org-logos").getPublicUrl(path);
-  return data?.publicUrl || null;
+  // Mesmo nome de arquivo a cada troca: a versão na URL evita mostrar o logo antigo.
+  return data?.publicUrl ? urlLogoComVersao(data.publicUrl) : null;
 }

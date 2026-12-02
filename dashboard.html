@@ -431,14 +431,14 @@
               <div class="empresa-logo-upload-area">
                 <input type="file" id="empresaLogoFile" accept="image/png,image/jpeg,image/webp,image/gif,image/svg+xml" class="empresa-logo-file-input">
                 <label for="empresaLogoFile" class="empresa-logo-import-btn">
-                  <span class="empresa-logo-import-icon">📷</span>
-                  <span>Importar imagem</span>
+                  <span class="empresa-logo-import-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4.5 14.5V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.5"/></svg></span>
+                  <span>Enviar imagem do logo</span>
                 </label>
-                <p class="empresa-logo-hint">PNG ou WEBP, quadrado (ex.: 512×512px). Máx. ~500 KB.</p>
+                <p class="empresa-logo-hint">PNG, JPG, WEBP ou SVG. De preferência quadrado e com fundo transparente. O app ajusta o tamanho sozinho.</p>
               </div>
               <div id="empresaLogoPreview" class="empresa-logo-preview" aria-live="polite"></div>
               <details class="empresa-logo-url-details">
-                <summary>Ou informar URL da imagem</summary>
+                <summary>Ou colar o endereço de uma imagem</summary>
                 <label for="empresaLogoUrl" class="sr-only">URL da imagem</label>
                 <input type="url" id="empresaLogoUrl" placeholder="https://…">
               </details>
@@ -632,7 +632,7 @@
             <tbody id="listaClientes"></tbody>
           </table>
         </div>
-        <p id="clientesEmpty" class="clientes-empty hidden">Nenhum paciente encontrado.</p>
+        <div id="clientesEmpty" class="clientes-empty hidden"></div>
       </section>
 
       <section id="view-cliente-perfil" class="view hidden">
