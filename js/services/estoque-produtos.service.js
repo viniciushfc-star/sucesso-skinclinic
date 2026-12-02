@@ -5,6 +5,8 @@ import { custoUnitarioComFrete } from "../utils/estoque-revenda.js";
 import { isUnknownColumnError, stripUnknownColumn } from "../utils/supabase-unknown-col.js";
 import { userFacingError } from "../core/errors.js";
 import { normalizePosse, marcaRepresentada } from "../utils/produto-posse.js";
+import { chaveProduto } from "../utils/estoque-chave.js";
+import { acharPorNomeOuApelido, classificarNomeEntrada, entradasSemValidadeOuLote, paresParaConferir } from "../utils/produto-parecido.js";
 
 function missingTable(error) {
   const msg = String(error?.message || "");
@@ -143,7 +145,8 @@ export async function garantirCatalogoPorNome(nome) {
   if (!n) return null;
   try {
     const lista = await listProdutosCatalogo();
-    const hit = lista.find((p) => String(p.nome || "").toLowerCase() === n.toLowerCase());
+    // Mesmo nome (sem diferença de maiúsculas/acentos) ou apelido confirmado = já cadastrado.
+    const hit = acharPorNomeOuApelido(n, lista);
     if (hit) return hit;
     return await upsertProdutoCatalogo({ nome: n });
   } catch {
@@ -192,4 +195,92 @@ export async function uploadProdutoImagem(file, produtoId) {
   const { error } = await supabase.storage.from("client-photos").upload(path, file, { upsert: true });
   if (error) throw error;
   return path;
+}
+
+/* ---------- Produtos parecidos e pendências do estoque ---------- */
+
+const SQL_PARECIDOS = "supabase/supabase-estoque-produtos-parecidos-colar.sql";
+function erroSemColunaParecidos(error) {
+  return isUnknownColumnError(error) || /apelidos|distintos|controla_validade|estoque_juntar_produtos|schema cache|does not exist/i.test(String(error?.message || ""));
+}
+function avisoSql() {
+  return new Error(`Para usar esta função, a clínica precisa rodar ${SQL_PARECIDOS} no Supabase.`);
+}
+
+export { classificarNomeEntrada };
+
+async function anexarNomeNaLista(produtoId, coluna, nome) {
+  const orgId = orgIdOrThrow();
+  const limpo = String(nome || "").trim();
+  if (!produtoId || !limpo) return;
+  const { data, error } = await supabase.from("estoque_produtos").select(`id, ${coluna}`).eq("org_id", orgId).eq("id", produtoId).maybeSingle();
+  if (error) throw erroSemColunaParecidos(error) ? avisoSql() : error;
+  const atual = Array.isArray(data?.[coluna]) ? data[coluna] : [];
+  if (atual.some((n) => chaveProduto(n) === chaveProduto(limpo))) return;
+  const up = await supabase.from("estoque_produtos").update({ [coluna]: [...atual, limpo], updated_at: new Date().toISOString() }).eq("org_id", orgId).eq("id", produtoId);
+  if (up.error) throw erroSemColunaParecidos(up.error) ? avisoSql() : up.error;
+}
+
+/** "É o mesmo produto": o nome novo vira apelido; as próximas entradas com ele vão direto para este produto. */
+export function marcarComoApelido(produtoId, nome) {
+  return anexarNomeNaLista(produtoId, "apelidos", nome);
+}
+
+/** "É outro produto": não pergunta mais sobre este par (marca nos dois lados quando os dois existem). */
+export async function marcarProdutosDiferentes(produtoA, nomeOuProdutoB) {
+  const nomeB = typeof nomeOuProdutoB === "string" ? nomeOuProdutoB : nomeOuProdutoB?.nome;
+  await anexarNomeNaLista(produtoA.id, "distintos", nomeB);
+  if (typeof nomeOuProdutoB === "object" && nomeOuProdutoB?.id) {
+    await anexarNomeNaLista(nomeOuProdutoB.id, "distintos", produtoA.nome);
+  }
+}
+
+/** Junta dois produtos do cadastro (entradas, baixas, fichas e protocolos passam para o que fica). */
+export async function juntarProdutos(manterId, juntarId) {
+  const { data, error } = await supabase.rpc("estoque_juntar_produtos", { p_manter: manterId, p_juntar: juntarId });
+  if (error) {
+    if (erroSemColunaParecidos(error)) throw avisoSql();
+    throw new Error(/[áéíóúãõç]/i.test(error.message || "") ? error.message : "Não foi possível juntar agora. Tente de novo.");
+  }
+  return data;
+}
+
+/** "Este produto não tem validade": deixa de aparecer nas pendências de validade e lote. */
+export async function definirControlaValidade(produtoId, controla) {
+  const orgId = orgIdOrThrow();
+  const { error } = await supabase.from("estoque_produtos").update({ controla_validade: !!controla, updated_at: new Date().toISOString() }).eq("org_id", orgId).eq("id", produtoId);
+  if (error) throw erroSemColunaParecidos(error) ? avisoSql() : error;
+}
+
+/** Completa validade e lote de uma entrada. */
+export async function completarValidadeLote(entradaId, { data_validade, lote }) {
+  const orgId = orgIdOrThrow();
+  const row = {};
+  if (data_validade) row.data_validade = String(data_validade).slice(0, 10);
+  if (lote != null && String(lote).trim()) row.lote = String(lote).trim();
+  if (!Object.keys(row).length) throw new Error("Informe a validade ou o lote.");
+  const { error } = await supabase.from("estoque_entradas").update(row).eq("org_id", orgId).eq("id", entradaId);
+  if (error) throw error;
+}
+
+/** Pendências do estoque: pares que podem ser o mesmo produto e entradas sem validade ou lote. */
+export async function listPendenciasEstoque({ diasEntradas = 365 } = {}) {
+  const orgId = orgIdOrThrow();
+  const desde = new Date(Date.now() - diasEntradas * 86400000).toISOString().slice(0, 10);
+  const [catalogo, entradasRes] = await Promise.all([
+    listProdutosCatalogo().catch(() => []),
+    supabase
+      .from("estoque_entradas")
+      .select("id, produto_nome, quantidade, data_entrada, data_validade, lote")
+      .eq("org_id", orgId)
+      .gte("data_entrada", desde)
+      .order("data_entrada", { ascending: false })
+      .limit(500),
+  ]);
+  const entradas = entradasRes.error ? [] : entradasRes.data || [];
+  const porNome = new Map(catalogo.map((p) => [chaveProduto(p.nome), p]));
+  return {
+    parecidos: paresParaConferir(catalogo),
+    semValidade: entradasSemValidadeOuLote(entradas, catalogo).map((e) => ({ ...e, produto: porNome.get(chaveProduto(e.produto_nome)) || null })),
+  };
 }

@@ -12,6 +12,7 @@ import { custoUnitarioComFrete, DIAS_VALIDADE_ALERTA } from "../utils/estoque-re
 import { lotesComSaldo, payloadPerda, payloadAjustePorInventario, conferirInventario } from "../utils/estoque-lotes.js";
 import { garantirCatalogoPorNome, listProdutosCatalogo } from "./estoque-produtos.service.js";
 import { chaveProduto, ehBaixaRepetida, grupoProduto } from "../utils/estoque-chave.js";
+import { acharPorNomeOuApelido } from "../utils/produto-parecido.js";
 
 function getOrgOrThrow() {
   const orgId = getActiveOrg();
@@ -56,6 +57,13 @@ export async function createEntrada(payload) {
   const qty = Number(quantidade);
   if (isNaN(qty) || qty <= 0) throw new Error("Quantidade inválida. Cadastre o produto no portfólio se ainda não chegou estoque.");
 
+  // Nome igual a um apelido confirmado (ex.: como vem na nota) entra no produto do cadastro.
+  let nomeProduto = produto_nome.trim();
+  try {
+    const hit = acharPorNomeOuApelido(nomeProduto, await listProdutosCatalogo());
+    if (hit?.nome) nomeProduto = hit.nome;
+  } catch (_) { /* sem cadastro: segue com o nome digitado */ }
+
   const dataEntrada = data_entrada ? new Date(data_entrada).toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
   const unit = valor_unitario != null && valor_unitario !== "" ? Number(valor_unitario) : null;
   const total = valor_total != null && valor_total !== "" ? Number(valor_total) : null;
@@ -63,7 +71,7 @@ export async function createEntrada(payload) {
 
   const insertRow = {
     org_id: orgId,
-    produto_nome: (produto_nome || "").trim(),
+    produto_nome: nomeProduto,
     quantidade: qty,
     valor_unitario: unit,
     valor_total: total,

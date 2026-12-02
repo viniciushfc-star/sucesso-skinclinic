@@ -107,6 +107,7 @@ export function buildAttentionInsights({
   contratosAssinados = [],
   contratosAguardando = [],
   recadosPortal = { irritou: [], pedidos: [], outros: [] },
+  estoquePendencias = { parecidos: 0, semValidade: 0 },
 } = {}) {
   const out = [];
   if (atrasos > 0) {
@@ -240,6 +241,29 @@ export function buildAttentionInsights({
         impact: 0.3,
         actionable: 0.8,
         count: n,
+      })
+    );
+  }
+  // Pendências do estoque: validade/lote faltando e produtos que podem ser o mesmo.
+  const nVal = Number(estoquePendencias?.semValidade) || 0;
+  const nPar = Number(estoquePendencias?.parecidos) || 0;
+  if (nVal + nPar > 0) {
+    const partes = [];
+    if (nVal) partes.push(nVal === 1 ? "1 entrada sem validade ou lote" : `${nVal} entradas sem validade ou lote`);
+    if (nPar) partes.push(nPar === 1 ? "1 par de produtos que pode ser o mesmo" : `${nPar} pares de produtos que podem ser o mesmo`);
+    out.push(
+      montarInsightCausa({
+        theme: "estoque_pendencias",
+        title: `Estoque: ${nVal + nPar} pendência${nVal + nPar > 1 ? "s" : ""} para conferir`,
+        causa: partes.join(" e ") + ".",
+        impacto: "Sem validade e lote, o vencimento não avisa; produto em dobro bagunça o saldo.",
+        acao: "Abrir o estoque",
+        fonte: "entradas e cadastro do estoque",
+        view: "estoque",
+        urgency: 0.5,
+        impact: 0.45,
+        actionable: 1,
+        count: nVal + nPar,
       })
     );
   }

@@ -5908,3 +5908,26 @@ body .rotina-retorno-btn { width: 100%; min-height: 44px; padding: 0.6rem 0.9rem
 .sc-vazio-titulo { margin: 0; font-weight: 600; font-size: 1rem; }
 .sc-vazio-texto { margin: 0; color: var(--sc-ink-muted); font-size: 0.92rem; max-width: 36ch; }
 .sc-vazio .btn-sm { margin-top: 0.5rem; }
+
+/* Pergunta com botões (js/ui/pergunta.js) */
+.sc-pergunta { border: none; border-radius: 16px; padding: 1.25rem; width: min(440px, calc(100vw - 2rem)); background: var(--sc-surface, #fff); color: var(--sc-ink); box-shadow: 0 20px 50px rgba(26, 22, 20, 0.25); }
+.sc-pergunta::backdrop { background: rgba(26, 22, 20, 0.45); }
+.sc-pergunta-titulo { margin: 0 0 0.35rem; font-size: 1.1rem; }
+.sc-pergunta-texto { margin: 0 0 1rem; color: var(--sc-ink-muted); line-height: 1.45; }
+.sc-pergunta-opcoes { display: grid; gap: 0.5rem; }
+body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column; align-items: flex-start !important; text-align: left; padding: 0.6rem 1rem !important; border-radius: 12px !important; }
+.sc-pergunta-opcao small { font-weight: 400; font-size: 0.8rem; opacity: 0.8; }
+
+/* Estoque: pendências */
+.estoque-pendencias { margin: 0 0 1rem; padding: 1rem; border: 1px solid #f3d9a4; border-radius: var(--sc-radius); background: #fffaf0; }
+.estoque-pendencias[hidden] { display: none; }
+.estoque-pend-titulo { margin: 0 0 0.5rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+.estoque-pend-badge { min-width: 22px; padding: 0 7px; border-radius: 999px; background: #f59e0b; color: #fff; font-size: 0.78rem; line-height: 22px; text-align: center; }
+.estoque-pend-sub { margin: 0.75rem 0 0.35rem; font-size: 0.85rem; font-weight: 600; color: #92400e; }
+.estoque-pend-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.estoque-pend-item { padding: 0.65rem 0.75rem; border-radius: 10px; background: #fff; border: 1px solid var(--sc-line); display: grid; gap: 0.5rem; }
+.estoque-pend-motivo { display: block; color: var(--sc-ink-muted); font-size: 0.85rem; }
+.estoque-pend-acoes, .estoque-pend-campos { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; }
+.estoque-pend-campos label { display: grid; gap: 0.2rem; font-size: 0.8rem; color: var(--sc-ink-muted); }
+.estoque-pend-campos input { padding: 0.45rem 0.6rem; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 0.95rem; }
+.estoque-pend-grupo > summary { cursor: pointer; list-style: revert; }
