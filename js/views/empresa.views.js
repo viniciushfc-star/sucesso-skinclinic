@@ -303,7 +303,7 @@ export async function init() {
       console.warn("[EMPRESA] listSalas", e);
       if (empresaSalasCount) empresaSalasCount.textContent = "Salas: erro ao carregar";
       if (empresaSalasLista) {
-        empresaSalasLista.innerHTML = "<p class=\"empresa-salas-error\">Não foi possível carregar as salas. Verifique se a tabela <code>salas</code> existe no Supabase e se as políticas RLS permitem leitura. Use \"+ Nova sala\" acima para cadastrar mesmo assim.</p>";
+        empresaSalasLista.innerHTML = "<p class=\"empresa-salas-error\">Não foi possível carregar as salas agora. Tente de novo em instantes; se continuar, fale com o suporte. Você pode cadastrar uma sala em \"+ Nova sala\" acima.</p>";
       }
       toast("Erro ao carregar salas. Verifique o console.");
       return false;

@@ -141,16 +141,16 @@ function renderClientes() {
         const wa = waMeHref(c.phone);
         return `
     <tr class="clientes-row" data-id="${c.id}" role="button" tabindex="0">
-      <td>
+      <td class="clientes-td-nome">
         <div class="clientes-row-name">
           ${htmlClientAvatar(c.avatar_url, c.name)}
           <strong>${escapeHtml(c.name || "")}</strong>
         </div>
       </td>
-      <td><span class="clientes-relacao clientes-relacao-${escapeHtml(c.relacao_comercial || "none")}">${escapeHtml(relacaoComercialLabel(c.relacao_comercial))}</span></td>
-      <td><span class="clientes-state clientes-state-${(c.state || c.status || "").replace("_", "-")}">${stateLabel(c.state || c.status)}</span></td>
-      <td>${escapeHtml(c.phone || c.email || "—")}</td>
-      <td>${formatDate(c.created_at)}</td>
+      <td class="clientes-td-relacao"><span class="clientes-relacao clientes-relacao-${escapeHtml(c.relacao_comercial || "none")}">${escapeHtml(relacaoComercialLabel(c.relacao_comercial))}</span></td>
+      <td class="clientes-td-estado"><span class="clientes-state clientes-state-${(c.state || c.status || "").replace("_", "-")}">${stateLabel(c.state || c.status)}</span></td>
+      <td class="clientes-td-contato">${escapeHtml(c.phone || c.email || "—")}</td>
+      <td class="clientes-td-desde">${formatDate(c.created_at)}</td>
       <td class="clientes-col-acoes">
         <div class="clientes-row-acoes">
           <button type="button" class="btn-link clientes-acao-ver" data-id="${c.id}">Ver</button>

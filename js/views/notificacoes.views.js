@@ -140,10 +140,29 @@ export function initCopilotPanel() {
   _copilotPanelInited = true
 
   if (fab) fab.addEventListener("click", (e) => { e.stopPropagation(); openCopilotPanel() })
+  if (fab) recolherFabAoRolar(fab)
   closeBtn.onclick = () => closeCopilotPanel()
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeCopilotPanel() })
   sendBtn.onclick = () => sendCopilotMessage()
   inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendCopilotMessage() } })
+}
+
+/**
+ * No celular o botão do assistente some enquanto a pessoa rola para baixo (lendo)
+ * e volta ao rolar para cima, para não cobrir o fim de listas e botões.
+ */
+function recolherFabAoRolar(fab) {
+  const ultimo = new WeakMap()
+  document.addEventListener("scroll", (e) => {
+    if (!window.matchMedia?.("(max-width: 720px)").matches) return
+    const alvo = e.target === document ? document.scrollingElement : e.target
+    if (!alvo || typeof alvo.scrollTop !== "number") return
+    const antes = ultimo.get(alvo) ?? 0
+    const agora = alvo.scrollTop
+    ultimo.set(alvo, agora)
+    if (Math.abs(agora - antes) < 6) return
+    fab.classList.toggle("copilot-fab--recolhido", agora > antes && agora > 40)
+  }, { capture: true, passive: true })
 }
 
 let _copilotContext = { titulo: "", mensagem: "" }

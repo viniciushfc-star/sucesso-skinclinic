@@ -194,7 +194,7 @@ export function montarReuniaoHoje(input = {}) {
   return {
     modo: "rotina",
     titulo: "Reunião de hoje",
-    lead: "Sem WhatsApp automático. O preço não muda sozinho.",
+    lead: "O que foi bem, o que pede cuidado e o próximo passo.",
     forte,
     fraco: fraco && gargalo && fraco.titulo === gargalo.titulo ? null : fraco && forte && fraco.titulo === forte.titulo ? null : fraco,
     gargalo,
