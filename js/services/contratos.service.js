@@ -141,3 +141,25 @@ export async function cancelarContrato(id) {
   const { error } = await withOrg(supabase.from("contratos").update({ status: "cancelado" }).eq("id", id));
   if (error) throw erroAmigavel(error);
 }
+
+/**
+ * Para a tela Hoje: assinados nas últimas 48h e enviados há 3+ dias sem assinatura.
+ * Sem a tabela de contratos, devolve listas vazias (Hoje segue normal).
+ */
+export async function resumoContratosHoje(agora = new Date()) {
+  const desde48h = new Date(agora.getTime() - 48 * 3600 * 1000).toISOString();
+  const ate3dias = new Date(agora.getTime() - 3 * 24 * 3600 * 1000).toISOString();
+  const [assinados, aguardando] = await Promise.all([
+    withOrg(
+      supabase.from("contratos").select("id, titulo, assinado_em, clients(name)").eq("status", "assinado").gte("assinado_em", desde48h).order("assinado_em", { ascending: false }).limit(20)
+    ),
+    withOrg(
+      supabase.from("contratos").select("id, titulo, created_at, clients(name)").eq("status", "enviado").lte("created_at", ate3dias).order("created_at").limit(20)
+    ),
+  ]);
+  const nome = (r) => r?.clients?.name || "Paciente";
+  return {
+    assinadosRecentes: assinados.error ? [] : (assinados.data || []).map((r) => ({ id: r.id, titulo: r.titulo, nome: nome(r) })),
+    aguardando: aguardando.error ? [] : (aguardando.data || []).map((r) => ({ id: r.id, titulo: r.titulo, nome: nome(r) })),
+  };
+}

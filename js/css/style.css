@@ -5706,3 +5706,19 @@ html{
 .rotina-item input:checked ~ .rotina-texto { color: var(--sc-ink-muted); text-decoration: line-through; }
 .rotina-notas p { margin: 0 0 var(--sc-space-2); color: var(--sc-ink-muted); }
 .portal-app main > button.btn-secondary, .portal-app #app > .btn-secondary { display: block; margin: 0 auto 2rem; }
+
+/* Número no item do menu (ex.: análises aguardando validação) */
+.sidebar-item .sidebar-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--sc-blush); color: #fff; font-size: .72rem; font-weight: 700; line-height: 20px; text-align: center; }
+.sidebar-item .sidebar-badge.hidden { display: none; }
+
+/* Ficha no celular: Anamnese, Agendar e Editar à vista; o resto atrás do "⋯ Mais". */
+.cliente-mais-toggle { display: none; }
+@media (max-width: 720px) {
+  .cliente-perfil-actions { width: 100%; align-items: stretch; flex-shrink: 1; }
+  .cliente-perfil-actions-main { justify-content: flex-start; }
+  .cliente-perfil-actions-main > button { flex: 1 1 auto; min-height: 44px; }
+  .cliente-mais-toggle { display: inline-flex; justify-content: center; flex: 0 0 auto !important; }
+  .cliente-perfil-actions-more { display: none; }
+  .cliente-perfil-actions-more.aberto { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .cliente-perfil-actions-more.aberto > button { width: 100%; min-height: 44px; white-space: normal; }
+}

@@ -545,6 +545,13 @@ async function renderCockpit() {
 
   const snap = await getCockpitSnapshot()
   const k = snap.kpis
+  // Número no menu "Análises de pele": quantas esperam validação.
+  const badge = document.getElementById("menuBadgeAnalises")
+  if (badge) {
+    const n = Number(snap.analisesPendentes) || 0
+    badge.textContent = n > 9 ? "9+" : String(n)
+    badge.classList.toggle("hidden", n === 0)
+  }
   const calmo = diaCalmoHoje(k)
   document.getElementById("view-dashboard")?.classList.toggle("cockpit-dia-calmo", calmo)
   if (kpisEl) {

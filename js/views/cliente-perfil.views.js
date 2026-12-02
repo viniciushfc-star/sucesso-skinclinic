@@ -281,8 +281,9 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
             <button type="button" class="btn-primary" id="btnAnamneseCliente" title="Ficha de anamnese e análise de caso">Anamnese</button>
             <button type="button" class="btn-secondary" id="btnAgendarCliente" title="Abrir a agenda com esta pessoa">Agendar</button>
             ${canEdit ? '<button type="button" class="btn-secondary" id="btnEditarCliente">Editar</button>' : ""}
+            <button type="button" class="btn-secondary cliente-mais-toggle" id="btnMaisAcoesCliente" aria-expanded="false" aria-controls="clienteAcoesMais">⋯ Mais</button>
           </div>
-          <div class="cliente-perfil-actions-more">
+          <div class="cliente-perfil-actions-more" id="clienteAcoesMais">
           <button type="button" class="btn-secondary btn-sm" id="btnWhatsappSilencio">${estaEmSilencio(mapaSilencioPorCliente(events || [], new Date().toISOString().slice(0, 10)), client.id) ? "Liberar WhatsApp" : "Silêncio no WhatsApp"}</button>
           ${canEdit ? `
             <button type="button" class="btn-secondary btn-sm" id="btnEnviarLinkCadastro">Link do portal</button>
@@ -2070,6 +2071,15 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       }
     });
   }
+
+  // Celular: o resto das ações fica atrás do "⋯ Mais" (no computador tudo à vista).
+  document.getElementById("btnMaisAcoesCliente")?.addEventListener("click", (e) => {
+    const painel = document.getElementById("clienteAcoesMais");
+    const aberto = !painel?.classList.contains("aberto");
+    painel?.classList.toggle("aberto", aberto);
+    e.currentTarget.setAttribute("aria-expanded", String(aberto));
+    e.currentTarget.textContent = aberto ? "✕ Fechar" : "⋯ Mais";
+  });
 
   montarContratosFicha(document.getElementById("clienteContratosBlock"), client, { canEdit, toast, openModal, closeModal });
   montarLiberacaoAnaliseFicha(document.getElementById("clienteLiberacaoAnaliseBlock"), client, { canEdit, toast, openModal });
