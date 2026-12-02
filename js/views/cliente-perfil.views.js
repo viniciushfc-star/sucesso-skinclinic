@@ -43,6 +43,7 @@ import { economiaSessaoPacote, textoEconomiaSessao } from "../utils/pacote-consu
 import { payloadCombinadoConsulta } from "../utils/consulta-combinado.js";
 import { payloadPlanoFicha, mesclarPlanosFicha, jaCombinouPlano } from "../utils/plano-ficha.js";
 import { mostrarLinkPortalCadastro } from "../utils/portal-link-cadastro.js";
+import { montarContratosFicha } from "./contratos-ficha.js";
 import { payloadSilencio, mapaSilencioPorCliente, estaEmSilencio } from "../utils/whatsapp-regua.js";
 import { audit } from "../services/audit.service.js";
 import { exportTitularJson, eraseTitular } from "../services/lgpd.service.js";
@@ -344,6 +345,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
                   <button type="button" class="btn-secondary btn-sm" id="btnRegistrarTermoPapel">Registrar aceite (assinatura em papel)</button>
                 </div>` : ""}
               </div>`}
+          <div class="cliente-contratos-block" id="clienteContratosBlock"></div>
           ${renderLgpdBlock(client)}
         </div>
       </div>
@@ -2066,6 +2068,8 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       }
     });
   }
+
+  montarContratosFicha(document.getElementById("clienteContratosBlock"), client, { canEdit, toast, openModal, closeModal });
 
   document.getElementById("btnEnviarLinkCadastro")?.addEventListener("click", async () => {
     try {

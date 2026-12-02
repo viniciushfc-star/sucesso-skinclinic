@@ -30,6 +30,9 @@ const routes = {
   },
   "skincare-rotina": {
     view: () => import("./skincare-rotina.client.js")
+  },
+  contratos: {
+    view: () => import("./contratos.client.js")
   }
 };
 

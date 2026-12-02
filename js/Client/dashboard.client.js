@@ -6,6 +6,7 @@ import {
   getAnalisesPeleByToken,
   listAnamnesePortalByToken,
   getClientByToken,
+  listContratosByToken,
 } from "./client-portal.service.js";
 import { listPortalJornadaAgenda, listPortalAppointments } from "./agenda-portal.service.js";
 import { toast } from "./ui/toast.client.js";
@@ -13,6 +14,34 @@ import { buildPortalJornada, cartaoProximoPortal, resumoSessoesPortal, textoPort
 
 const app =
  document.getElementById("app");
+
+/** Contrato para assinar aparece no topo; sem SQL de contratos, o painel segue normal. */
+async function mostrarContratosPendentes() {
+  let lista = [];
+  try {
+    lista = await listContratosByToken();
+  } catch {
+    return;
+  }
+  const pendentes = lista.filter((c) => c.status === "enviado").length;
+  const acoes = document.querySelector(".client-actions");
+  if (lista.length && acoes && !document.getElementById("btnContratosPortal")) {
+    acoes.insertAdjacentHTML("afterbegin", `<button id="btnContratosPortal">Meus contratos</button>`);
+    document.getElementById("btnContratosPortal").addEventListener("click", () => { window.location.hash = "#contratos"; });
+  }
+  if (!pendentes) return;
+  const topo = document.querySelector(".client-header");
+  if (!topo || document.getElementById("portalContratoAviso")) return;
+  topo.insertAdjacentHTML(
+    "afterend",
+    `<section class="portal-contrato-aviso" id="portalContratoAviso" role="status">
+      <p><strong>${pendentes === 1 ? "Você tem um contrato para assinar." : `Você tem ${pendentes} contratos para assinar.`}</strong></p>
+      <p class="client-hint">Leia com calma e assine com o dedo, aqui no celular.</p>
+      <button type="button" class="btn-primary" id="btnAssinarContratoTopo">Ler e assinar</button>
+    </section>`
+  );
+  document.getElementById("btnAssinarContratoTopo").addEventListener("click", () => { window.location.hash = "#contratos"; });
+}
 
 function todayLocal() {
   const d = new Date();
@@ -58,6 +87,7 @@ export async function init(){
   const sessoesResumo = resumoSessoesPortal(ctxJornada);
 
   renderDashboard(protocol, records || [], !!skincareRotina, jornada, cartao, sessoesResumo);
+  mostrarContratosPendentes();
 
  }catch(err){
 

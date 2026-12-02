@@ -268,6 +268,51 @@ export async function getSkincareRotinaByToken() {
   return row;
 }
 
+/* =========================
+   CONTRATOS (assinatura pela paciente)
+========================= */
+
+/** Mensagem do banco em português vem como está; o resto vira texto simples. */
+function erroContrato(error) {
+  const msg = String(error?.message || "");
+  if (/[áéíóúãõçÁÉÍÓÚ]|Informe|Desenhe|Contrato|contrato|Sessão/.test(msg)) return new Error(msg);
+  if (/list_contratos_by_token|get_contrato_by_token|sign_contrato_by_token|schema cache|does not exist/i.test(msg)) {
+    return new Error("Contratos ainda não estão disponíveis. Fale com a clínica.");
+  }
+  return new Error("Não foi possível concluir agora. Tente de novo em instantes.");
+}
+
+export async function listContratosByToken() {
+  const token = getToken();
+  if (!token) throw new Error("Sessão inválida. Acesse pelo link enviado.");
+  const { data, error } = await supabase.rpc("list_contratos_by_token", { p_token: token });
+  if (error) throw erroContrato(error);
+  return data ?? [];
+}
+
+export async function getContratoByToken(id) {
+  const token = getToken();
+  if (!token) throw new Error("Sessão inválida. Acesse pelo link enviado.");
+  const { data, error } = await supabase.rpc("get_contrato_by_token", { p_token: token, p_contrato_id: id });
+  if (error) throw erroContrato(error);
+  return data?.[0] ?? null;
+}
+
+export async function assinarContratoByToken({ id, nome, assinatura, hash }) {
+  const token = getToken();
+  if (!token) throw new Error("Sessão inválida. Acesse pelo link enviado.");
+  const { data, error } = await supabase.rpc("sign_contrato_by_token", {
+    p_token: token,
+    p_contrato_id: id,
+    p_nome: nome,
+    p_assinatura: assinatura,
+    p_hash: hash,
+    p_user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+  });
+  if (error) throw erroContrato(error);
+  return data;
+}
+
 /**
  * Confirma horário pelo token do link (enviado por WhatsApp ou e-mail).
  * Não exige sessão do portal; qualquer pessoa com o link pode confirmar.
