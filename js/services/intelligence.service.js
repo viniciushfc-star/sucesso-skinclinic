@@ -106,6 +106,7 @@ export function buildAttentionInsights({
   margemLinha = "",
   contratosAssinados = [],
   contratosAguardando = [],
+  recadosPortal = { irritou: [], pedidos: [], outros: [] },
 } = {}) {
   const out = [];
   if (atrasos > 0) {
@@ -180,6 +181,64 @@ export function buildAttentionInsights({
         urgency: 0.5,
         impact: 0.5,
         actionable: 1,
+        count: n,
+      })
+    );
+  }
+  // Recados do portal (últimos 3 dias): pele irritada vem antes de tudo.
+  const irritou = recadosPortal?.irritou || [];
+  const pedidos = recadosPortal?.pedidos || [];
+  const outros = recadosPortal?.outros || [];
+  if (irritou.length > 0) {
+    const n = irritou.length;
+    out.push(
+      montarInsightCausa({
+        theme: "portal_irritou",
+        title: n === 1 ? `Pele irritou com a rotina: ${nomesCurtos(irritou)}` : `${n} pacientes com a pele irritada pela rotina`,
+        causa: n === 1 ? irritou[0].texto : `Pacientes: ${nomesCurtos(irritou)}.`,
+        impacto: "A paciente foi orientada a parar o passo que irritou e espera a orientação da clínica.",
+        acao: "Abrir a ficha e responder",
+        fonte: "retorno da rotina pelo portal",
+        view: "clientes",
+        urgency: 1,
+        impact: 0.8,
+        actionable: 1,
+        count: n,
+      })
+    );
+  }
+  if (pedidos.length > 0) {
+    const n = pedidos.length;
+    out.push(
+      montarInsightCausa({
+        theme: "portal_pedido",
+        title: n === 1 ? `Pedido de produto: ${nomesCurtos(pedidos)}` : `${n} pedidos de produto pelo portal`,
+        causa: n === 1 ? pedidos[0].texto : `Pacientes: ${nomesCurtos(pedidos)}.`,
+        impacto: "Venda pronta: a paciente espera o valor e como receber.",
+        acao: "Responder pelo WhatsApp",
+        fonte: "pedido pelo portal",
+        view: "clientes",
+        urgency: 0.6,
+        impact: 0.5,
+        actionable: 1,
+        count: n,
+      })
+    );
+  }
+  if (outros.length > 0) {
+    const n = outros.length;
+    out.push(
+      montarInsightCausa({
+        theme: "portal_recado",
+        title: n === 1 ? `Recado pelo portal: ${nomesCurtos(outros)}` : `${n} recados pelo portal`,
+        causa: n === 1 ? (outros[0].texto || "Mensagem sem texto.") : `Pacientes: ${nomesCurtos(outros)}.`,
+        impacto: "Fica na linha do tempo da ficha (filtro Portal).",
+        acao: "Ver na ficha da paciente",
+        fonte: "recados pelo portal",
+        view: "clientes",
+        urgency: 0.4,
+        impact: 0.3,
+        actionable: 0.8,
         count: n,
       })
     );
