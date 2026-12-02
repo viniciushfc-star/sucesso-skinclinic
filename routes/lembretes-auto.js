@@ -20,6 +20,7 @@ import {
   mensagemLembrete,
   tipoLembrete,
 } from "../lib/whatsapp-clinica.js";
+import { avisoLembrete, enviarParaPaciente } from "../lib/portal-push.js";
 
 /** Hoje, amanhã e hora atual em Brasília (o servidor roda em UTC). */
 export function agoraBrasilia(agora = new Date()) {
@@ -253,7 +254,20 @@ export default async function lembretesAuto(req, res) {
     const envios = [];
     // E-mail: uma vez por horário (na véspera, ou no dia se foi marcado em cima da hora).
     if (email && !ag.reminder_sent_at) envios.push(await sendEmail(email, assunto, texto));
-    const conexao = await conexaoDaClinica(ag.org_id);
+    // 1º: aviso no celular pelo portal (sem custo). Se chegou, não gasta WhatsApp.
+    let viaPush = false;
+    try {
+      const push = await enviarParaPaciente(admin, {
+        orgId: ag.org_id,
+        clientId: cli.id,
+        aviso: avisoLembrete({ tipo: ag.tipo, clinica, data: dataFmt.slice(0, 5), hora, confirmToken: link ? link.split("confirmToken=")[1] : null, baseUrl }),
+      });
+      if (push.enviados > 0) {
+        viaPush = true;
+        envios.push({ sent: true, channel: "push", aparelhos: push.enviados });
+      }
+    } catch (_) { /* sem a tabela ou sem chaves: segue para o WhatsApp */ }
+    const conexao = viaPush ? null : await conexaoDaClinica(ag.org_id);
     if (conexao && tel.length >= 12) {
       const { data: evsSil } = await admin
         .from("client_events")
@@ -289,7 +303,7 @@ export default async function lembretesAuto(req, res) {
           if (r.sent) conexao.usadas += 1;
         }
       }
-    } else if (tel.length >= 12) {
+    } else if (!viaPush && tel.length >= 12) {
       const { data: evs } = await admin
         .from("client_events")
         .select("client_id, event_type, description, created_at")
@@ -316,6 +330,7 @@ export default async function lembretesAuto(req, res) {
     const ok = envios.some((e) => e.sent);
     if (ok) {
       const marca = ag.tipo === "dia" && temMarcaDia ? { reminder_dia_sent_at: new Date().toISOString() } : {};
+      if (viaPush) marca.reminder_push_at = new Date().toISOString();
       if (!ag.reminder_sent_at) marca.reminder_sent_at = new Date().toISOString();
       await admin.from("agenda").update(marca).eq("id", ag.id);
     }

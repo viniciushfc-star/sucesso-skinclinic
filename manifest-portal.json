@@ -1,0 +1,30 @@
+{
+  "name": "Minha clínica",
+  "short_name": "Minha clínica",
+  "description": "Portal da paciente: horários, ficha, rotina e avisos da clínica",
+  "start_url": "/portal.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#f4efe8",
+  "theme_color": "#0f5c62",
+  "icons": [
+    {
+      "src": "assets/pwa-icon.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "assets/pwa-icon.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": [
+    "health",
+    "lifestyle"
+  ],
+  "lang": "pt-BR"
+}

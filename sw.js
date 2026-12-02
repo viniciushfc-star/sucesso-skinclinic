@@ -2,7 +2,7 @@
  * Service Worker mínimo para PWA SkinClinic.
  * Cache de primeiras cargas para uso offline leve; atualização em segundo plano.
  */
-const CACHE_NAME = "skinclinic-v7";
+const CACHE_NAME = "skinclinic-v8";
 const ASSETS = [
   "/",
   "/index.html",
@@ -47,5 +47,42 @@ self.addEventListener("fetch", (event) => {
         return res;
       })
       .catch(() => (skipCache ? Promise.reject() : caches.match(event.request)))
+  );
+});
+
+/* Avisos no celular (portal da paciente). Ao tocar, abre o link do aviso. */
+self.addEventListener("push", (event) => {
+  let aviso = {};
+  try {
+    aviso = event.data ? event.data.json() : {};
+  } catch (_) {
+    aviso = { body: event.data ? event.data.text() : "" };
+  }
+  const titulo = aviso.title || "Sua clínica";
+  event.waitUntil(
+    self.registration.showNotification(titulo, {
+      body: aviso.body || "Você tem um aviso da clínica.",
+      tag: aviso.tag || "skinclinic",
+      icon: "/assets/pwa-icon.svg",
+      badge: "/assets/pwa-icon.svg",
+      data: { url: aviso.url || "/portal.html" },
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const destino = new URL(event.notification.data?.url || "/portal.html", self.location.origin);
+  if (destino.origin !== self.location.origin) return; // só abre páginas do próprio app
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((abertas) => {
+      for (const c of abertas) {
+        if (c.url.includes("/portal.html") && "focus" in c) {
+          c.navigate(destino.href);
+          return c.focus();
+        }
+      }
+      return self.clients.openWindow(destino.href);
+    })
   );
 });
