@@ -16,7 +16,7 @@
 </script>
 
 <link rel="stylesheet" href="./js/css/style.css?v=pix-1">
-<link rel="stylesheet" href="./js/css/tema-claro.css?v=nfse-1">
+<link rel="stylesheet" href="./js/css/tema-claro.css?v=funil-1">
 
 <!-- Chart.js 3 (UMD completo: line, scales) para gráficos do dashboard -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
@@ -408,6 +408,10 @@
           <input type="text" id="empresaLinkAgenda" readonly>
           <button type="button" class="btn-primary" id="empresaBtnCopiarAgenda">Copiar link</button>
           <button type="button" class="btn-secondary" id="empresaBtnWhatsAgenda">Mandar no WhatsApp</button>
+        </div>
+        <div class="empresa-card" id="empresaAssinaturaCard">
+          <h3 class="empresa-card-title">Assinatura do SkinClinic</h3>
+          <div id="empresaAssinatura" aria-live="polite"></div>
         </div>
         <div id="empresaResumo" class="empresa-resumo hidden">
           <div class="empresa-resumo-content"></div>
@@ -1369,6 +1373,51 @@
           <div class="view-header">
             <h2>Relacionamento</h2>
             <p class="view-lead">Fila de quem precisa de um toque. WhatsApp é um clique por pessoa — o sistema não dispara sozinho. Origem do lead fica no prontuário.</p>
+          </div>
+          <div class="view-card" id="crmFunil">
+            <div class="funil-topo">
+              <h3 class="view-card-title">Funil de vendas</h3>
+              <button type="button" class="btn-primary btn-sm" id="funilBtnNovo">Novo lead</button>
+            </div>
+            <p class="view-hint">Quem procurou a clínica e ainda não é paciente. Marque o próximo contato e o motivo quando não fechar.</p>
+            <div id="funilResumo"></div>
+            <details class="crm-mais" id="funilNovoDet">
+              <summary>Cadastrar lead</summary>
+              <form id="funilForm" class="crm-form-espera">
+                <label for="funilNome">Nome</label>
+                <input type="text" id="funilNome" required placeholder="Nome de quem procurou">
+                <label for="funilPhone">WhatsApp</label>
+                <input type="tel" id="funilPhone" placeholder="11 99999-0000">
+                <label for="funilEmail">E-mail (opcional)</label>
+                <input type="email" id="funilEmail">
+                <label for="funilInteresse">Interesse</label>
+                <input type="text" id="funilInteresse" placeholder="Ex.: botox, limpeza de pele">
+                <label for="funilOrigem">Origem</label>
+                <select id="funilOrigem"></select>
+                <label for="funilCampanha">Campanha (opcional)</label>
+                <input type="text" id="funilCampanha" placeholder="Ex.: Black Friday, anúncio de dezembro">
+                <label for="funilValor">Valor estimado (R$, opcional)</label>
+                <input type="number" id="funilValor" min="0" step="0.01">
+                <label for="funilProximo">Próximo contato</label>
+                <input type="date" id="funilProximo">
+                <label for="funilNotas">Observações</label>
+                <textarea id="funilNotas" rows="2"></textarea>
+                <button type="submit" class="btn-primary" id="funilBtnSalvar">Guardar lead</button>
+              </form>
+            </details>
+            <div id="funilHoje" class="crm-list"></div>
+            <div id="funilEtapas" class="crm-radar-filtros"></div>
+            <div id="funilLista" class="crm-list"></div>
+            <details class="crm-mais">
+              <summary>Relatório comercial</summary>
+              <label for="funilPeriodo">Período</label>
+              <select id="funilPeriodo">
+                <option value="30">Últimos 30 dias</option>
+                <option value="90" selected>Últimos 90 dias</option>
+                <option value="180">Últimos 180 dias</option>
+              </select>
+              <div id="funilRelatorio"></div>
+            </details>
           </div>
           <div class="view-card">
             <h3 class="view-card-title">Fila de contato</h3>

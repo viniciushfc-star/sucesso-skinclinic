@@ -40,3 +40,5 @@
 -- 20261202170000_portal_notificacoes.sql — notificações do portal pelo celular (colar: supabase-portal-notificacoes-colar.sql)
 -- 20261202180000_contas_a_receber.sql — parcelas, baixa única e inadimplência (colar: supabase-contas-a-receber-colar.sql)
 -- 20261202190000_nota_fiscal.sql — NFS-e pelo app em stand by (colar: supabase-nota-fiscal-colar.sql)
+-- 20261202200000_funil_vendas.sql — leads, etapas, follow-up e motivo de perda (colar: supabase-funil-vendas-colar.sql)
+-- 20261202210000_assinaturas_clinica.sql — plano Essencial/Com IA por clínica (colar: supabase-assinaturas-clinica-colar.sql)
