@@ -42,3 +42,4 @@
 -- 20261202190000_nota_fiscal.sql — NFS-e pelo app em stand by (colar: supabase-nota-fiscal-colar.sql)
 -- 20261202200000_funil_vendas.sql — leads, etapas, follow-up e motivo de perda (colar: supabase-funil-vendas-colar.sql)
 -- 20261202210000_assinaturas_clinica.sql — plano Essencial/Com IA por clínica (colar: supabase-assinaturas-clinica-colar.sql)
+-- 20261206100000_cadastro_link.sql — link de cadastro: a paciente preenche e a clínica aprova (colar: supabase-cadastro-link-colar.sql)

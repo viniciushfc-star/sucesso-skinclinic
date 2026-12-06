@@ -6,6 +6,7 @@
 import { montarWhatsappClinica } from "./whatsapp-clinica-ficha.js";
 import { montarAssinatura } from "./assinatura-ficha.js";
 import { LOGO_TAMANHO_MAXIMO, logoEhVetor, tamanhoLogo } from "../utils/logo-clinica.js";
+import { linkCadastro, textoWhatsCadastro } from "../utils/cadastro-publico.js";
 import { getOrganizationProfile, updateOrganizationProfile, uploadOrgLogo } from "../services/organization-profile.service.js";
 import { listSalas, createSala, updateSala, desativarSala } from "../services/salas.service.js";
 import { buscarCep, maskCepInput, fillAddressFields } from "../utils/cep.service.js";
@@ -61,6 +62,25 @@ export async function init() {
     });
     document.getElementById("empresaBtnWhatsAgenda")?.addEventListener("click", () => {
       const t = `Olá! Para agendar na clínica, use este link: ${bookingUrl}`;
+      window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener");
+    });
+  }
+
+  const linkCadastroEl = document.getElementById("empresaLinkCadastro");
+  if (linkCadastroEl && orgIdForLink) {
+    const cadastroUrl = linkCadastro(window.location.origin, orgIdForLink);
+    linkCadastroEl.value = cadastroUrl;
+    document.getElementById("empresaBtnCopiarCadastro")?.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(cadastroUrl);
+        toast("Link de cadastro copiado.");
+      } catch (_) {
+        linkCadastroEl.select();
+        toast("Selecione o link e copie.");
+      }
+    });
+    document.getElementById("empresaBtnWhatsCadastro")?.addEventListener("click", () => {
+      const t = textoWhatsCadastro(cadastroUrl, nome?.value?.trim() || "");
       window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener");
     });
   }
