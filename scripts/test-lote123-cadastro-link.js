@@ -136,3 +136,35 @@ describe("Cadastro pelo link — telas e rotas", () => {
     assert.match(perfil, /=== "pre_cadastro" && canEdit \?[\s\S]{0,120}btn-state" data-state="em_acompanhamento"[^>]*>Aprovar cadastro</);
   });
 });
+
+describe("Cadastro pelo link — aviso no sino", async () => {
+  const { TITULO_AVISO, INTERVALO_PRE_CADASTRO_MS, decisaoAvisoPreCadastro, mensagemAviso } = await import("../js/utils/avisos-clinica.js");
+
+  it("avisa quando chega cadastro novo e não repete o mesmo aviso", () => {
+    assert.deepEqual(decisaoAvisoPreCadastro({ qtd: 1, ultimaQtd: 0 }), { criar: true, guardar: 1 });
+    assert.deepEqual(decisaoAvisoPreCadastro({ qtd: 1, ultimaQtd: 1 }), { criar: false, guardar: null }, "já avisado");
+    assert.deepEqual(decisaoAvisoPreCadastro({ qtd: 3, ultimaQtd: 1 }), { criar: true, guardar: 3 }, "chegou mais gente");
+    assert.deepEqual(decisaoAvisoPreCadastro({ qtd: 0, ultimaQtd: 0 }), { criar: false, guardar: null });
+  });
+
+  it("aviso ainda não lido segura o próximo; aprovar baixa a contagem lembrada", () => {
+    assert.deepEqual(decisaoAvisoPreCadastro({ qtd: 2, ultimaQtd: 1, jaExisteNaoLida: true }), { criar: false, guardar: null });
+    assert.deepEqual(decisaoAvisoPreCadastro({ qtd: 0, ultimaQtd: 2 }), { criar: false, guardar: 0 });
+    assert.deepEqual(decisaoAvisoPreCadastro({ qtd: 1, ultimaQtd: 0 }), { criar: true, guardar: 1 }, "depois de aprovar, o próximo avisa de novo");
+  });
+
+  it("texto diz o que fazer", () => {
+    assert.match(TITULO_AVISO.pre_cadastro, /cadastro pelo link/i);
+    assert.match(mensagemAviso("pre_cadastro", 2), /^2 pré-cadastro\(s\).*Pacientes.*aprove/);
+  });
+
+  it("serviço conta só os do link e o app confere com a aba aberta", () => {
+    const svc = src("js/services/avisos.service.js");
+    assert.match(svc, /\.eq\("state", "pre_cadastro"\)\.eq\("cadastro_origem", "link"\)/);
+    assert.match(svc, /if \(await avisarPreCadastros\(\)\) criados \+= 1;/);
+    const spa = src("js/core/spa.js");
+    assert.match(spa, /if \(document\.hidden\) return;[\s\S]{0,160}avisarPreCadastros\(\)/);
+    assert.match(spa, /\}, INTERVALO_PRE_CADASTRO_MS\);/);
+    assert.ok(INTERVALO_PRE_CADASTRO_MS >= 60_000, "não consulta o banco toda hora");
+  });
+});

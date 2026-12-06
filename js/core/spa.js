@@ -5,6 +5,7 @@ import { protectPage, logout, getSession, setupSessionExpiredRedirect } from "./
 import { getBase, redirect, replace } from "./base-path.js";
 import { initPwa } from "./pwa-install.js";
 import { loadTheme, toggleTheme } from "../services/theme.service.js";
+import { INTERVALO_PRE_CADASTRO_MS } from "../utils/avisos-clinica.js";
 
 /** Títulos exibidos no header ao trocar de view */
 const VIEW_TITLES = {
@@ -759,6 +760,14 @@ async function carregarView(viewName, gen = navGen) {
           .then((m) => m.sincronizarAvisosClinica())
           .then(() => notif.updateBadge?.())
           .catch((e) => console.warn("[SPA] avisos", e));
+        // Cadastro novo pelo link: confere de tempos em tempos com o app aberto (só com a aba visível).
+        setInterval(() => {
+          if (document.hidden) return;
+          import("../services/avisos.service.js")
+            .then((m) => m.avisarPreCadastros())
+            .then((criado) => criado && notif.updateBadge?.())
+            .catch(() => {});
+        }, INTERVALO_PRE_CADASTRO_MS);
       }
       updateAppIdentity().catch(() => {});
     }
