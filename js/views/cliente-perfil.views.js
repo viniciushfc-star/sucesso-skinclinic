@@ -280,6 +280,9 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
         </div>
         <div class="cliente-perfil-actions">
           <div class="cliente-perfil-actions-main">
+            ${(client.state || client.status) === "pre_cadastro" && canEdit ? `
+              <button type="button" class="btn-primary btn-state" data-state="em_acompanhamento" title="Dados conferidos: passa para Em acompanhamento">Aprovar cadastro</button>
+            ` : ""}
             <button type="button" class="btn-primary" id="btnAnamneseCliente" title="Ficha de anamnese e análise de caso">Anamnese</button>
             <button type="button" class="btn-secondary" id="btnAgendarCliente" title="Abrir a agenda com esta pessoa">Agendar</button>
             ${canEdit ? '<button type="button" class="btn-secondary" id="btnEditarCliente">Editar</button>' : ""}

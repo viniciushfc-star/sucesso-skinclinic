@@ -409,6 +409,17 @@
           <button type="button" class="btn-primary" id="empresaBtnCopiarAgenda">Copiar link</button>
           <button type="button" class="btn-secondary" id="empresaBtnWhatsAgenda">Mandar no WhatsApp</button>
         </div>
+        <div class="empresa-card" id="empresaLinkCadastroCard">
+          <h3 class="empresa-card-title">Link para a paciente se cadastrar</h3>
+          <p class="view-hint">A pessoa preenche os próprios dados e aceita a LGPD. O cadastro entra em Pacientes como "Pré-cadastro" e você aprova na ficha.</p>
+          <details class="view-sql-details">
+            <summary>O cadastro diz que não está ligado?</summary>
+            <p class="view-hint">Cole no Supabase: <code>supabase-cadastro-link-colar.sql</code>.</p>
+          </details>
+          <input type="text" id="empresaLinkCadastro" readonly>
+          <button type="button" class="btn-primary" id="empresaBtnCopiarCadastro">Copiar link</button>
+          <button type="button" class="btn-secondary" id="empresaBtnWhatsCadastro">Mandar no WhatsApp</button>
+        </div>
         <div class="empresa-card" id="empresaAssinaturaCard">
           <h3 class="empresa-card-title">Assinatura do SkinClinic</h3>
           <div id="empresaAssinatura" aria-live="polite"></div>
@@ -626,6 +637,7 @@
           </select>
         </div>
         <p class="view-hint">Passe o mouse na linha para Ver, Agendar ou WhatsApp. Digite <strong>orçamento</strong> para listar propostas. Relação comercial (revenda / comprou / só orçamento) fica no cadastro.</p>
+        <div id="clientesPreCadastroAviso" class="hidden" aria-live="polite"></div>
         <div id="clientesBuscaOrcamentos" class="clientes-busca-orcamentos hidden"></div>
         <div class="clientes-table-wrap">
           <table class="clientes-table" id="clientesTable">

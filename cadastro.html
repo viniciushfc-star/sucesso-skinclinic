@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadastro — SkinClinic</title>
+  <meta name="theme-color" content="#0f5c62" />
+  <meta name="robots" content="noindex" />
+  <link rel="stylesheet" href="./js/css/style.css" />
+  <style>
+    body { overflow: auto; min-height: 100vh; background: #f4efe8; }
+    .cad-page { max-width: 30rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; background: #fff; min-height: 100vh; }
+    .cad-page h1 { font-size: 1.35rem; margin: 0.5rem 0; }
+    .cad-page h2 { font-size: 1rem; margin: 1.25rem 0 0.25rem; }
+    .cad-page label { display: block; margin-top: 0.75rem; font-size: 0.9rem; }
+    .cad-page input, .cad-page select { width: 100%; padding: 0.55rem; margin-top: 0.25rem; box-sizing: border-box; }
+    .cad-page .cad-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; }
+    .cad-page .cad-aceite { display: flex; gap: 0.5rem; align-items: flex-start; margin-top: 1rem; }
+    .cad-page .cad-aceite input { width: auto; margin-top: 0.2rem; }
+    .cad-hint { color: #64748b; font-size: 0.88rem; }
+    .cad-erro { color: #b91c1c; font-size: 0.85rem; margin-top: 0.2rem; }
+    .cad-logo { max-height: 56px; }
+    .cad-ok { padding: 1rem; background: #ecfdf5; border-radius: 8px; }
+    .cad-page button[type="submit"] { width: 100%; margin-top: 1.25rem; padding: 0.75rem; }
+  </style>
+</head>
+<body>
+  <main id="cadastroApp" class="cad-page">Carregando…</main>
+  <script src="./js/core/boot-error.js"></script>
+  <script type="module" src="./js/public/cadastro.js"></script>
+</body>
+</html>

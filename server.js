@@ -160,6 +160,8 @@ app.get("/select-org/*", (req, res) => res.sendFile(path.join(__dirname, "index.
 
 app.get("/agendar", (req, res) => res.sendFile(path.join(__dirname, "agendar.html")));
 app.get("/agendar.html", (req, res) => res.sendFile(path.join(__dirname, "agendar.html")));
+app.get("/cadastro", (req, res) => res.sendFile(path.join(__dirname, "cadastro.html")));
+app.get("/cadastro.html", (req, res) => res.sendFile(path.join(__dirname, "cadastro.html")));
 
 app.get("/", (req, res) => res.sendFile(path.join(__dirname, "index.html")));
 app.get("/reset", (req, res) => res.sendFile(path.join(__dirname, "reset.html")));

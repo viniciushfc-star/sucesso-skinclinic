@@ -101,6 +101,7 @@ async function loadClientes() {
       limit: 250,
     });
     renderClientes();
+    renderAvisoPreCadastro(!rawSearch && !state && !relacaoFiltro);
     await renderBuscaOrcamentos(parsed);
   } catch (err) {
     console.error("[Clientes] loadClientes falhou:", err);
@@ -118,6 +119,26 @@ async function loadClientes() {
 function stateLabel(stateOrStatus) {
   if (!stateOrStatus) return "—";
   return CLIENT_STATES[stateOrStatus] || (stateOrStatus === "active" ? "Em acompanhamento" : stateOrStatus === "archived" ? "Arquivado" : stateOrStatus);
+}
+
+/** Aviso de pré-cadastros (vindos do link) esperando a clínica aprovar. Só na lista sem filtro. */
+function renderAvisoPreCadastro(semFiltro) {
+  const el = document.getElementById("clientesPreCadastroAviso");
+  if (!el) return;
+  const n = semFiltro ? clientes.filter((c) => c.state === "pre_cadastro").length : 0;
+  if (!n) {
+    el.classList.add("hidden");
+    el.innerHTML = "";
+    return;
+  }
+  el.classList.remove("hidden");
+  el.innerHTML = `<p class="view-hint"><strong>${n} pré-cadastro(s)</strong> esperando aprovação. Abra a ficha, confira os dados e toque em <strong>Aprovar cadastro</strong>.
+    <button type="button" class="btn-secondary btn-sm" id="btnVerPreCadastros">Ver pré-cadastros</button></p>`;
+  document.getElementById("btnVerPreCadastros")?.addEventListener("click", () => {
+    const f = document.getElementById("clientesFilterState");
+    if (f) f.value = "pre_cadastro";
+    loadClientes();
+  });
 }
 
 function renderClientes() {

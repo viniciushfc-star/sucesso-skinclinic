@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/agendar", "destination": "/agendar.html" },
+    { "source": "/cadastro", "destination": "/cadastro.html" },
     { "source": "/onboarding/**", "destination": "/onboarding.html" },
     { "source": "/accept-invite", "destination": "/index.html" },
     { "source": "/accept-invite/**", "destination": "/index.html" },
