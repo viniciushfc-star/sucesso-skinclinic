@@ -17,7 +17,7 @@ import {
 } from "../js/utils/cadastro-publico.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const src = (p) => readFileSync(join(ROOT, p), "utf8");
+const src = (p) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
 const HOJE = "2026-12-06";
 const base = { nome: "Ana Souza", telefone: "(11) 91234-5678", aceite: true };
 
