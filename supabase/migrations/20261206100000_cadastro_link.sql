@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-cadastro-link-colar.sql (entrou no projeto em 2026-12-06).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode no SQL Editor.
+-- Aplicado no banco em 2026-12-06 (rodado no SQL Editor).
 -- ============================================================
 -- Link de cadastro: a paciente preenche os próprios dados.
 --   create_public_pre_cadastro: recebe o formulário de cadastro.html
