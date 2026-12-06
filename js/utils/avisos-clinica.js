@@ -5,7 +5,11 @@
 export const TITULO_AVISO = {
   sem_responsavel: "Agendamentos sem responsável",
   espera: "Pessoas na lista de espera",
+  pre_cadastro: "Novo cadastro pelo link",
 };
+
+/** De quanto em quanto tempo o app procura cadastro novo enquanto está aberto. */
+export const INTERVALO_PRE_CADASTRO_MS = 2 * 60 * 1000;
 
 export function recusarAvisoSemOrg(orgId) {
   return !String(orgId || "").trim();
@@ -15,6 +19,19 @@ export function deveCriarAviso({ qtd = 0, jaExisteNaoLida = false } = {}) {
   return Number(qtd) > 0 && !jaExisteNaoLida;
 }
 
+/**
+ * Cadastro pelo link: avisa só quando chegou gente nova desde o último aviso
+ * (não repete o mesmo aviso depois de lido enquanto a clínica não aprova).
+ * @returns {{ criar: boolean, guardar: number|null }} guardar = nova contagem a lembrar (null = não mexe)
+ */
+export function decisaoAvisoPreCadastro({ qtd = 0, ultimaQtd = 0, jaExisteNaoLida = false } = {}) {
+  const n = Math.max(0, Number(qtd) || 0);
+  const ultima = Math.max(0, Number(ultimaQtd) || 0);
+  if (n < ultima) return { criar: false, guardar: n };
+  if (n > ultima && !jaExisteNaoLida) return { criar: true, guardar: n };
+  return { criar: false, guardar: null };
+}
+
 export function mensagemAviso(tipo, qtd) {
   const n = Math.max(0, Number(qtd) || 0);
   if (tipo === "sem_responsavel") {
@@ -22,6 +39,9 @@ export function mensagemAviso(tipo, qtd) {
   }
   if (tipo === "espera") {
     return `${n} pessoa(s) na espera. Quando abrir vaga, o encaixe sugere; você confirma. WhatsApp não sai daqui.`;
+  }
+  if (tipo === "pre_cadastro") {
+    return `${n} pré-cadastro(s) esperando aprovação. Abra Pacientes, toque em "Ver pré-cadastros", confira os dados e aprove na ficha.`;
   }
   return "";
 }

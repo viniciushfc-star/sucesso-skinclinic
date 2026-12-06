@@ -10,6 +10,7 @@ import {
   TITULO_AVISO,
   recusarAvisoSemOrg,
   deveCriarAviso,
+  decisaoAvisoPreCadastro,
   mensagemAviso,
 } from "../utils/avisos-clinica.js";
 
@@ -29,6 +30,10 @@ async function inserirAviso(tipo, qtd) {
   if (!titulo || !mensagem) return false;
   const existe = await jaExisteNaoLida(titulo);
   if (!deveCriarAviso({ qtd, jaExisteNaoLida: existe })) return false;
+  return gravarAviso(orgId, titulo, mensagem);
+}
+
+async function gravarAviso(orgId, titulo, mensagem) {
   const { data: auth } = await supabase.auth.getUser();
   const user = auth?.user;
   if (!user) return false;
@@ -43,6 +48,36 @@ async function inserirAviso(tipo, qtd) {
 
 export async function avisarSemResponsavel(qtd) {
   return inserirAviso("sem_responsavel", qtd);
+}
+
+const chavePreCadastro = (orgId) => `sc_aviso_pre_cadastro:${orgId}`;
+
+/**
+ * Cadastro novo pelo link → aviso no sino. Só avisa quando chegou gente nova
+ * desde o último aviso deste aparelho; quem já foi avisado não é repetido.
+ */
+export async function avisarPreCadastros() {
+  const orgId = getActiveOrg();
+  if (recusarAvisoSemOrg(orgId)) return false;
+  const { count, error } = await withOrg(
+    supabase.from("clients").select("id", { count: "exact", head: true }).eq("state", "pre_cadastro").eq("cadastro_origem", "link")
+  );
+  if (error) return false;
+  const qtd = count || 0;
+  let ultimaQtd = 0;
+  try {
+    ultimaQtd = Number(localStorage.getItem(chavePreCadastro(orgId))) || 0;
+  } catch (_) {}
+  const titulo = TITULO_AVISO.pre_cadastro;
+  const existe = qtd > ultimaQtd ? await jaExisteNaoLida(titulo) : false;
+  const { criar, guardar } = decisaoAvisoPreCadastro({ qtd, ultimaQtd, jaExisteNaoLida: existe });
+  const criado = criar ? await gravarAviso(orgId, titulo, mensagemAviso("pre_cadastro", qtd)) : false;
+  if (guardar != null && (!criar || criado)) {
+    try {
+      localStorage.setItem(chavePreCadastro(orgId), String(guardar));
+    } catch (_) {}
+  }
+  return criado;
 }
 
 export async function sincronizarAvisosClinica() {
@@ -66,6 +101,11 @@ export async function sincronizarAvisosClinica() {
     if (await inserirAviso("espera", (espera || []).length)) criados += 1;
   } catch (e) {
     console.warn("[AVISOS] espera", e?.message || e);
+  }
+  try {
+    if (await avisarPreCadastros()) criados += 1;
+  } catch (e) {
+    console.warn("[AVISOS] pré-cadastro", e?.message || e);
   }
   return { criados };
 }
