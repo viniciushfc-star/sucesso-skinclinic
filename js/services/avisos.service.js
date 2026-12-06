@@ -11,6 +11,7 @@ import {
   recusarAvisoSemOrg,
   deveCriarAviso,
   decisaoAvisoPreCadastro,
+  avisoReenvioCadastro,
   mensagemAviso,
 } from "../utils/avisos-clinica.js";
 
@@ -80,6 +81,49 @@ export async function avisarPreCadastros() {
   return criado;
 }
 
+const chaveReenvio = (orgId) => `sc_aviso_reenvio_cadastro:${orgId}`;
+
+/**
+ * Paciente que já existe preencheu o link de novo → aviso no sino.
+ * Olha só reenvios mais novos que o último aviso deste aparelho (ou dos últimos 7 dias).
+ */
+export async function avisarReenvioCadastro() {
+  const orgId = getActiveOrg();
+  if (recusarAvisoSemOrg(orgId)) return false;
+  let desde = "";
+  try {
+    desde = localStorage.getItem(chaveReenvio(orgId)) || "";
+  } catch (_) {}
+  if (!desde) desde = new Date(Date.now() - 7 * 86400000).toISOString();
+  const { data, error } = await withOrg(
+    supabase
+      .from("clients")
+      .select("name, cadastro_link_reenviado_em")
+      .gt("cadastro_link_reenviado_em", desde)
+      .order("cadastro_link_reenviado_em", { ascending: false })
+      .limit(20)
+  );
+  if (error) return false; // coluna ainda não criada: sem aviso, sem erro
+  const aviso = avisoReenvioCadastro(data || []);
+  if (!aviso) return false;
+  const titulo = TITULO_AVISO.reenvio_cadastro;
+  if (await jaExisteNaoLida(titulo)) return false;
+  const criado = await gravarAviso(orgId, titulo, aviso.mensagem);
+  if (criado) {
+    try {
+      localStorage.setItem(chaveReenvio(orgId), aviso.ate);
+    } catch (_) {}
+  }
+  return criado;
+}
+
+/** Os dois avisos do link de cadastro (ficha nova e reenvio). true = criou algum. */
+export async function avisarLinkCadastro() {
+  const novo = await avisarPreCadastros().catch(() => false);
+  const reenvio = await avisarReenvioCadastro().catch(() => false);
+  return novo || reenvio;
+}
+
 export async function sincronizarAvisosClinica() {
   const orgId = getActiveOrg();
   if (recusarAvisoSemOrg(orgId)) return { criados: 0 };
@@ -106,6 +150,11 @@ export async function sincronizarAvisosClinica() {
     if (await avisarPreCadastros()) criados += 1;
   } catch (e) {
     console.warn("[AVISOS] pré-cadastro", e?.message || e);
+  }
+  try {
+    if (await avisarReenvioCadastro()) criados += 1;
+  } catch (e) {
+    console.warn("[AVISOS] reenvio de cadastro", e?.message || e);
   }
   return { criados };
 }

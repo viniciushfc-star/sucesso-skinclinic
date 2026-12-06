@@ -6,6 +6,7 @@ export const TITULO_AVISO = {
   sem_responsavel: "Agendamentos sem responsável",
   espera: "Pessoas na lista de espera",
   pre_cadastro: "Novo cadastro pelo link",
+  reenvio_cadastro: "Paciente preencheu o link de novo",
 };
 
 /** De quanto em quanto tempo o app procura cadastro novo enquanto está aberto. */
@@ -30,6 +31,24 @@ export function decisaoAvisoPreCadastro({ qtd = 0, ultimaQtd = 0, jaExisteNaoLid
   if (n < ultima) return { criar: false, guardar: n };
   if (n > ultima && !jaExisteNaoLida) return { criar: true, guardar: n };
   return { criar: false, guardar: null };
+}
+
+/**
+ * Quem já é paciente preencheu o link de novo: a ficha não muda, a clínica é avisada.
+ * @param {{ name: string, cadastro_link_reenviado_em: string }[]} linhas reenvios mais novos que o último aviso
+ * @returns {{ mensagem: string, ate: string } | null} ate = data do reenvio mais recente (para não repetir)
+ */
+export function avisoReenvioCadastro(linhas = []) {
+  const lista = (linhas || []).filter((l) => l && l.cadastro_link_reenviado_em);
+  if (!lista.length) return null;
+  const ate = lista.map((l) => String(l.cadastro_link_reenviado_em)).sort().pop();
+  const nomes = lista.map((l) => String(l.name || "").trim()).filter(Boolean);
+  const quem = nomes.length > 1 ? `${nomes[0]} e mais ${nomes.length - 1}` : nomes[0] || "Uma paciente";
+  const verbo = nomes.length > 1 ? "já são pacientes e preencheram" : "já é paciente e preencheu";
+  return {
+    mensagem: `${quem} ${verbo} o link de cadastro de novo. A ficha não foi alterada: confirme se algum dado mudou e atualize na ficha.`,
+    ate,
+  };
 }
 
 export function mensagemAviso(tipo, qtd) {
