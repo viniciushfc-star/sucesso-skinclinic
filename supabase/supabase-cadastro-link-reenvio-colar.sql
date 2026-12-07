@@ -110,12 +110,9 @@ BEGIN
     v_uf,
     'Cadastro feito pela paciente no link.'
       || CASE WHEN v_como IS NOT NULL THEN ' Como conheceu: ' || v_como || '.' ELSE '' END
-      || coalesce(E'
-Queixa principal: ' || left(nullif(trim(p_dados->>'queixa'), ''), 300), '')
-      || coalesce(E'
-Resultado esperado: ' || left(nullif(trim(p_dados->>'resultado_esperado'), ''), 300), '')
-      || coalesce(E'
-Músicas preferidas: ' || left(nullif(trim(p_dados->>'musicas'), ''), 200), ''),
+      || coalesce(E'\nQueixa principal: ' || left(nullif(trim(p_dados->>'queixa'), ''), 300), '')
+      || coalesce(E'\nResultado esperado: ' || left(nullif(trim(p_dados->>'resultado_esperado'), ''), 300), '')
+      || coalesce(E'\nMúsicas preferidas: ' || left(nullif(trim(p_dados->>'musicas'), ''), 200), ''),
     'pre_cadastro', now(), left(coalesce(p_dados->>'termo_versao', 'cadastro-link-1'), 40), 'link'
   );
   RETURN 'ok';
