@@ -163,8 +163,66 @@ describe("Cadastro pelo link — aviso no sino", async () => {
     assert.match(svc, /\.eq\("state", "pre_cadastro"\)\.eq\("cadastro_origem", "link"\)/);
     assert.match(svc, /if \(await avisarPreCadastros\(\)\) criados \+= 1;/);
     const spa = src("js/core/spa.js");
-    assert.match(spa, /if \(document\.hidden\) return;[\s\S]{0,160}avisarPreCadastros\(\)/);
+    assert.match(spa, /if \(document\.hidden\) return;[\s\S]{0,160}avisarLinkCadastro\(\)/);
     assert.match(spa, /\}, INTERVALO_PRE_CADASTRO_MS\);/);
     assert.ok(INTERVALO_PRE_CADASTRO_MS >= 60_000, "não consulta o banco toda hora");
+  });
+});
+
+describe("Cadastro pelo link — quem já é paciente preenche de novo", async () => {
+  const { TITULO_AVISO, avisoReenvioCadastro } = await import("../js/utils/avisos-clinica.js");
+  const sql = src("supabase/supabase-cadastro-link-reenvio-colar.sql");
+
+  it("banco só marca a data do reenvio; nenhum dado da ficha muda", () => {
+    const updates = sql.match(/UPDATE public\.clients[\s\S]*?;/g) || [];
+    assert.equal(updates.length, 1);
+    assert.match(updates[0], /^UPDATE public\.clients\s+SET cadastro_link_reenviado_em = now\(\)\s+WHERE id = v_existe/);
+    assert.doesNotMatch(updates[0], /name|phone|email|cpf|endereco|birth_date/);
+    assert.match(updates[0], /interval '1 day'/, "no máximo um aviso por dia por ficha");
+  });
+
+  it("perguntas do atendimento (queixa, resultado, músicas) vão para as observações", async () => {
+    const { normalizarCadastro } = await import("../js/utils/cadastro-publico.js");
+    const r = normalizarCadastro({ nome: "Ana Souza", telefone: "11912345678", aceite: true, queixa: "  melasma ", resultado_esperado: "x".repeat(400), musicas: "" });
+    assert.equal(r.ok, true, "os três campos são opcionais");
+    assert.equal(r.dados.queixa, "melasma");
+    assert.equal(r.dados.resultado_esperado.length, 300);
+    assert.equal(r.dados.musicas, null);
+    const pagina = src("js/public/cadastro.js");
+    for (const c of ["queixa", "resultado_esperado", "musicas"]) {
+      assert.ok(pagina.includes(`campo("${c}"`), `página pergunta ${c}`);
+      assert.ok(sql.includes(`left(nullif(trim(p_dados->>'${c}'), ''), `), `banco guarda ${c} com limite`);
+    }
+  });
+
+  it("resposta continua igual para quem preenche e a função segue protegida", () => {
+    assert.equal((sql.match(/RETURN 'ok';/g) || []).length, 2);
+    assert.match(sql, /SECURITY DEFINER\s+SET search_path = public/);
+    assert.match(sql, /GRANT EXECUTE ON FUNCTION public\.create_public_pre_cadastro\(uuid, jsonb\) TO anon, authenticated;/);
+    assert.match(sql, /ADD COLUMN IF NOT EXISTS cadastro_link_reenviado_em timestamptz/);
+    assert.ok(src("supabase/migrations/20261206110000_cadastro_link_reenvio.sql").includes(sql));
+    assert.match(src("supabase/migrations/README.md"), /20261206110000_cadastro_link_reenvio\.sql/);
+  });
+
+  it("aviso diz quem foi e que a ficha não mudou", () => {
+    assert.equal(avisoReenvioCadastro([]), null);
+    const um = avisoReenvioCadastro([{ name: "Ana Souza", cadastro_link_reenviado_em: "2026-12-06T10:00:00Z" }]);
+    assert.match(um.mensagem, /^Ana Souza já é paciente e preencheu o link.*não foi alterada/);
+    assert.equal(um.ate, "2026-12-06T10:00:00Z");
+    const tres = avisoReenvioCadastro([
+      { name: "Bia Lima", cadastro_link_reenviado_em: "2026-12-06T12:00:00Z" },
+      { name: "Ana Souza", cadastro_link_reenviado_em: "2026-12-06T10:00:00Z" },
+      { name: "Carla Dias", cadastro_link_reenviado_em: "2026-12-05T09:00:00Z" },
+    ]);
+    assert.match(tres.mensagem, /^Bia Lima e mais 2 já são pacientes e preencheram/);
+    assert.equal(tres.ate, "2026-12-06T12:00:00Z", "guarda o reenvio mais recente para não repetir");
+    assert.match(TITULO_AVISO.reenvio_cadastro, /de novo/);
+  });
+
+  it("serviço olha só reenvios novos e não quebra sem a coluna", () => {
+    const svc = src("js/services/avisos.service.js");
+    assert.match(svc, /\.gt\("cadastro_link_reenviado_em", desde\)/);
+    assert.match(svc, /if \(error\) return false; \/\/ coluna ainda não criada/);
+    assert.match(svc, /if \(await avisarReenvioCadastro\(\)\) criados \+= 1;/);
   });
 });

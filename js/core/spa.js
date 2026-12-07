@@ -764,7 +764,7 @@ async function carregarView(viewName, gen = navGen) {
         setInterval(() => {
           if (document.hidden) return;
           import("../services/avisos.service.js")
-            .then((m) => m.avisarPreCadastros())
+            .then((m) => m.avisarLinkCadastro())
             .then((criado) => criado && notif.updateBadge?.())
             .catch(() => {});
         }, INTERVALO_PRE_CADASTRO_MS);
