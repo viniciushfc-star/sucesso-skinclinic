@@ -1,5 +1,6 @@
 import { supabase } from "../core/supabase.js";
-import { COMO_CONHECEU, normalizarCadastro } from "../utils/cadastro-publico.js";
+import { COMO_CONHECEU, FOTO_CADASTRO_LADO, conferirFotoCadastro, normalizarCadastro } from "../utils/cadastro-publico.js";
+import { getApiBase } from "../core/api-base.js";
 
 const app = document.getElementById("cadastroApp");
 const orgId = new URLSearchParams(window.location.search).get("org") || "";
@@ -34,6 +35,19 @@ async function boot() {
     <h1>Cadastro — ${esc(nomeClinica)}</h1>
     <p class="cad-hint">Preencha seus dados para agilizar o atendimento. Leva menos de 2 minutos.</p>
     <form id="cadForm" novalidate>
+      <div class="cad-foto">
+        <label class="cad-foto-circulo" id="cadFotoCirculo" for="cad_foto" aria-label="Escolher foto do rosto">Sua foto</label>
+        <div>
+          <strong>Foto do rosto</strong> <span class="cad-hint">(opcional)</span>
+          <p class="cad-hint" style="margin:0.15rem 0 0">Como a foto de um contato: ajuda a clínica a te reconhecer. Só a clínica vê.</p>
+          <div class="cad-foto-acoes">
+            <label class="btn-secondary btn-sm" for="cad_foto" id="cadFotoBtn">Escolher ou tirar foto</label>
+            <button type="button" class="btn-link hidden" id="cadFotoTirar">Remover</button>
+          </div>
+          <input type="file" id="cad_foto" accept="image/*">
+          <div class="cad-erro" data-erro="foto"></div>
+        </div>
+      </div>
       ${campo("nome", "Nome completo *", 'autocomplete="name" required')}
       ${campo("telefone", "WhatsApp com DDD *", 'type="tel" inputmode="tel" autocomplete="tel" placeholder="(11) 91234-5678" required')}
       ${campo("email", "E-mail", 'type="email" autocomplete="email"')}
@@ -65,10 +79,85 @@ async function boot() {
       <p class="cad-hint" id="cadMsg" role="alert"></p>
     </form>`;
 
+  ligarFoto();
   document.getElementById("cadForm").addEventListener("submit", (e) => {
     e.preventDefault();
     enviar(nomeClinica);
   });
+}
+
+/** Foto já reduzida (JPEG em data URL) esperando o envio. */
+let fotoDataUrl = "";
+
+/** Corta em quadrado no centro e reduz: fica leve e com cara de foto de contato. */
+async function reduzirFoto(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image();
+    await new Promise((ok, falha) => {
+      img.onload = ok;
+      img.onerror = falha;
+      img.src = url;
+    });
+    const lado = Math.min(img.naturalWidth, img.naturalHeight);
+    if (lado < 40) throw new Error("pequena");
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = Math.min(FOTO_CADASTRO_LADO, lado);
+    canvas
+      .getContext("2d")
+      .drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 2, lado, lado, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.82);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function ligarFoto() {
+  const input = document.getElementById("cad_foto");
+  const circulo = document.getElementById("cadFotoCirculo");
+  const tirar = document.getElementById("cadFotoTirar");
+  const erro = document.querySelector('[data-erro="foto"]');
+  const mostrar = () => {
+    circulo.style.backgroundImage = fotoDataUrl ? `url("${fotoDataUrl}")` : "";
+    circulo.classList.toggle("tem-foto", !!fotoDataUrl);
+    tirar.classList.toggle("hidden", !fotoDataUrl);
+    document.getElementById("cadFotoBtn").textContent = fotoDataUrl ? "Trocar foto" : "Escolher ou tirar foto";
+  };
+  input.addEventListener("change", async () => {
+    const file = input.files?.[0];
+    input.value = "";
+    if (!file) return;
+    erro.textContent = "";
+    try {
+      const dataUrl = await reduzirFoto(file);
+      const conf = conferirFotoCadastro(dataUrl);
+      if (!conf.ok) throw new Error(conf.erro);
+      fotoDataUrl = dataUrl;
+    } catch (_) {
+      erro.textContent = "Não deu para usar esta foto. Tente outra (JPG ou PNG).";
+    }
+    mostrar();
+  });
+  tirar.addEventListener("click", () => {
+    fotoDataUrl = "";
+    mostrar();
+  });
+}
+
+/** Envia a foto e devolve o código dela. Falhou? O cadastro segue sem foto. */
+async function enviarFoto() {
+  if (!fotoDataUrl) return null;
+  try {
+    const res = await fetch(`${getApiBase()}/api/cadastro-foto`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ org: orgId, foto: fotoDataUrl }),
+    });
+    const json = await res.json().catch(() => ({}));
+    return res.ok && json.ref ? json.ref : null;
+  } catch (_) {
+    return null;
+  }
 }
 
 async function enviar(nomeClinica) {
@@ -90,6 +179,7 @@ async function enviar(nomeClinica) {
   btn.disabled = true;
   btn.textContent = "Enviando…";
   msg.textContent = "";
+  dados.foto_ref = await enviarFoto();
   const { error } = await supabase.rpc("create_public_pre_cadastro", { p_org_id: orgId, p_dados: dados });
   if (error) {
     btn.disabled = false;

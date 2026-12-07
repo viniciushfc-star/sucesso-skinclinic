@@ -1,4 +1,4 @@
-import { getClientById, getOtherClientWithSameCpf, updateClient, updateClientState, uploadClientPhoto, createClientPortalSession, applyRelacaoComercial, CLIENT_STATES } from "../services/clientes.service.js";
+import { getClientById, marcarCadastroVisto, getOtherClientWithSameCpf, updateClient, updateClientState, uploadClientPhoto, createClientPortalSession, applyRelacaoComercial, CLIENT_STATES } from "../services/clientes.service.js";
 import { getEventsByClient, createClientEvent } from "../services/client-events.service.js";
 import { getSkincareRotinaByClient, upsertSkincareRotina, liberarSkincareRotina } from "../services/skincare-rotina.service.js";
 import { getProtocolos, getProtocolosAplicadosByClient, createProtocoloAplicado, getAlertaEstoqueProtocolo, getDescartaveisByProtocolo } from "../services/protocolo-db.service.js";
@@ -43,6 +43,7 @@ import { economiaSessaoPacote, textoEconomiaSessao } from "../utils/pacote-consu
 import { payloadCombinadoConsulta } from "../utils/consulta-combinado.js";
 import { payloadPlanoFicha, mesclarPlanosFicha, jaCombinouPlano } from "../utils/plano-ficha.js";
 import { mostrarLinkPortalCadastro } from "../utils/portal-link-cadastro.js";
+import { cadastroNovoNaoVisto, separarObservacoes } from "../utils/cadastro-publico.js";
 import { montarContratosFicha } from "./contratos-ficha.js";
 import { resumoDocumentos, pendenciasDocumentos } from "../utils/documentos-cliente.js";
 import { listarContratosDoCliente } from "../services/contratos.service.js";
@@ -101,6 +102,38 @@ let cachedProtocolosFicha = [];
 let cachedAplicadosFicha = [];
 let cachedCicloFicha = { pacotes: [], anamnese: [], analises: [], lancamentos: [], temAgendaFutura: false };
 
+let cadastroAbertoAgora = false;
+
+/** Dados da ficha em blocos (quem é, contato, o que contou no link, observações). */
+function htmlDadosCadastro(client) {
+  const obs = separarObservacoes(client.notes);
+  const endereco = [client.endereco, client.complemento, client.cidade, client.estado, client.cep].filter(Boolean).join(" · ");
+  const linha = (rotulo, valor) => `<div class="cliente-dado"><dt>${rotulo}</dt><dd>${valor}</dd></div>`;
+  const grupo = (titulo, linhas) => `<section class="cliente-dados-grupo"><h4>${titulo}</h4><dl>${linhas.filter(Boolean).join("")}</dl></section>`;
+  return `
+    ${cadastroAbertoAgora ? '<p class="cliente-cadastro-novo" role="status"><span class="clientes-badge-novo">Novo</span> Cadastro que chegou pelo link. Você é a primeira pessoa da clínica a abrir.</p>' : ""}
+    ${grupo("Quem é", [
+      linha("Nome", `${escapeHtml(client.name)} ${client.is_paciente_modelo ? '<span class="cliente-badge-modelo">Paciente modelo</span>' : ""}`),
+      client.is_paciente_modelo && client.model_discount_pct != null ? linha("Desconto modelo", `${Number(client.model_discount_pct)}%`) : "",
+      linha("Nascimento", formatDate(client.birth_date)),
+      linha("Sexo", escapeHtml(client.sex || "—")),
+      client.cpf ? linha("CPF", formatCpfForInput(client.cpf)) : "",
+    ])}
+    ${grupo("Contato", [
+      linha("WhatsApp", escapeHtml(client.phone || "—")),
+      linha("E-mail", escapeHtml(client.email || "—")),
+      endereco ? linha("Endereço", escapeHtml(endereco)) : "",
+    ])}
+    ${obs.respostas.length ? grupo("O que a paciente contou no link", obs.respostas.map((r) => linha(escapeHtml(r.rotulo), escapeHtml(r.texto)))) : ""}
+    ${grupo("Observações da clínica", [
+      `<div class="cliente-dado cliente-dado--livre"><dd>${escapeHtml(obs.livre || "—")}</dd></div>`,
+    ])}
+    ${grupo("Cadastro", [
+      linha("Criação", formatDate(client.created_at)),
+      obs.viaLink ? linha("Origem", "Preenchido pela paciente no link") : "",
+    ])}`;
+}
+
 export async function init() {
   const clientId = sessionStorage.getItem("clientePerfilId");
   if (!clientId) {
@@ -114,6 +147,9 @@ export async function init() {
 
   try {
     currentClient = await getClientById(clientId);
+    // Cadastro do link aberto pela primeira vez: mostra o aviso agora e tira o selo "Novo" da lista.
+    cadastroAbertoAgora = cadastroNovoNaoVisto(currentClient);
+    if (cadastroAbertoAgora) marcarCadastroVisto(clientId).catch(() => {});
     const [events, skincareRotina, protocolos, protocolosAplicados, registrosAnamnese, evolutionPhotos, proceduresList, resumoEstoque, cpfOther, pacotes, orcamentos, taxasOrg, planosAgenda, planosCatalogo, analisesPele] = await Promise.all([
       getEventsByClient(clientId),
       getSkincareRotinaByClient(clientId).catch(() => null),
@@ -323,15 +359,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
           <p class="cliente-perfil-anamnese-link"><button type="button" class="btn-link btn-open-anamnese" title="Abrir ficha de anamnese e evolução">Abrir anamnese</button> · <button type="button" class="btn-link" id="btnAgendarClienteDados" title="Abrir a agenda com esta pessoa">Agendar horário</button> · <button type="button" class="btn-link" id="btnPerfilIrOrcamento">Orçamento</button></p>
           ${renderCicloOuroFichaDados(cachedPlanosCliente, protocolos, protocolosAplicados, cachedCicloFicha)}
           ${cpfOther ? `<div class="form-warning cliente-cpf-duplicado-aviso" role="alert"><strong>Atenção:</strong> Outro cliente nesta organização possui o mesmo CPF: ${escapeHtml(cpfOther.name || "cliente cadastrado")}. Revise os cadastros para evitar duplicidade.</div>` : ""}
-          <p><strong>Nome:</strong> ${escapeHtml(client.name)} ${client.is_paciente_modelo ? '<span class="cliente-badge-modelo">Paciente modelo</span>' : ""}</p>
-          ${client.is_paciente_modelo && client.model_discount_pct != null ? `<p><strong>Desconto modelo:</strong> ${Number(client.model_discount_pct)}%</p>` : ""}
-          <p><strong>Contato:</strong> ${escapeHtml(client.phone || "—")} / ${escapeHtml(client.email || "—")}</p>
-          ${client.cpf ? `<p><strong>CPF:</strong> ${formatCpfForInput(client.cpf)}</p>` : ""}
-          ${client.cep || client.endereco || client.cidade ? `<p><strong>Endereço:</strong> ${escapeHtml([client.endereco, client.complemento, client.cidade, client.estado, client.cep].filter(Boolean).join(" · ") || "—")}</p>` : ""}
-          <p><strong>Nascimento:</strong> ${formatDate(client.birth_date)}</p>
-          <p><strong>Sexo:</strong> ${escapeHtml(client.sex || "—")}</p>
-          <p><strong>Observações:</strong> ${escapeHtml(client.notes || "—")}</p>
-          <p><strong>Criação:</strong> ${formatDate(client.created_at)}</p>
+          ${htmlDadosCadastro(client)}
           <section class="cliente-documentos" id="clienteDocumentos" aria-labelledby="clienteDocumentosTitulo">
           <h3 id="clienteDocumentosTitulo" class="cliente-documentos-titulo">Documentos <span id="clienteDocsPendentes"></span></h3>
           <ul id="clienteDocsResumo" class="cliente-docs-resumo">${htmlResumoDocumentos(resumoDocumentos({ client, registrosAnamnese }))}</ul>
