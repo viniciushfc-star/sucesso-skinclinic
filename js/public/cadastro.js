@@ -51,6 +51,10 @@ async function boot() {
         <div>${campo("complemento", "Complemento")}</div>
         <div>${campo("cidade", "Cidade", 'autocomplete="address-level2"')}</div>
       </div>
+      <h2>Para te atender melhor <span class="cad-hint">(opcional)</span></h2>
+      ${campo("queixa", "Queixa principal", 'maxlength="300" placeholder="O que mais te incomoda hoje?"')}
+      ${campo("resultado_esperado", "Qual o resultado que você espera?", 'maxlength="300"')}
+      ${campo("musicas", "Cite 3 bandas ou cantores de sua preferência", 'maxlength="200"')}
       <label for="cad_como_conheceu">Como conheceu a clínica?</label>
       <select id="cad_como_conheceu" name="como_conheceu"><option value="">Prefiro não dizer</option>${opcoes}</select>
       <label class="cad-aceite"><input type="checkbox" id="cad_aceite" name="aceite">

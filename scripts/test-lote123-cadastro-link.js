@@ -181,6 +181,20 @@ describe("Cadastro pelo link — quem já é paciente preenche de novo", async (
     assert.match(updates[0], /interval '1 day'/, "no máximo um aviso por dia por ficha");
   });
 
+  it("perguntas do atendimento (queixa, resultado, músicas) vão para as observações", async () => {
+    const { normalizarCadastro } = await import("../js/utils/cadastro-publico.js");
+    const r = normalizarCadastro({ nome: "Ana Souza", telefone: "11912345678", aceite: true, queixa: "  melasma ", resultado_esperado: "x".repeat(400), musicas: "" });
+    assert.equal(r.ok, true, "os três campos são opcionais");
+    assert.equal(r.dados.queixa, "melasma");
+    assert.equal(r.dados.resultado_esperado.length, 300);
+    assert.equal(r.dados.musicas, null);
+    const pagina = src("js/public/cadastro.js");
+    for (const c of ["queixa", "resultado_esperado", "musicas"]) {
+      assert.ok(pagina.includes(`campo("${c}"`), `página pergunta ${c}`);
+      assert.ok(sql.includes(`left(nullif(trim(p_dados->>'${c}'), ''), `), `banco guarda ${c} com limite`);
+    }
+  });
+
   it("resposta continua igual para quem preenche e a função segue protegida", () => {
     assert.equal((sql.match(/RETURN 'ok';/g) || []).length, 2);
     assert.match(sql, /SECURITY DEFINER\s+SET search_path = public/);

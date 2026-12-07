@@ -5,6 +5,8 @@
 --   (cadastro_link_reenviado_em) e o app mostra um aviso no sino.
 --   - Os dados da ficha continuam intocados (nome, telefone, endereço...).
 --   - A resposta para quem preenche continua igual (não revela quem é paciente).
+--   Também guarda nas observações da ficha nova as respostas de queixa
+--   principal, resultado esperado e músicas preferidas (campos opcionais).
 -- Não muda dados existentes. Cole no SQL Editor e rode. Pode rodar de novo.
 -- ============================================================
 
@@ -106,7 +108,14 @@ BEGIN
     left(nullif(trim(coalesce(p_dados->>'complemento', '')), ''), 100),
     left(nullif(trim(coalesce(p_dados->>'cidade', '')), ''), 100),
     v_uf,
-    'Cadastro feito pela paciente no link.' || CASE WHEN v_como IS NOT NULL THEN ' Como conheceu: ' || v_como || '.' ELSE '' END,
+    'Cadastro feito pela paciente no link.'
+      || CASE WHEN v_como IS NOT NULL THEN ' Como conheceu: ' || v_como || '.' ELSE '' END
+      || coalesce(E'
+Queixa principal: ' || left(nullif(trim(p_dados->>'queixa'), ''), 300), '')
+      || coalesce(E'
+Resultado esperado: ' || left(nullif(trim(p_dados->>'resultado_esperado'), ''), 300), '')
+      || coalesce(E'
+Músicas preferidas: ' || left(nullif(trim(p_dados->>'musicas'), ''), 200), ''),
     'pre_cadastro', now(), left(coalesce(p_dados->>'termo_versao', 'cadastro-link-1'), 40), 'link'
   );
   RETURN 'ok';
