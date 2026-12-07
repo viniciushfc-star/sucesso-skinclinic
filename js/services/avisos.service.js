@@ -13,6 +13,8 @@ import {
   decisaoAvisoPreCadastro,
   avisoReenvioCadastro,
   mensagemAviso,
+  destinoAviso,
+  rotaDoAviso,
 } from "../utils/avisos-clinica.js";
 
 async function jaExisteNaoLida(titulo) {
@@ -115,6 +117,34 @@ export async function avisarReenvioCadastro() {
     } catch (_) {}
   }
   return criado;
+}
+
+/**
+ * Toque no aviso do sino: devolve para onde ir (ficha ou lista filtrada). null = aviso sem destino.
+ * Prefere os cadastros que ninguém abriu ainda.
+ */
+export async function rotaParaAviso(titulo) {
+  const destino = destinoAviso(titulo);
+  if (!destino || recusarAvisoSemOrg(getActiveOrg())) return null;
+  let fichas = [];
+  if (destino === "reenvio_cadastro") {
+    const { data } = await withOrg(
+      supabase
+        .from("clients")
+        .select("id")
+        .not("cadastro_link_reenviado_em", "is", null)
+        .order("cadastro_link_reenviado_em", { ascending: false })
+        .limit(1)
+    );
+    fichas = data || [];
+  } else {
+    const base = () =>
+      supabase.from("clients").select("id").eq("state", "pre_cadastro").eq("cadastro_origem", "link").order("created_at", { ascending: false }).limit(2);
+    const novos = await withOrg(base().is("cadastro_visto_em", null));
+    // Coluna ainda não criada ou todos já abertos: usa os pré-cadastros que existem.
+    fichas = novos.data?.length ? novos.data : (await withOrg(base())).data || [];
+  }
+  return rotaDoAviso(destino, fichas);
 }
 
 /** Os dois avisos do link de cadastro (ficha nova e reenvio). true = criou algum. */

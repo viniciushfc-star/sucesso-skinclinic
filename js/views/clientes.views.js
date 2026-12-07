@@ -31,6 +31,7 @@ import {
   photoFileFromCadastro,
 } from "../utils/cliente-cadastro.js";
 import { bindCpfMask, bindPhoneMask } from "../utils/input-masks.js";
+import { cadastroNovoNaoVisto } from "../utils/cadastro-publico.js";
 import {
   htmlCheckLinkPortalCadastro,
   querLinkPortalNoCadastro,
@@ -51,6 +52,13 @@ export async function init() {
     checkPermission("clientes:manage"),
     checkPermission("clientes:edit"),
   ])).some(Boolean);
+  // Vindo do aviso do sino: já abre a lista só com os pré-cadastros.
+  const filtroDoAviso = sessionStorage.getItem("clientesFiltroEstado");
+  if (filtroDoAviso) {
+    sessionStorage.removeItem("clientesFiltroEstado");
+    const f = document.getElementById("clientesFilterState");
+    if (f) f.value = filtroDoAviso;
+  }
   await loadClientes();
   bindUI();
 }
@@ -126,13 +134,14 @@ function renderAvisoPreCadastro(semFiltro) {
   const el = document.getElementById("clientesPreCadastroAviso");
   if (!el) return;
   const n = semFiltro ? clientes.filter((c) => c.state === "pre_cadastro").length : 0;
+  const novos = clientes.filter(cadastroNovoNaoVisto).length;
   if (!n) {
     el.classList.add("hidden");
     el.innerHTML = "";
     return;
   }
   el.classList.remove("hidden");
-  el.innerHTML = `<p class="view-hint"><strong>${n} pré-cadastro(s)</strong> esperando aprovação. Abra a ficha, confira os dados e toque em <strong>Aprovar cadastro</strong>.
+  el.innerHTML = `<p class="view-hint"><strong>${n} pré-cadastro(s)</strong> esperando aprovação${novos ? ` (${novos} que ninguém abriu ainda, com o selo <span class="clientes-badge-novo">Novo</span>)` : ""}. Abra a ficha, confira os dados e toque em <strong>Aprovar cadastro</strong>.
     <button type="button" class="btn-secondary btn-sm" id="btnVerPreCadastros">Ver pré-cadastros</button></p>`;
   document.getElementById("btnVerPreCadastros")?.addEventListener("click", () => {
     const f = document.getElementById("clientesFilterState");
@@ -166,12 +175,14 @@ function renderClientes() {
     .map(
       (c) => {
         const wa = waMeHref(c.phone);
+        const novo = cadastroNovoNaoVisto(c);
         return `
-    <tr class="clientes-row" data-id="${c.id}" role="button" tabindex="0">
+    <tr class="clientes-row${novo ? " clientes-row--novo" : ""}" data-id="${c.id}" role="button" tabindex="0">
       <td class="clientes-td-nome">
         <div class="clientes-row-name">
           ${htmlClientAvatar(c.avatar_url, c.name)}
           <strong>${escapeHtml(c.name || "")}</strong>
+          ${novo ? '<span class="clientes-badge-novo" title="Chegou pelo link e ninguém abriu ainda">Novo</span>' : ""}
         </div>
       </td>
       <td class="clientes-td-relacao"><span class="clientes-relacao clientes-relacao-${escapeHtml(c.relacao_comercial || "none")}">${escapeHtml(relacaoComercialLabel(c.relacao_comercial))}</span></td>

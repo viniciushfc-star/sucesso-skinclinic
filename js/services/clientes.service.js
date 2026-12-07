@@ -88,9 +88,12 @@ export async function getClientes(filters = {}) {
   const cached = getCache(cacheKey);
   if (cached && !hasFilters) return cached;
 
+  const COLUNAS = "id, name, email, phone, cpf, state, status, avatar_url, created_at, birth_date, is_paciente_modelo, model_discount_pct, relacao_comercial";
+  const limit = Number(filters.limit);
+  const montar = (colunas) => {
   let query = supabase
     .from("clients")
-    .select("id, name, email, phone, cpf, state, status, avatar_url, created_at, birth_date, is_paciente_modelo, model_discount_pct, relacao_comercial")
+    .select(colunas)
     .eq("org_id", orgId)
     .order("created_at", { ascending: false });
 
@@ -115,12 +118,17 @@ export async function getClientes(filters = {}) {
     const safe = term.replace(/[%(),]/g, " ").trim();
     if (safe) query = query.or(`name.ilike.%${safe}%,email.ilike.%${safe}%,phone.ilike.%${safe}%`);
   }
-  const limit = Number(filters.limit);
   if (Number.isFinite(limit) && limit > 0) {
     query = query.limit(Math.min(limit, 500));
   }
+  return query;
+  };
 
-  let { data, error } = await query;
+  // cadastro_origem / cadastro_visto_em: marcam o cadastro do link que ninguém abriu ainda.
+  let { data, error } = await montar(`${COLUNAS}, cadastro_origem, cadastro_visto_em`);
+  if (error && /cadastro_(origem|visto_em)/i.test(String(error.message || ""))) {
+    ({ data, error } = await montar(COLUNAS)); // banco ainda sem a coluna: lista sem o selo "Novo"
+  }
 
   if (error && /relacao_comercial/i.test(String(error.message || ""))) {
     const retry = await supabase
@@ -284,6 +292,24 @@ export async function getClientById(clientId) {
   if (error) throw error;
   if (!data) throw new Error("Cliente não encontrado");
   return withSignedField(data, "avatar_url", "client-photos");
+}
+
+/**
+ * Marca que alguém da clínica abriu o cadastro vindo do link (some o selo "Novo").
+ * Só grava na primeira vez. Sem a coluna ou sem permissão, não faz nada e não quebra.
+ */
+export async function marcarCadastroVisto(clientId) {
+  if (!clientId) return false;
+  const orgId = getOrgOrThrow();
+  const { error } = await supabase
+    .from("clients")
+    .update({ cadastro_visto_em: new Date().toISOString() })
+    .eq("id", clientId)
+    .eq("org_id", orgId)
+    .is("cadastro_visto_em", null);
+  if (error) return false;
+  setCache(getCacheKey(orgId), null);
+  return true;
 }
 
 /* =========================

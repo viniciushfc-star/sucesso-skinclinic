@@ -13,6 +13,7 @@ import { getActiveOrg } from "../core/org.js"
 
 import { toast } from "../ui/toast.js"
 import { navigate } from "../core/spa.js"
+import { destinoAviso } from "../utils/avisos-clinica.js"
 import { truncarPerguntaCopiloto, explicarFichaLocal, respostaLocalCopiloto } from "../utils/copiloto-coeso.js"
 
 /* =====================
@@ -63,7 +64,7 @@ export function initHeaderNotif() {
       } else {
         panelList.innerHTML = items.map((n) => {
           const time = n.created_at ? new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""
-          const cls = n.lida ? "notif-panel-item" : "notif-panel-item unread"
+          const cls = (n.lida ? "notif-panel-item" : "notif-panel-item unread") + (destinoAviso(n.titulo) ? " notif-panel-item--link" : "")
           const titulo = escapeHtml(n.titulo || "Notificação")
           const msg = escapeHtml((n.mensagem || "").slice(0, 120)) + ((n.mensagem || "").length > 120 ? "…" : "")
           const dataTitulo = (n.titulo || "").replace(/"/g, "&quot;")
@@ -73,7 +74,7 @@ export function initHeaderNotif() {
               <button type="button" class="notif-panel-item-main">
                 <span class="notif-panel-item-title">${titulo}</span>
                 <p class="notif-panel-item-msg">${msg}</p>
-                <span class="notif-panel-item-time">${time}</span>
+                <span class="notif-panel-item-time">${time}${destinoAviso(n.titulo) ? " · Abrir cadastro →" : ""}</span>
               </button>
               <button type="button" class="notif-panel-copilot-btn" title="Esclarecer dúvidas com o Copilot" aria-label="Falar com o Copilot">🤖 Perguntar ao Copilot</button>
             </div>
@@ -92,6 +93,7 @@ export function initHeaderNotif() {
             } catch (e) {
               toast("Erro ao marcar como lida")
             }
+            if (await abrirDestinoDoAviso(card.dataset.titulo)) closePanel()
           }
         })
         panelList.querySelectorAll(".notif-panel-copilot-btn").forEach((btn) => {
@@ -120,6 +122,25 @@ export function initHeaderNotif() {
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closePanel() })
 
   initCopilotPanel()
+}
+
+/**
+ * Aviso do link de cadastro leva direto à ficha (ou à lista de pré-cadastros se forem vários).
+ * @returns {Promise<boolean>} true = navegou
+ */
+async function abrirDestinoDoAviso(titulo) {
+  try {
+    const { rotaParaAviso } = await import("../services/avisos.service.js")
+    const rota = await rotaParaAviso(titulo)
+    if (!rota) return false
+    if (rota.clientId) sessionStorage.setItem("clientePerfilId", rota.clientId)
+    if (rota.estado) sessionStorage.setItem("clientesFiltroEstado", rota.estado)
+    await navigate(rota.view)
+    return true
+  } catch (e) {
+    console.warn("[NOTIF] destino do aviso", e?.message || e)
+    return false
+  }
 }
 
 /* =====================
@@ -369,9 +390,11 @@ function bindActions(){
  document
   .querySelectorAll(".notif-card .notif-card-main")
   .forEach(el=>{
-   el.onclick = ()=>{
+   el.onclick = async ()=>{
     const card = el.closest(".notif-card")
-    if (card) marcar(card.dataset.id)
+    if (!card) return
+    await marcar(card.dataset.id)
+    await abrirDestinoDoAviso(card.dataset.titulo)
    }
   })
 

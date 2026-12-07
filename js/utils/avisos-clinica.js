@@ -9,6 +9,33 @@ export const TITULO_AVISO = {
   reenvio_cadastro: "Paciente preencheu o link de novo",
 };
 
+/**
+ * Aviso que leva a algum lugar quando a pessoa toca nele.
+ * @returns {"pre_cadastro" | "reenvio_cadastro" | null}
+ */
+export function destinoAviso(titulo) {
+  const t = String(titulo || "").trim();
+  if (t === TITULO_AVISO.pre_cadastro) return "pre_cadastro";
+  if (t === TITULO_AVISO.reenvio_cadastro) return "reenvio_cadastro";
+  return null;
+}
+
+/**
+ * Para onde o toque no aviso leva: um cadastro só abre a ficha; vários abrem a lista filtrada.
+ * @param {"pre_cadastro" | "reenvio_cadastro" | null} destino
+ * @param {{ id: string }[]} fichas as mais recentes primeiro
+ * @returns {{ view: string, clientId?: string, estado?: string } | null}
+ */
+export function rotaDoAviso(destino, fichas = []) {
+  if (!destino) return null;
+  const ids = (fichas || []).map((f) => f?.id).filter(Boolean);
+  if (destino === "reenvio_cadastro") {
+    return ids.length ? { view: "cliente-perfil", clientId: ids[0] } : { view: "clientes" };
+  }
+  if (ids.length === 1) return { view: "cliente-perfil", clientId: ids[0] };
+  return { view: "clientes", estado: "pre_cadastro" };
+}
+
 /** De quanto em quanto tempo o app procura cadastro novo enquanto está aberto. */
 export const INTERVALO_PRE_CADASTRO_MS = 2 * 60 * 1000;
 
@@ -60,7 +87,7 @@ export function mensagemAviso(tipo, qtd) {
     return `${n} pessoa(s) na espera. Quando abrir vaga, o encaixe sugere; você confirma. WhatsApp não sai daqui.`;
   }
   if (tipo === "pre_cadastro") {
-    return `${n} pré-cadastro(s) esperando aprovação. Abra Pacientes, toque em "Ver pré-cadastros", confira os dados e aprove na ficha.`;
+    return `${n} pré-cadastro(s) esperando aprovação. Toque aqui para abrir em Pacientes, confira os dados e aprove na ficha.`;
   }
   return "";
 }

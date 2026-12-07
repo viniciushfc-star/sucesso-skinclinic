@@ -535,20 +535,57 @@ async function sendInvite() {
       json: { email, role, orgName },
     });
     const json = await res.json().catch(() => ({}));
-    if (!res.ok) {
-      console.warn("[TEAM] E-mail não enviado:", json?.error || res.status);
-      toast("Convite registrado. O e-mail de confirmação não saiu; avise a pessoa ou tente de novo.");
-    } else if (json.sent) {
-      toast("Convite enviado. A pessoa recebe o e-mail com o link para aceitar.");
-    } else {
-      toast("Convite registrado. O e-mail ainda não saiu; avise a pessoa pelo WhatsApp com o link de aceitar.");
-    }
     closeModal();
     renderTeam();
+    if (res.ok && json.sent) {
+      toast("Convite enviado. A pessoa recebe o e-mail com o link para aceitar.");
+    } else {
+      console.warn("[TEAM] E-mail não enviado:", json?.motivo || json?.error || res.status);
+      mostrarConviteSemEmail({ email, orgName, motivo: res.ok ? json.motivo : "falha" });
+    }
   } catch (err) {
     console.error("[TEAM] erro invite", err);
     toast(err?.message || "Erro ao enviar convite");
   }
+}
+
+/** Convite que a própria clínica manda (WhatsApp) quando o e-mail não sai. */
+export function textoConviteEquipe({ email, orgName, appUrl }) {
+  const clinica = String(orgName || "").trim();
+  return `Olá! Você foi convidada(o) para a equipe${clinica ? ` da ${clinica}` : ""} no SkinClinic. Acesse ${appUrl} e entre (ou crie a conta) com o e-mail ${email}. Depois é só tocar em "Entrar na clínica".`;
+}
+
+const MOTIVO_SEM_EMAIL = {
+  sem_chave: "O envio de e-mail ainda não está ligado neste sistema (falta a chave do Resend na Vercel).",
+  remetente_teste: "O envio de e-mail está em modo de teste: só entrega para o dono da conta do Resend. Falta cadastrar o domínio da clínica lá.",
+  chave_invalida: "A chave do serviço de e-mail (Resend) não foi aceita.",
+  falha: "O serviço de e-mail não respondeu agora.",
+};
+
+/** O convite já vale no sistema; aqui a pessoa leva o link por conta própria. */
+function mostrarConviteSemEmail({ email, orgName, motivo }) {
+  const texto = textoConviteEquipe({ email, orgName, appUrl: window.location.origin });
+  const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+  openModal(
+    "Convite registrado. O e-mail não saiu",
+    `
+     <p>${esc(MOTIVO_SEM_EMAIL[motivo] || MOTIVO_SEM_EMAIL.falha)}</p>
+     <p class="form-hint">O convite já está valendo: basta a pessoa entrar com o e-mail <strong>${esc(email)}</strong>. Mande esta mensagem para ela:</p>
+     <textarea id="conviteTexto" rows="5" readonly>${esc(texto)}</textarea>
+     <p><a class="btn-secondary btn-sm" href="https://wa.me/?text=${encodeURIComponent(texto)}" target="_blank" rel="noopener noreferrer">Enviar pelo WhatsApp</a></p>
+    `,
+    async () => {
+      try {
+        await navigator.clipboard.writeText(texto);
+        toast("Mensagem copiada.");
+      } catch (_) {
+        document.getElementById("conviteTexto")?.select();
+        toast("Selecione o texto e copie.");
+      }
+    },
+    null,
+    { submitLabel: "Copiar mensagem" }
+  );
 }
 
 /* =====================

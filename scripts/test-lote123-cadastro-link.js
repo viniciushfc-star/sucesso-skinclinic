@@ -226,3 +226,126 @@ describe("Cadastro pelo link — quem já é paciente preenche de novo", async (
     assert.match(svc, /if \(await avisarReenvioCadastro\(\)\) criados \+= 1;/);
   });
 });
+
+describe("Cadastro pelo link — sino abre a ficha e a lista mostra o que é novo", async () => {
+  const { TITULO_AVISO, destinoAviso, rotaDoAviso } = await import("../js/utils/avisos-clinica.js");
+  const { cadastroNovoNaoVisto } = await import("../js/utils/cadastro-publico.js");
+
+  it("um cadastro novo abre a ficha; vários abrem a lista de pré-cadastros", () => {
+    assert.equal(destinoAviso(TITULO_AVISO.pre_cadastro), "pre_cadastro");
+    assert.equal(destinoAviso(TITULO_AVISO.espera), null, "aviso comum não leva a lugar nenhum");
+    assert.deepEqual(rotaDoAviso("pre_cadastro", [{ id: "a" }]), { view: "cliente-perfil", clientId: "a" });
+    assert.deepEqual(rotaDoAviso("pre_cadastro", [{ id: "a" }, { id: "b" }]), { view: "clientes", estado: "pre_cadastro" });
+    assert.deepEqual(rotaDoAviso("pre_cadastro", []), { view: "clientes", estado: "pre_cadastro" });
+    assert.deepEqual(rotaDoAviso("reenvio_cadastro", [{ id: "z" }]), { view: "cliente-perfil", clientId: "z" });
+    assert.equal(rotaDoAviso(null, [{ id: "a" }]), null);
+  });
+
+  it("selo Novo só enquanto ninguém abriu o cadastro do link", () => {
+    const c = { state: "pre_cadastro", cadastro_origem: "link", cadastro_visto_em: null };
+    assert.equal(cadastroNovoNaoVisto(c), true);
+    assert.equal(cadastroNovoNaoVisto({ ...c, cadastro_visto_em: "2026-12-07T10:00:00Z" }), false);
+    assert.equal(cadastroNovoNaoVisto({ ...c, cadastro_origem: null }), false, "cadastro feito pela clínica não é novo");
+    assert.equal(cadastroNovoNaoVisto({ ...c, state: "em_acompanhamento" }), false);
+  });
+
+  it("telas: toque no aviso navega, ficha marca como vista e a lista não quebra sem a coluna", () => {
+    const notif = src("js/views/notificacoes.views.js");
+    assert.match(notif, /if \(await abrirDestinoDoAviso\(card\.dataset\.titulo\)\) closePanel\(\)/);
+    assert.match(notif, /sessionStorage\.setItem\("clientePerfilId", rota\.clientId\)/);
+    assert.match(src("js/views/cliente-perfil.views.js"), /if \(cadastroAbertoAgora\) marcarCadastroVisto\(clientId\)/);
+    const svc = src("js/services/clientes.service.js");
+    assert.match(svc, /\.is\("cadastro_visto_em", null\)/, "só a primeira abertura grava");
+    assert.match(svc, /cadastro_\(origem\|visto_em\)[\s\S]{0,120}await montar\(COLUNAS\)/);
+    assert.match(src("js/views/clientes.views.js"), /clientes-badge-novo/);
+  });
+});
+
+describe("Cadastro pelo link — ficha separada e foto do rosto", async () => {
+  const { separarObservacoes, conferirFotoCadastro, caminhoFotoCadastro, normalizarCadastro, FOTO_CADASTRO_MAX_BYTES } = await import("../js/utils/cadastro-publico.js");
+  const sql = src("supabase/supabase-cadastro-link-foto-visto-colar.sql");
+  const ORG = "11111111-2222-3333-4444-555555555555";
+  const REF = "AAAAAAAA-bbbb-cccc-dddd-eeeeeeeeeeee";
+
+  it("observações viram pergunta e resposta (formato antigo e novo)", () => {
+    const antigo = separarObservacoes("Cadastro feito pela paciente no link. Como conheceu: instagram.\nQueixa principal: melasma\nMúsicas preferidas: Djavan");
+    assert.equal(antigo.viaLink, true);
+    assert.deepEqual(antigo.respostas, [
+      { rotulo: "Como conheceu", texto: "Instagram" },
+      { rotulo: "Queixa principal", texto: "melasma" },
+      { rotulo: "Músicas preferidas", texto: "Djavan" },
+    ]);
+    assert.equal(antigo.livre, "");
+    const novo = separarObservacoes("Cadastro feito pela paciente no link.\nComo conheceu: indicacao\nResultado esperado: pele lisa\nPrefere horário de manhã");
+    assert.deepEqual(novo.respostas.map((r) => r.texto), ["Indicação de alguém", "pele lisa"]);
+    assert.equal(novo.livre, "Prefere horário de manhã", "o que a clínica escreveu continua livre");
+    assert.deepEqual(separarObservacoes("Alérgica a látex"), { viaLink: false, respostas: [], livre: "Alérgica a látex" });
+    assert.deepEqual(separarObservacoes(null), { viaLink: false, respostas: [], livre: "" });
+    assert.match(src("js/views/cliente-perfil.views.js"), /grupo\("O que a paciente contou no link"/);
+  });
+
+  it("foto: só JPEG pequeno e caminho dentro da pasta da clínica", () => {
+    const jpeg = "data:image/jpeg;base64," + "/9j/" + "A".repeat(2000);
+    assert.equal(conferirFotoCadastro(jpeg).ok, true);
+    assert.equal(conferirFotoCadastro("data:image/png;base64,iVBORw0KGgo" + "A".repeat(2000)).ok, false);
+    assert.equal(conferirFotoCadastro("data:image/jpeg;base64," + "A".repeat(2000)).ok, false, "não começa como JPEG");
+    assert.equal(conferirFotoCadastro("data:image/jpeg;base64,/9j/" + "A".repeat(Math.ceil((FOTO_CADASTRO_MAX_BYTES * 4) / 3) + 8)).ok, false, "grande demais");
+    assert.equal(conferirFotoCadastro("").ok, false);
+    assert.equal(caminhoFotoCadastro(ORG, REF), `${ORG}/cadastro-link/${REF.toLowerCase()}.jpg`);
+    assert.equal(caminhoFotoCadastro("../outra", REF), "");
+    assert.equal(caminhoFotoCadastro(ORG, "../../x"), "");
+    assert.equal(normalizarCadastro({ ...base, foto_ref: REF }).dados.foto_ref, REF.toLowerCase());
+    assert.equal(normalizarCadastro({ ...base, foto_ref: "x/y.jpg" }).dados.foto_ref, null);
+    assert.equal(normalizarCadastro(base).dados.foto_ref, null, "foto é opcional");
+  });
+
+  it("servidor recebe a foto com teto e o cadastro segue se a foto falhar", async () => {
+    const rota = src("routes/cadastro-foto.js");
+    assert.match(rota, /conferirFotoCadastro\(req\.body\?\.foto\)/);
+    assert.match(rota, /if \(!org\) return res\.status\(400\)/);
+    assert.match(rota, /hoje >= TETO_DIA/);
+    assert.match(rota, /upsert: false/);
+    assert.match(src("server.js"), /useApi\("post", "\/api\/cadastro-foto"/);
+    const { bucketForPath } = await import("../lib/http-rate-limit.js");
+    assert.equal(bucketForPath("/api/cadastro-foto"), "portal");
+    const pagina = src("js/public/cadastro.js");
+    assert.match(pagina, /dados\.foto_ref = await enviarFoto\(\);/);
+    assert.match(pagina, /catch \(_\) \{\s+return null;/);
+  });
+
+  it("banco: foto só na ficha nova e só se o arquivo existe; coluna de visto; como conheceu em linha própria", () => {
+    assert.match(sql, /ADD COLUMN IF NOT EXISTS cadastro_visto_em timestamptz/);
+    assert.match(sql, /v_foto := lower\(p_org_id::text\) \|\| '\/cadastro-link\/' \|\| v_foto \|\| '\.jpg';/);
+    assert.match(sql, /NOT EXISTS \(SELECT 1 FROM storage\.objects o WHERE o\.bucket_id = 'client-photos' AND o\.name = v_foto\)/);
+    assert.ok(sql.indexOf("v_foto :=") > sql.indexOf("RETURN 'ok';"), "quem já é paciente sai antes: a foto não toca ficha existente");
+    assert.match(sql, /cadastro_origem, avatar_url\s+\) VALUES/);
+    assert.match(sql, /coalesce\(E'\\nComo conheceu: ' \|\| v_como, ''\)/);
+    const updates = sql.match(/UPDATE public\.clients[\s\S]*?;/g) || [];
+    assert.equal(updates.length, 1);
+    assert.doesNotMatch(updates[0], /avatar_url|name|phone/);
+    assert.match(sql, /SECURITY DEFINER\s+SET search_path = public/);
+    assert.ok(src("supabase/migrations/20261207100000_cadastro_link_foto_visto.sql").includes(sql));
+    assert.match(src("supabase/migrations/README.md"), /20261207100000_cadastro_link_foto_visto\.sql/);
+  });
+});
+
+describe("Convite da equipe — quando o e-mail não sai", async () => {
+  const { getAppUrl, motivoFalhaEmail } = await import("../routes/send-invite-email.js");
+
+  it("link do e-mail sempre com https, mesmo com o domínio cru da Vercel", () => {
+    assert.equal(getAppUrl({ VERCEL_URL: "skinclinic.vercel.app" }), "https://skinclinic.vercel.app");
+    assert.equal(getAppUrl({ BASE_URL: "https://app.clinica.com/" }), "https://app.clinica.com");
+    assert.equal(getAppUrl({}, "https://origem.app"), "https://origem.app");
+    assert.equal(getAppUrl({}), "https://seu-dominio.com");
+  });
+
+  it("diz o motivo e a tela oferece o convite pelo WhatsApp", () => {
+    assert.equal(motivoFalhaEmail(403, { message: "You can only send testing emails to your own email address" }), "remetente_teste");
+    assert.equal(motivoFalhaEmail(401, { message: "API key is invalid" }), "chave_invalida");
+    assert.equal(motivoFalhaEmail(500, {}), "falha");
+    assert.match(src("routes/send-invite-email.js"), /sent: false, motivo: "sem_chave"/);
+    const team = src("js/views/team.views.js");
+    assert.match(team, /mostrarConviteSemEmail\(\{ email, orgName, motivo: res\.ok \? json\.motivo : "falha" \}\)/);
+    assert.match(team, /wa\.me\/\?text=\$\{encodeURIComponent\(texto\)\}/);
+  });
+});

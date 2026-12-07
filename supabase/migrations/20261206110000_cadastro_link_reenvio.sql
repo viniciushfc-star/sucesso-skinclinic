@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-cadastro-link-reenvio-colar.sql (entrou no projeto em 2026-12-06).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode no SQL Editor.
+-- Aplicado no banco em 2026-12-07 (rodado no SQL Editor).
 -- ============================================================
 -- Link de cadastro: avisar a clínica quando quem já é paciente preenche de novo.
 --   Antes: o envio de quem já tinha ficha (mesmo WhatsApp ou e-mail) sumia

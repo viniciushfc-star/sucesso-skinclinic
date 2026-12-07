@@ -11,10 +11,22 @@ import { ALLOWED_STORED_ROLES, inviteRoleLabel } from "../js/core/permissions.ma
 const RESEND_API_URL = "https://api.resend.com/emails";
 const FROM_EMAIL = process.env.INVITE_EMAIL_FROM || "SkinClinic <onboarding@resend.dev>";
 
-function getAppUrl() {
-  const base = process.env.BASE_URL || process.env.VERCEL_URL;
-  if (base) return base.replace(/\/$/, "");
-  return "https://seu-dominio.com";
+/** Endereço do app para o link do e-mail. A Vercel entrega o domínio sem "https://". */
+export function getAppUrl(env = process.env, origin = "") {
+  const base = String(env.BASE_URL || env.VERCEL_PROJECT_PRODUCTION_URL || env.VERCEL_URL || origin || "").trim();
+  if (!base) return "https://seu-dominio.com";
+  return (/^https?:\/\//i.test(base) ? base : `https://${base}`).replace(/\/$/, "");
+}
+
+/**
+ * Por que o e-mail não saiu, em palavra que a tela entende.
+ * remetente_teste = a conta do Resend ainda usa o remetente de teste (só entrega para o dono da conta).
+ */
+export function motivoFalhaEmail(status, data) {
+  const texto = `${data?.name || ""} ${data?.message || ""}`.toLowerCase();
+  if (status === 403 || /testing emails|verify a domain|domain is not verified/.test(texto)) return "remetente_teste";
+  if (status === 401 || /api key/.test(texto)) return "chave_invalida";
+  return "falha";
 }
 
 export default async function sendInviteEmail(req, res) {
@@ -38,7 +50,7 @@ export default async function sendInviteEmail(req, res) {
     return res.status(400).json({ error: "Função inválida" });
   }
 
-  const appUrl = getAppUrl();
+  const appUrl = getAppUrl(process.env, req.headers?.origin);
   const roleLabel = inviteRoleLabel(storedRole);
   const clinicName = orgName && String(orgName).trim() ? String(orgName).trim() : "a clínica";
 
@@ -64,7 +76,7 @@ export default async function sendInviteEmail(req, res) {
   const apiKey = process.env.RESEND_API_KEY;
   if (!apiKey || apiKey.trim() === "") {
     console.warn("[send-invite-email] RESEND_API_KEY não configurada. Configure em .env para enviar e-mails. Convite foi registrado no sistema.");
-    return res.status(200).json({ ok: true, sent: false, message: "Convite registrado; e-mail não enviado (configure RESEND_API_KEY)." });
+    return res.status(200).json({ ok: true, sent: false, motivo: "sem_chave", message: "Convite registrado; e-mail não enviado (configure RESEND_API_KEY)." });
   }
 
   try {
@@ -85,12 +97,12 @@ export default async function sendInviteEmail(req, res) {
     const data = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("[send-invite-email] Resend error", response.status, data);
-    return res.status(500).json({ error: "Falha ao enviar e-mail", sent: false });
+      return res.status(200).json({ ok: true, sent: false, motivo: motivoFalhaEmail(response.status, data) });
     }
     return res.status(200).json({ ok: true, sent: true, id: data.id });
   } catch (err) {
     console.error("[send-invite-email]", err);
-    return res.status(500).json({ error: "Erro ao enviar e-mail", sent: false });
+    return res.status(200).json({ ok: true, sent: false, motivo: "falha" });
   }
 }
 
