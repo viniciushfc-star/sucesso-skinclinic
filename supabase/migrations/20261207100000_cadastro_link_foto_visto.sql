@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-cadastro-link-foto-visto-colar.sql (entrou no projeto em 2026-12-07).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: cole o script colar no SQL Editor e rode.
+-- Aplicado no banco em 2026-12-07 (rodado no SQL Editor).
 -- ============================================================
 -- Link de cadastro: foto do rosto, cadastro "novo" e observações separadas.
 --   1) cadastro_visto_em: fica vazio até alguém da clínica abrir a ficha que
