@@ -621,7 +621,8 @@ async function renderWeekGrid(professionalId = null) {
         .filter((b) => rangesOverlap(hourStart.getTime(), hourEnd.getTime(), new Date(b.start_at).getTime(), new Date(b.end_at).getTime()))
         .map((b) => htmlWeekOcupado(b))
         .join("")
-      html += `<div class="agenda-week-cell" data-date="${ds}" data-hour="${hh}:00">${clinicBlocks}${ocupados}</div>`
+      // "is-selected" marca a coluna do dia escolhido: no celular só ela aparece (ver CSS da agenda).
+      html += `<div class="agenda-week-cell${ds === selectedDate ? " is-selected" : ""}" data-date="${ds}" data-hour="${hh}:00">${clinicBlocks}${ocupados}</div>`
     }
     html += `</div>`
   }
