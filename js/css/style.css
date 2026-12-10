@@ -6078,3 +6078,10 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 @media (max-width:640px){
   .agenda-atelier .agenda-toolbar-bloquear{ padding:0.45rem 0.6rem; font-size:0.85rem; }
 }
+
+/* Estúdio de injetáveis — cartão na ficha (lote 125) */
+.estudio-inj-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--sc-teal, #0f5c62); background: var(--sc-teal-soft, #e4f1f1); }
+.estudio-inj-card > div { flex: 1 1 260px; }
+.estudio-inj-card-titulo { margin: 0 0 2px; font-weight: 700; color: var(--sc-teal-deep, #0a4247); }
+.estudio-inj-card-txt { margin: 0; font-size: 13px; line-height: 1.45; color: var(--sc-ink-muted, #5c534c); }
+.anamnese-registro-estudio { margin: 6px 0; }
