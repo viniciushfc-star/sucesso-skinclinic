@@ -10,6 +10,8 @@ import { getCameraStream } from "../utils/camera.js";
 import { uploadFotoAnamnese } from "../services/anamnesis.service.js";
 import { signedStorageUrl } from "../core/storage-url.js";
 import { preCarregarRosto, detectarRosto, detectarRostoVideo } from "../utils/face-landmarks.js";
+import { apiFetch } from "../core/api-fetch.js";
+import { payloadRevisaoIa, revisarPlanoInjetaveis, textoProntuarioInjetaveis } from "../utils/revisao-injetaveis.js";
 import {
   APLICACOES,
   PRODUTOS_ESTUDIO,
@@ -75,7 +77,10 @@ function planoInterno(p) {
  * @param {object} [o.anterior]  plano da sessão anterior, para sobrepor/comparar
  * @param {Array}  [o.alertas]   alertas da anamnese ({nivel, texto})
  * @param {boolean}[o.somenteLeitura]
+ * @param {object} [o.ficha]     respostas da anamnese (para a revisão)
+ * @param {Array}  [o.historico] sessões anteriores [{data, plano}]
  * @param {(plano:object)=>void} [o.onSalvar]
+ * @param {(texto:string)=>void} [o.onTexto]  coloca o texto do prontuário na ficha
  */
 export function abrirEstudioInjetaveis(o = {}) {
   garantirCss();
@@ -95,6 +100,7 @@ export function abrirEstudioInjetaveis(o = {}) {
     desenho: null,
     mudou: false,
     ocupado: "",
+    ia: null,
   };
   const firstWithPhoto = VISTAS_ESTUDIO.find((v) => st.plano.vistas[v.id]);
   if (firstWithPhoto) st.vista = firstWithPhoto.id;
@@ -421,6 +427,7 @@ export function abrirEstudioInjetaveis(o = {}) {
     const v = st.plano.vistas.frontal;
     const a = v?.lm ? analiseFacial(v.lm, v.w, v.h) : null;
     const br = (n) => (n == null ? "—" : String(n).replace(".", ","));
+    const texto = textoProntuarioInjetaveis(st.plano);
     return `
       <div class="ei-bloco">
         <span class="ei-rotulo">Totais</span>
@@ -439,6 +446,15 @@ export function abrirEstudioInjetaveis(o = {}) {
         </dl>
         <p class="ei-mini">Referências de proporção são guias, não metas. Medidas em mm partem de uma distância média entre os olhos.</p>
       </div>` : ""}
+      ${texto ? `<div class="ei-bloco">
+        <span class="ei-rotulo">Texto para o prontuário</span>
+        <pre class="ei-texto">${esc(texto)}</pre>
+        <div class="ei-pills">
+          <button type="button" class="ei-btn" data-acao="copiar-texto">Copiar</button>
+          ${!st.ro && o.onTexto ? `<button type="button" class="ei-btn" data-acao="texto-ficha">Colocar na anotação da ficha</button>` : ""}
+        </div>
+        <p class="ei-mini">Montado a partir das marcações, sem IA. Confira antes de salvar.</p>
+      </div>` : ""}
     `;
   }
 
@@ -453,8 +469,28 @@ export function abrirEstudioInjetaveis(o = {}) {
         return r?.nivel ? { m, r } : null;
       })
       .filter(Boolean);
+    const revisao = revisao_();
+    const cobertos = new Set(revisao.length ? ["gestante", "amamentando", "anticoagulante", "alergia_anestesico", "herpes"] : []);
+    const anamnese = (o.alertas || []).filter((a) => !cobertos.has(a.chave));
+    const rotuloNivel = { bloqueio: "Não aplicar", alto: "Alto", atencao: "Atenção", info: "Info" };
     return `
-      ${(o.alertas || []).length ? `<div class="ei-bloco"><span class="ei-rotulo">Da anamnese</span><ul class="ei-alertas">${o.alertas.map((a) => `<li class="ei-alerta ei-alerta--${esc(a.nivel)}">${esc(a.texto)}</li>`).join("")}</ul></div>` : ""}
+      <div class="ei-bloco">
+        <span class="ei-rotulo">Revisão do plano</span>
+        ${revisao.length
+          ? `<ul class="ei-revisao">${revisao.map((a) => `<li class="ei-rev ei-rev--${a.nivel}">${a.marca_id ? `<button type="button" class="ei-rev-btn" data-ir="${esc(a.marca_id)}">` : "<span>"}<span class="ei-risco-tag ei-risco-tag--${a.nivel === "bloqueio" ? "alto" : a.nivel}">${rotuloNivel[a.nivel]}</span> ${esc(a.texto)}${a.marca_id ? "</button>" : "</span>"}</li>`).join("")}</ul>`
+          : `<p class="ei-mini">${st.plano.marcas.length ? "Nenhum ponto de atenção pelas regras de segurança." : "Marque o plano para a revisão começar."}</p>`}
+        ${st.ro || !st.plano.marcas.length ? "" : `
+        <button type="button" class="ei-btn" data-acao="ia-revisar"${st.ia?.carregando ? " disabled" : ""}>${st.ia?.carregando ? "Revisando…" : "Segunda opinião da IA"}</button>
+        <p class="ei-mini">Vai para a IA só: regiões, produtos, doses, técnica, distâncias e respostas sim/não. Sem nome e sem foto. A IA não sugere dose.</p>`}
+        ${st.ia?.erro ? `<p class="ei-risco ei-risco--atencao">${esc(st.ia.erro)}</p>` : ""}
+        ${st.ia?.consideracoes ? `<div class="ei-ia">
+          <span class="ei-rotulo">Segunda opinião (IA)</span>
+          ${st.ia.consideracoes.length ? `<ul class="ei-revisao">${st.ia.consideracoes.map((c) => `<li class="ei-rev ei-rev--${c.nivel}"><span><span class="ei-risco-tag ei-risco-tag--${c.nivel}">${rotuloNivel[c.nivel]}</span> ${esc(c.texto)}</span></li>`).join("")}</ul>` : `<p class="ei-mini">Nada a acrescentar às regras.</p>`}
+          ${st.ia.perguntas?.length ? `<span class="ei-rotulo">Vale perguntar ao paciente</span><ul class="ei-alertas">${st.ia.perguntas.map((q) => `<li>${esc(q)}</li>`).join("")}</ul>` : ""}
+          <p class="ei-mini">Sugestão de apoio. A decisão é de quem aplica.</p>
+        </div>` : ""}
+      </div>
+      ${anamnese.length ? `<div class="ei-bloco"><span class="ei-rotulo">Da anamnese</span><ul class="ei-alertas">${anamnese.map((a) => `<li class="ei-alerta ei-alerta--${esc(a.nivel)}">${esc(a.texto)}</li>`).join("")}</ul></div>` : ""}
       <div class="ei-bloco">
         <span class="ei-rotulo">Antes de aplicar</span>
         ${itens.map((i) => `<label class="ei-check"><input type="checkbox" data-check="${i.id}"${st.plano.checklist[i.id] ? " checked" : ""}${st.ro ? " disabled" : ""}> ${esc(i.texto)}</label>`).join("")}
@@ -466,6 +502,24 @@ export function abrirEstudioInjetaveis(o = {}) {
       </div>
       ${st.plano.intercorrencias.length ? `<div class="ei-bloco"><span class="ei-rotulo">Intercorrências registradas</span>${st.plano.intercorrencias.map((i) => `<p class="ei-mini">${esc(new Date(i.inicio).toLocaleString("pt-BR"))} · ${i.passos.length}/${PROTOCOLO_OCLUSAO.length} passos${i.obs ? " · " + esc(i.obs) : ""}</p>`).join("")}</div>` : ""}
     `;
+  }
+
+  function revisao_() {
+    return revisarPlanoInjetaveis({ plano: st.plano, ficha: o.ficha || {}, historico: o.historico || [] });
+  }
+
+  async function pedirRevisaoIa() {
+    st.ia = { carregando: true };
+    renderPainel();
+    try {
+      const resumo = payloadRevisaoIa({ plano: st.plano, ficha: o.ficha || {}, historico: o.historico || [], alertas: revisao_() });
+      const r = await apiFetch("/api/injetaveis-revisao", { method: "POST", json: { resumo } });
+      const j = await r.json().catch(() => ({}));
+      st.ia = r.ok ? { consideracoes: j.consideracoes || [], perguntas: j.perguntas || [] } : { erro: j.error || "A IA não respondeu agora." };
+    } catch (_) {
+      st.ia = { erro: "A IA não respondeu agora. As regras de segurança continuam valendo." };
+    }
+    if (st.aba === "seguranca") renderPainel();
   }
 
   function painelConsulta() {
@@ -806,6 +860,16 @@ export function abrirEstudioInjetaveis(o = {}) {
       return renderTudo();
     }
     if (acao === "emergencia") return abrirEmergencia();
+    if (acao === "ia-revisar") return pedirRevisaoIa();
+    if (acao === "copiar-texto") {
+      navigator.clipboard?.writeText(textoProntuarioInjetaveis(st.plano)).then(() => toast("Texto copiado."), () => toast("Não consegui copiar.", "warn"));
+      return;
+    }
+    if (acao === "texto-ficha") {
+      o.onTexto?.(textoProntuarioInjetaveis(st.plano));
+      toast("Texto colocado na anotação da ficha.");
+      return;
+    }
     if (acao === "camera") return abrirCamera();
     if (acao === "enviar") return $("[data-arquivo]").click();
     if (acao === "refazer") {

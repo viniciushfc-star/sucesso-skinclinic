@@ -159,4 +159,12 @@ body.ei-aberto { overflow: hidden; }
   .ei-painel { width: 100%; overflow: visible; }
 }
 .ei button { margin: 0; font-weight: 500; letter-spacing: normal; }
+.ei-revisao { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ei-rev > span, .ei-rev-btn { display: block; width: 100%; text-align: left; padding: 8px 10px; border-radius: 8px; font: inherit; font-size: 13px; line-height: 1.45; border: 0; color: inherit; background: var(--sc-paper-2, #faf7f2); }
+.ei-rev-btn { cursor: pointer; }
+.ei-rev--bloqueio > span, .ei-rev--bloqueio .ei-rev-btn, .ei-rev--alto > span, .ei-rev--alto .ei-rev-btn { background: #f8e9e9; }
+.ei-rev--atencao > span, .ei-rev--atencao .ei-rev-btn { background: #fbf1e2; }
+.ei-risco-tag--info { background: #e4eef4; color: #1d4e6b; }
+.ei-ia { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--sc-line-strong, rgba(28,22,18,.14)); display: flex; flex-direction: column; gap: 6px; }
+.ei-texto { margin: 0; padding: 10px; border-radius: 8px; background: var(--sc-paper-2, #faf7f2); font: 12.5px/1.5 var(--sc-font, Inter, sans-serif); white-space: pre-wrap; max-height: 260px; overflow-y: auto; }
 .ei .ei-btn--primario, .ei .ei-btn--alerta { font-weight: 600; }

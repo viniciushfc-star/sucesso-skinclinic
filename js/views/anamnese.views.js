@@ -1159,7 +1159,16 @@ export async function init() {
         plano: plano || estudioPlano,
         anterior: ant,
         alertas: somenteLeitura ? [] : alertasContraindicacao(getFichaFromForm("rosto_injetaveis"), { area: "rosto_injetaveis" }),
+        ficha: somenteLeitura ? {} : getFichaFromForm("rosto_injetaveis"),
+        historico: (lastRegistrosList || [])
+          .filter((r) => planoTemConteudo(r.ficha?.planejamento_foto) && r.ficha.planejamento_foto !== plano)
+          .map((r) => ({ data: r.created_at, plano: r.ficha.planejamento_foto })),
         somenteLeitura,
+        onTexto: (texto) => {
+          const el = document.getElementById("anamneseConteudo");
+          if (!el || !texto) return;
+          el.value = el.value.trim() ? el.value.trimEnd() + "\n\n" + texto : texto;
+        },
         onSalvar: (p) => {
           estudioPlano = p;
           document.getElementById("anamneseFaceMapWrap")?._atualizarEstudio?.();
