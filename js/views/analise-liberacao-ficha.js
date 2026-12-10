@@ -3,6 +3,7 @@
  * Sem liberação a paciente não envia, e a IA não é chamada (controle de custo).
  */
 
+import { AVISO_IA_CLINICA } from "../utils/avisos-legais.js";
 import { cancelarLiberacao, contarLiberacoesPendentes, liberarAnalise } from "../services/analise-pele.service.js";
 import { createClientPortalSession } from "../services/clientes.service.js";
 import { mostrarLinkPortalCadastro } from "../utils/portal-link-cadastro.js";
@@ -20,6 +21,7 @@ export async function montarLiberacaoAnaliseFicha(el, client, { canEdit = false,
   el.innerHTML = `
     <h4 class="cliente-contratos-titulo">Análise de pele pelo portal</h4>
     <p class="client-hint">A paciente só envia fotos para análise quando você libera. Cada liberação vale um envio e uma chamada à IA.</p>
+    <p class="client-hint aviso-legal">${AVISO_IA_CLINICA}</p>
     <p class="cliente-liberacao-status">${pendentes ? `<strong>${pendentes} liberada(s)</strong>, aguardando a paciente enviar.` : "Nenhuma análise liberada no momento."}</p>
     ${canEdit ? `<div class="cliente-consent-actions">
       <button type="button" class="btn-secondary btn-sm" id="btnLiberarAnalise">Liberar análise de pele</button>

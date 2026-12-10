@@ -31,6 +31,7 @@ import { bindMapa3d, htmlToolbarMapa3d } from "../utils/mapa-3d.js";
 import { htmlMapaAnatomico, bindMapaAnatomicoFicha } from "../utils/mapa-anatomico-ui.js";
 import { montarProntuarioVisual3d, serializarMarcacoes } from "../utils/anatomia-marcacoes.js";
 import { gravarMarcacoesMapa } from "../services/mapa-anatomico.service.js";
+import { planoTemConteudo, resumoDoPlano } from "../utils/estudio-injetaveis.js";
 import { AGUA_OPCOES, PERGUNTAS_SEGURANCA as PS, alertasContraindicacao, camposParaSexo, respostasParaCopiar, DECLARACAO_ANAMNESE, CHAVE_ASSINATURA, montarAssinaturaAnamnese, conferirAssinaturaAnamnese } from "../utils/anamnese-ficha.js";
 import { criarQuadroAssinatura } from "../ui/quadro-assinatura.js";
 import { nomeCompletoValido } from "../utils/contrato.js";
@@ -254,6 +255,8 @@ export async function init() {
 
   let currentClientId = sessionStorage.getItem(STORAGE_CLIENT) || "";
   let lastRegistrosList = [];
+  /** Plano do estúdio de injetáveis (foto do paciente) ainda não salvo na ficha. */
+  let estudioPlano = null;
   const fotoPick = { antes: new Set(), depois: new Set() };
 
   // Assinatura da paciente na ficha (opcional). O quadro só é criado quando aberto,
@@ -519,7 +522,14 @@ export async function init() {
         const roleMapa = await getRole();
         canEditMapa = roleMapa !== "viewer";
       } catch (_) {}
-      faceWrap.innerHTML = htmlMapaAnatomico() + `
+      faceWrap.innerHTML = `
+        <section class="estudio-inj-card">
+          <div>
+            <p class="estudio-inj-card-titulo">Estúdio de injetáveis</p>
+            <p class="estudio-inj-card-txt" data-estudio-resumo></p>
+          </div>
+          <button type="button" class="btn-primary" data-abrir-estudio>${canEditMapa ? "Planejar na foto do paciente" : "Ver planejamento na foto"}</button>
+        </section>` + htmlMapaAnatomico() + `
         <details class="mapa-anatomico-fallback" data-mapa-2d-fallback>
         <summary>Carta 2D para impressão e leitura acessível</summary>
         <p class="anamnese-face-map-title">Imprimir achata em 2D. Tracejado = planejado; preenchido = já aplicado. Use o modelo 3D acima para marcar na pele.</p>
@@ -566,6 +576,16 @@ export async function init() {
         </details>
       `;
       fichaCamposEl.appendChild(faceWrap);
+      estudioPlano = null;
+      faceWrap._atualizarEstudio = () => {
+        const el = faceWrap.querySelector("[data-estudio-resumo]");
+        if (!el) return;
+        el.textContent = planoTemConteudo(estudioPlano)
+          ? resumoDoPlano(estudioPlano) + ". Entra no prontuário ao salvar a ficha."
+          : "Foto padronizada com guia, pontos presos ao rosto, zonas de risco e músculos estimados, medidas e modo consulta para mostrar ao paciente.";
+      };
+      faceWrap._atualizarEstudio();
+      faceWrap.querySelector("[data-abrir-estudio]")?.addEventListener("click", () => abrirEstudio({ somenteLeitura: !canEditMapa }));
 
       let pontos = []; // { id, mapa, vista, x_pct, y_pct, produto, quantidade, unidade, observacao, status }
       let selectedPontoId = null;
@@ -925,6 +945,7 @@ export async function init() {
         ficha.pontos_aplicacao = serializarMarcacoes(pts);
         ficha.prontuario_visual_3d = montarProntuarioVisual3d({ clientId: currentClientId, marks: pts });
       }
+      if (planoTemConteudo(estudioPlano)) ficha.planejamento_foto = estudioPlano;
     }
     return ficha;
   }
@@ -968,6 +989,8 @@ export async function init() {
     }
     sincronizarSimNao(fichaCamposEl);
     if (slug === "rosto_injetaveis") {
+      estudioPlano = planoTemConteudo(ficha.planejamento_foto) ? ficha.planejamento_foto : null;
+      document.getElementById("anamneseFaceMapWrap")?._atualizarEstudio?.();
       const pts = ficha.pontos_aplicacao;
       if (Array.isArray(pts) && pts.length > 0) {
         const wrap = document.getElementById("anamneseFaceMapWrap");
@@ -1118,6 +1141,46 @@ export async function init() {
     btn.addEventListener("click", () => abrirCamera(btn.dataset.momento || "antes", btn.dataset.facing || "user"));
   });
 
+  /** Abre o estúdio de injetáveis (carregado só quando usado). */
+  async function abrirEstudio({ somenteLeitura = false, plano = null, anterior } = {}) {
+    if (!currentClientId) {
+      toast("Selecione o cliente primeiro.", "warn");
+      return;
+    }
+    try {
+      const { abrirEstudioInjetaveis } = await import("../ui/estudio-injetaveis.js");
+      const ant = anterior !== undefined
+        ? anterior
+        : (lastRegistrosList || []).find((r) => planoTemConteudo(r.ficha?.planejamento_foto))?.ficha?.planejamento_foto || null;
+      const nome = document.getElementById("anamneseClientName")?.textContent?.trim() || clienteSelect?.selectedOptions?.[0]?.textContent || "";
+      abrirEstudioInjetaveis({
+        clientId: currentClientId,
+        clienteNome: nome,
+        plano: plano || estudioPlano,
+        anterior: ant,
+        alertas: somenteLeitura ? [] : alertasContraindicacao(getFichaFromForm("rosto_injetaveis"), { area: "rosto_injetaveis" }),
+        ficha: somenteLeitura ? {} : getFichaFromForm("rosto_injetaveis"),
+        historico: (lastRegistrosList || [])
+          .filter((r) => planoTemConteudo(r.ficha?.planejamento_foto) && r.ficha.planejamento_foto !== plano)
+          .map((r) => ({ data: r.created_at, plano: r.ficha.planejamento_foto })),
+        somenteLeitura,
+        onTexto: (texto) => {
+          const el = document.getElementById("anamneseConteudo");
+          if (!el || !texto) return;
+          el.value = el.value.trim() ? el.value.trimEnd() + "\n\n" + texto : texto;
+        },
+        onSalvar: (p) => {
+          estudioPlano = p;
+          document.getElementById("anamneseFaceMapWrap")?._atualizarEstudio?.();
+          toast("Plano levado para a ficha. Clique em Salvar ficha para gravar no prontuário.");
+        },
+      });
+    } catch (e) {
+      console.error("[ANAMNESE] estúdio", e);
+      toast("Não foi possível abrir o estúdio agora.", "error");
+    }
+  }
+
   async function loadRegistros() {
     const funcaoId = funcaoSelect.value;
     if (!funcaoId || !currentClientId) return;
@@ -1128,6 +1191,16 @@ export async function init() {
         ? "<p class=\"anamnese-empty\">Nenhum registro ainda para esta área.</p>"
         : list.map((r) => renderRegistroItem(r, list)).join("");
       conferirAssinaturas(list);
+      registrosEl.querySelectorAll("[data-ver-estudio]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.closest(".anamnese-registro")?.dataset.id;
+          const idx = list.findIndex((r) => String(r.id) === String(id));
+          const reg = list[idx];
+          if (!reg?.ficha?.planejamento_foto) return;
+          const anterior = list.slice(idx + 1).find((r) => planoTemConteudo(r.ficha?.planejamento_foto))?.ficha?.planejamento_foto || null;
+          abrirEstudio({ somenteLeitura: true, plano: reg.ficha.planejamento_foto, anterior });
+        });
+      });
       registrosEl.querySelectorAll(".anamnese-foto-download").forEach((btn) => {
         btn.addEventListener("click", () => {
           downloadImageUrl(btn.getAttribute("data-url"), btn.getAttribute("data-name") || "foto.jpg");
@@ -1237,6 +1310,10 @@ export async function init() {
         ? `<img src="${escapeHtml(v.imagem)}" alt="Assinatura de ${escapeHtml(v.nome || "paciente")}" class="anamnese-registro-assinatura-img">`
         : "";
       return `<div class="anamnese-registro-assinatura"><p><strong>Assinada pela paciente:</strong> ${escapeHtml(v.nome || "")}${quando ? " em " + escapeHtml(quando) : ""}</p>${img}<p class="anamnese-assin-verif" data-assin-verif></p></div>`;
+    }
+    if (k === "planejamento_foto") {
+      if (!planoTemConteudo(v)) return "";
+      return `<p class="anamnese-registro-estudio"><strong>Planejamento na foto:</strong> ${escapeHtml(resumoDoPlano(v))} <button type="button" class="btn-link" data-ver-estudio>Ver na foto</button></p>`;
     }
     if (k === "pontos_aplicacao" && Array.isArray(v) && v.length > 0) {
       const byMapa = {};

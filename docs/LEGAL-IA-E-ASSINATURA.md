@@ -1,0 +1,66 @@
+# IA com fotos de pacientes e assinatura eletrônica — o que vale e o que avisar
+
+> Não é parecer jurídico. Serve para o dono do SkinClinic e para as clínicas
+> levarem ao advogado. Os textos da tela ficam em `js/utils/avisos-legais.js`.
+
+## 1. Fotos e dados enviados à IA (LGPD)
+
+**Quem é quem**
+
+| Papel na LGPD | Quem |
+|---|---|
+| Controladora (decide o uso) | A clínica |
+| Operadora (trata em nome da clínica) | SkinClinic |
+| Suboperadora | OpenAI (serviço de IA), Supabase (banco/fotos), Vercel (servidor) |
+
+Foto de rosto e dado de pele são **dados de saúde = dado pessoal sensível**
+(art. 5º, II e art. 11). A base usada é o **consentimento específico e destacado**
+da paciente (art. 11, I), colhido no portal antes do envio, e a tutela da saúde
+pelo profissional (art. 11, II, "f") para o uso dentro do atendimento.
+
+**O que o app já faz**
+
+- A paciente só envia fotos quando a clínica libera e marca a autorização
+  (texto `CONSENTIMENTO_IA_FOTOS`, versão `VERSAO_CONSENTIMENTO_IA`).
+- Para a IA vão só as fotos e as respostas do questionário — sem nome, CPF ou
+  telefone. A identificação usada no controle de custo é `org:<id da clínica>`.
+- As chamadas à OpenAI saem com `store: false` (`lib/openai-client.js`): o pedido
+  não fica guardado para avaliação nem treino. Pela política da API, dados enviados
+  pela API não são usados para treinar modelos.
+- O resultado da IA é rascunho para a equipe; a paciente só vê o texto validado.
+- A revisão de injetáveis manda só marcações e respostas da ficha, sem dados pessoais.
+
+**O que depende do dono do SkinClinic (checklist)**
+
+1. Aceitar o **Data Processing Addendum (DPA) da OpenAI** na conta da API
+   (painel da OpenAI → Settings → Organization → Data controls / DPA). Guardar o PDF.
+2. Se possível, pedir à OpenAI **retenção zero** (Zero Data Retention) para a conta.
+3. Ter um **contrato de operador** com cada clínica (pode ser uma cláusula nos
+   termos de uso do SkinClinic) dizendo: o SkinClinic trata os dados em nome da
+   clínica, lista os suboperadores acima, informa a **transferência internacional**
+   (art. 33 — OpenAI e Vercel nos EUA) com base em cláusulas contratuais, prazo de
+   guarda e exclusão a pedido, e aviso de incidente.
+4. Publicar a **lista de suboperadores** na política de privacidade.
+5. Revisar com advogado o texto `CONSENTIMENTO_IA_FOTOS` e, ao mudar, trocar a versão.
+
+## 2. Assinatura eletrônica: simples x ICP-Brasil
+
+| Tipo | Como é | Onde vale |
+|---|---|---|
+| **Simples** (o que o app faz) | Nome completo + desenho com o dedo + data, hora, IP, aparelho e o código (SHA-256) do texto | Contratos de prestação de serviço, termos de consentimento, orçamentos. Vale como prova entre as partes (MP 2.200-2/2001, art. 10, §2º; Código Civil art. 107). Em disputa, o peso depende das provas guardadas. |
+| **Avançada** | Vínculo forte com a pessoa (ex.: gov.br, plataformas com validação de identidade) | Mais força de prova; usada por plataformas como D4Sign, Clicksign, ZapSign. |
+| **Qualificada (ICP-Brasil)** | Certificado digital (e-CPF/e-CNPJ) | Exigida por norma em alguns casos: prontuário 100% eletrônico sem papel (Res. CFM 1.821/2007 e normas equivalentes de outros conselhos), receita de medicamento controlado, documentos para órgãos públicos que a exijam (Lei 14.063/2020). |
+
+**O que a tela diz**
+
+- Para a equipe (Contratos da paciente): `AVISO_ASSINATURA_CLINICA` — é assinatura
+  simples, não ICP-Brasil; para documentos que exigem certificado, usar plataforma
+  ICP-Brasil ou papel.
+- Para a paciente (portal, antes de assinar): `AVISO_ASSINATURA_PACIENTE`.
+
+**Se quiser ir além (futuro):** integrar uma plataforma que faça assinatura avançada
+ou ICP-Brasil (ex.: ZapSign, Clicksign, D4Sign) para os documentos que exigem.
+
+## 3. Robô de atendimento no WhatsApp
+
+Ver `docs/ROBO-ATENDIMENTO.md` (aprendizado com conversas, anonimização e consentimento).

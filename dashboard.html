@@ -521,8 +521,13 @@
           </section>
           <section class="empresa-card" aria-labelledby="empresa-wa-clinica-title">
             <h3 id="empresa-wa-clinica-title" class="empresa-card-title">WhatsApp da clínica: lembrete automático</h3>
-            <p class="view-hint">Com o número oficial da clínica conectado, a paciente recebe o lembrete na véspera e no dia, com botão para confirmar a presença, sem ninguém precisar clicar.</p>
+            <p class="view-hint">Com o número oficial da clínica conectado, a paciente recebe o lembrete na véspera e no dia, com botão para confirmar a presença, sem ninguém precisar clicar. O mesmo número pode ter o <a href="#" data-view="robo-atendimento">robô de atendimento</a>.</p>
             <div id="empresaWhatsappClinica" class="wa-clinica" aria-live="polite"></div>
+          </section>
+          <section class="empresa-card" aria-labelledby="empresa-recebimentos-title">
+            <h3 id="empresa-recebimentos-title" class="empresa-card-title">Recebimentos: Pix e nota fiscal</h3>
+            <p class="view-hint">Com a conta Asaas da clínica conectada, o Pix gerado no app cai direto na conta da clínica, a baixa no financeiro é automática e a nota fiscal sai no CNPJ dela.</p>
+            <div id="empresaPagamentoConta" class="wa-clinica" aria-live="polite"></div>
           </section>
           <div class="empresa-form-actions">
             <button type="submit" id="empresaBtnSalvar" class="btn-primary">Salvar</button>
@@ -1327,6 +1332,14 @@
           <p class="view-lead">Defina textos à sua cara para envio ao cliente. O sistema só preenche o nome do cliente, data, hora, nome da clínica e link de confirmação quando aplicável.</p>
         </div>
         <div id="modelosMensagemContainer" class="modelos-mensagem-container"></div>
+      </section>
+
+      <section id="view-robo-atendimento" class="view hidden">
+        <div class="view-header">
+          <h2>Robô de atendimento</h2>
+          <p class="view-lead">Responde as pacientes no WhatsApp 24 horas: dúvidas, preços da tabela, horários e agendamento. Aprende o jeito da sua equipe e chama uma pessoa quando não sabe.</p>
+        </div>
+        <div id="roboAtendimentoContainer"></div>
       </section>
 
       <section id="view-copiloto" class="view hidden">
@@ -2141,6 +2154,12 @@
             <span class="master-settings-icon">📋</span>
             <h3>Documentos e termos</h3>
             <p>Política de privacidade, termo LGPD, contrato de prestação de serviços e políticas. Essencial para defesa judicial.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
+          <div class="master-settings-card" data-view="robo-atendimento">
+            <span class="master-settings-icon">🤖</span>
+            <h3>Robô de atendimento</h3>
+            <p>Atende no WhatsApp 24h, agenda pela agenda da clínica e aprende com a sua atendente. Você revisa o que ele aprendeu.</p>
             <button type="button" class="btn-secondary master-card-btn">Abrir</button>
           </div>
           <div class="master-settings-card" data-view="modelos-mensagem">

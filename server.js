@@ -21,7 +21,15 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-app.use(express.json({ limit: "10mb" }));
+// O aviso da Meta é conferido pela assinatura do corpo cru (X-Hub-Signature-256).
+app.use(
+  express.json({
+    limit: "10mb",
+    verify: (req, _res, buf) => {
+      if (String(req.url || "").startsWith("/api/whatsapp-webhook")) req.rawBody = buf;
+    },
+  })
+);
 app.use(express.urlencoded({ extended: true }));
 
 /* CORS: allowlist. Origin não listada não recebe ACAO. */
@@ -97,6 +105,7 @@ async function registerRoutesOnce() {
   await useApi("post", "/api/estudo-caso-esclarecer", () => import("./routes/estudo-caso-esclarecer.js"));
   await useApi("post", "/api/discussao-caso", () => import("./routes/discussao-caso.js"));
   await useApi("post", "/api/protocolo", () => import("./routes/protocolo.js"));
+  await useApi("post", "/api/injetaveis-revisao", () => import("./routes/injetaveis-revisao.js"));
   await useApi("post", "/api/pele", () => import("./routes/pele.js"));
   await useApi("post", "/api/skincare", () => import("./routes/skincare.js"));
   await useApi("post", "/api/skincare-ai", () => import("./routes/skincare.js"));
@@ -118,6 +127,12 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
   await useApi("post", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
   await useApi("post", "/api/pagamento-webhook", () => import("./routes/pagamento-webhook.js"));
+  await useApi("get", "/api/whatsapp-webhook", () => import("./routes/whatsapp-webhook.js"));
+  await useApi("post", "/api/whatsapp-webhook", () => import("./routes/whatsapp-webhook.js"));
+  await useApi("get", "/api/robo-atendimento", () => import("./routes/robo-atendimento.js"));
+  await useApi("post", "/api/robo-atendimento", () => import("./routes/robo-atendimento.js"));
+  await useApi("get", "/api/pagamento-conta", () => import("./routes/pagamento-conta.js"));
+  await useApi("post", "/api/pagamento-conta", () => import("./routes/pagamento-conta.js"));
   await useApi("get", "/api/nfse", () => import("./routes/nfse.js"));
   await useApi("get", "/api/nfse-auto", () => import("./routes/nfse-auto.js"));
   await useApi("post", "/api/nfse", () => import("./routes/nfse.js"));

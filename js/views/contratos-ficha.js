@@ -4,6 +4,7 @@
  * e editar os modelos da clínica. A paciente assina só pelo portal.
  */
 
+import { AVISO_ASSINATURA_CLINICA } from "../utils/avisos-legais.js";
 import {
   arquivarModelo,
   cancelarContrato,
@@ -86,6 +87,7 @@ export async function montarContratosFicha(el, client, { canEdit = false, toast,
   el.innerHTML = `
     <h4 class="cliente-contratos-titulo">Contratos</h4>
     <p class="client-hint">A paciente lê e assina pelo portal: nome completo e assinatura com o dedo. Guardamos data, hora, IP, aparelho e o código do texto assinado.</p>
+    <p class="client-hint aviso-legal">${AVISO_ASSINATURA_CLINICA}</p>
     <ul class="cliente-contratos-lista">${linhas}</ul>
     ${canEdit ? `<div class="cliente-consent-actions">
       <button type="button" class="btn-primary btn-sm" id="btnContratoNovo">Enviar contrato</button>
