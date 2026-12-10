@@ -322,20 +322,39 @@ function slotToRange(date, time, durationMinutes = 60) {
  * Cria um bloco de calendário externo (indisponibilidade do profissional, ex.: compromisso na agenda pessoal).
  * Usado para conciliação com agenda de freelancer (Google, etc.).
  */
-export async function createExternalBlock(userId, date, time, durationMinutes = 60) {
+export async function createExternalBlock(userId, date, time, durationMinutes = 60, origem = null) {
   const orgId = getOrgOrThrow();
   if (!userId) throw new Error("Profissional não informado para o bloqueio externo.");
   if (!date || !time) throw new Error("Data e hora são obrigatórias para o bloqueio externo.");
 
   const { start, end } = slotToRange(date, time, durationMinutes);
 
-  const { error } = await supabase.from("external_calendar_blocks").insert({
+  const row = {
     org_id: orgId,
     user_id: userId,
     start_at: start.toISOString(),
     end_at: end.toISOString(),
-  });
+  };
+  if (origem) row.origem = String(origem).slice(0, 40);
 
+  const { error } = await supabase.from("external_calendar_blocks").insert(row);
+  if (error && row.origem && /origem/i.test(error.message || "")) {
+    throw new Error("Falta rodar no Supabase o arquivo supabase-agenda-bloqueio-origem-colar.sql.");
+  }
+  if (error) throw error;
+}
+
+/** Apaga um bloqueio manual (Bluma, Poche…). Os do Google voltariam na próxima sincronização: não apaga esses. */
+export async function deleteExternalBlock(blockId) {
+  const orgId = getOrgOrThrow();
+  if (!blockId) throw new Error("Bloqueio não informado.");
+  const { error } = await supabase
+    .from("external_calendar_blocks")
+    .delete()
+    .eq("org_id", orgId)
+    .eq("id", blockId)
+    .not("origem", "is", null)
+    .neq("origem", "google");
   if (error) throw error;
 }
 
@@ -578,14 +597,18 @@ export async function listExternalBlocksForRange(startDate, endDate, professiona
   const orgId = getOrgOrThrow();
   const startIso = new Date(`${startDate}T00:00:00`).toISOString();
   const endIso = new Date(`${endDate}T23:59:59`).toISOString();
-  const { data, error } = await supabase
-    .from("external_calendar_blocks")
-    .select("start_at, end_at")
-    .eq("org_id", orgId)
-    .eq("user_id", professionalId)
-    .lt("start_at", endIso)
-    .gt("end_at", startIso)
-    .order("start_at");
+  const consulta = (cols) =>
+    supabase
+      .from("external_calendar_blocks")
+      .select(cols)
+      .eq("org_id", orgId)
+      .eq("user_id", professionalId)
+      .lt("start_at", endIso)
+      .gt("end_at", startIso)
+      .order("start_at");
+  let { data, error } = await consulta("id, start_at, end_at, origem");
+  // Banco sem a coluna origem ainda: mostra como antes.
+  if (error && /origem/i.test(error.message || "")) ({ data, error } = await consulta("id, start_at, end_at"));
   if (error) throw error;
   return data ?? [];
 }

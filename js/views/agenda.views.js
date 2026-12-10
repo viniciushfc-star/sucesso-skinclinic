@@ -33,6 +33,7 @@ import {
  checkProfessionalAvailableWithRespiro,
  getAvailableSalas,
  createExternalBlock,
+ deleteExternalBlock,
  listExternalBlocksForRange,
  markAgendaArrival,
  releaseAppointment
@@ -98,7 +99,7 @@ import { proximaAcaoDoHorario } from "../utils/sala-espera.js"
 import { filaWhatsappTemplate } from "../utils/crm-fila.js"
 import { occupyProfessionalCalendar } from "../services/google-calendar.service.js"
 import { rotuloLembrete, origemLembreteWhatsapp } from "../utils/confirmacao-tentativa.js"
-import { labelOcupadoPessoal, rangesOverlap } from "../utils/agenda-ocupacao.js"
+import { labelOcupado, isBloqueioManual, ORIGENS_BLOQUEIO, normalizarOrigemBloqueio, minutosEntre, rangesOverlap } from "../utils/agenda-ocupacao.js"
 
 /* =====================
    ESTADO (calendário + dia selecionado)
@@ -175,6 +176,8 @@ export async function init() {
 function bindUI() {
   const btnNovo = document.getElementById("btnNovoAgendamento")
   if (btnNovo) btnNovo.onclick = () => openCreateModal()
+  const btnBloq = document.getElementById("btnBloquearHorario")
+  if (btnBloq) btnBloq.onclick = () => openBloqueioModal()
 
   const prev = document.getElementById("agendaPrevMonth")
   if (prev) prev.onclick = () => { changeMonth(-1); renderCalendarAndDay() }
@@ -434,13 +437,98 @@ function htmlWeekAptBlock(apt, { showProf = false, members = [] } = {}) {
           </button>`
 }
 
+/** De quem mostrar os horários ocupados: a profissional filtrada ou, se a conta tem uma pessoa só (autônoma), ela. */
+function userIdDosBlocos(professionalId, members) {
+  if (professionalId) return professionalId
+  const lista = (members || []).filter((m) => m?.user_id)
+  return lista.length === 1 ? lista[0].user_id : null
+}
+
+function confirmarApagarBloqueio(blockId) {
+  if (!blockId) return
+  openConfirmModal("Apagar bloqueio?", "O horário volta a ficar livre na agenda.", async () => {
+    try {
+      await deleteExternalBlock(blockId)
+      closeModal()
+      toast("Bloqueio apagado.")
+      renderCalendarAndDay()
+    } catch (e) {
+      console.error("[AGENDA] apagar bloqueio", e)
+      toast("Não foi possível apagar o bloqueio.")
+    }
+  })
+}
+
+/** Modal "Bloquear horário": a profissional marca o horário que ficou ocupado em outra plataforma. */
+async function openBloqueioModal({ date, hora } = {}) {
+  const members = (await getOrgMembers().catch(() => [])) || []
+  const uid = await agendaUserId()
+  const filtro = document.getElementById("agendaFiltroProfissional")?.value?.trim() || ""
+  const padrao = filtro || uid
+  const profSelect = members.length > 1
+    ? `<label for="bloqueioProf">Profissional</label>
+       <select id="bloqueioProf">${members.map((m, i) => `<option value="${escapeHtml(m.user_id)}"${m.user_id === padrao ? " selected" : ""}>${escapeHtml(memberLabel(m, i, uid))}</option>`).join("")}</select>`
+    : ""
+  const origens = ORIGENS_BLOQUEIO.map((o, i) => `<label class="agenda-bloqueio-origem"><input type="radio" name="bloqueioOrigem" value="${escapeHtml(o)}"${i === 0 ? " checked" : ""}> ${escapeHtml(o)}</label>`).join("")
+  const h = String(hora || "09:00").slice(0, 5)
+  const [hh, mm] = h.split(":").map(Number)
+  const fimPadrao = `${String(Math.min(23, (hh || 0) + 1)).padStart(2, "0")}:${String(mm || 0).padStart(2, "0")}`
+
+  openModal(
+    "Bloquear horário",
+    `<p class="form-hint">Atendeu por outra plataforma? Marque aqui e o horário fica ocupado no SkinClinic. Sem nome de cliente.</p>
+     ${profSelect}
+     <fieldset class="agenda-bloqueio-origens"><legend>Onde foi marcado</legend>${origens}</fieldset>
+     <input type="text" id="bloqueioOutro" maxlength="40" placeholder="Nome da plataforma (opcional)" class="hidden">
+     <label for="bloqueioData">Data</label>
+     <input type="date" id="bloqueioData" value="${escapeHtml(date || selectedDate || getTodayStr())}">
+     <div class="agenda-bloqueio-horas">
+       <div><label for="bloqueioIni">Das</label><input type="time" id="bloqueioIni" value="${escapeHtml(h)}"></div>
+       <div><label for="bloqueioFim">Até</label><input type="time" id="bloqueioFim" value="${escapeHtml(fimPadrao)}"></div>
+     </div>`,
+    async () => {
+      const userId = document.getElementById("bloqueioProf")?.value || padrao
+      const escolha = document.querySelector('input[name="bloqueioOrigem"]:checked')?.value || "Outro"
+      const outro = document.getElementById("bloqueioOutro")?.value || ""
+      const origem = normalizarOrigemBloqueio(escolha === "Outro" && outro.trim() ? outro : escolha)
+      const data = document.getElementById("bloqueioData")?.value
+      const ini = document.getElementById("bloqueioIni")?.value
+      const fim = document.getElementById("bloqueioFim")?.value
+      const dur = minutosEntre(ini, fim)
+      if (!userId) return toast("Selecione a profissional.")
+      if (!data || !ini) return toast("Informe a data e o horário.")
+      if (!dur) return toast("O horário final precisa ser depois do inicial.")
+      try {
+        await createExternalBlock(userId, data, ini, dur, origem)
+        closeModal()
+        selectedDate = data
+        toast(`Horário bloqueado (${origem}).`)
+        renderCalendarAndDay()
+      } catch (e) {
+        console.error("[AGENDA] bloqueio", e)
+        toast(e?.message?.includes("supabase-agenda-bloqueio") ? e.message : "Não foi possível bloquear o horário.")
+      }
+    },
+    null,
+    { submitLabel: "Bloquear" }
+  )
+
+  const outroEl = document.getElementById("bloqueioOutro")
+  document.querySelectorAll('input[name="bloqueioOrigem"]').forEach((r) => {
+    r.onchange = () => outroEl?.classList.toggle("hidden", r.value !== "Outro" || !r.checked)
+  })
+}
+
 function htmlWeekOcupado(b) {
   const ini = new Date(b.start_at)
   const fim = new Date(b.end_at)
   const t0 = `${String(ini.getHours()).padStart(2, "0")}:${String(ini.getMinutes()).padStart(2, "0")}`
   const t1 = `${String(fim.getHours()).padStart(2, "0")}:${String(fim.getMinutes()).padStart(2, "0")}`
-  return `<span class="agenda-week-block agenda-week-block--ocupado" title="Agenda pessoal — sem detalhes">
-            <b>${escapeHtml(labelOcupadoPessoal())}</b>
+  const manual = isBloqueioManual(b) && b.id
+  const extra = manual ? ` agenda-week-block--bloqueio" data-ext-id="${escapeHtml(b.id)}` : ""
+  const title = manual ? "Bloqueio manual — toque para apagar" : "Agenda pessoal — sem detalhes"
+  return `<span class="agenda-week-block agenda-week-block--ocupado${extra}" title="${title}">
+            <b>${escapeHtml(labelOcupado(b))}</b>
             <span>${t0}–${t1}</span>
           </span>`
 }
@@ -471,6 +559,7 @@ function bindWeekGridClicks(grid, { bindDayHeads = true } = {}) {
   grid.querySelectorAll(".agenda-week-block").forEach((el) => {
     el.onclick = (e) => {
       e.stopPropagation()
+      if (el.dataset.extId) return confirmarApagarBloqueio(el.dataset.extId)
       if (!el.dataset.id) return
       openSlotPanel(el.dataset.id)
     }
@@ -519,8 +608,9 @@ async function renderWeekGrid(professionalId = null) {
   const members = await getOrgMembers().catch(() => [])
   try {
     items = await listAppointmentsByRange(start, end, professionalId)
-    if (professionalId) {
-      externals = await listExternalBlocksForRange(start, end, professionalId).catch(() => [])
+    const donoBlocos = userIdDosBlocos(professionalId, members)
+    if (donoBlocos) {
+      externals = await listExternalBlocksForRange(start, end, donoBlocos).catch(() => [])
     }
   } catch (err) {
     console.error("[AGENDA] semana", err)
@@ -673,7 +763,12 @@ function renderDayList(date, professionalId = null, weekItems = null) {
 
   Promise.all([
     appointmentsP,
-    professionalId ? listExternalBlocksForRange(date, date, professionalId).catch(() => []) : Promise.resolve([]),
+    getOrgMembers()
+      .catch(() => [])
+      .then((members) => {
+        const dono = userIdDosBlocos(professionalId, members)
+        return dono ? listExternalBlocksForRange(date, date, dono).catch(() => []) : []
+      }),
     listProcedures(true).catch(() => []),
   ])
     .then(async ([data, externals, procedures]) => {
@@ -725,10 +820,16 @@ function renderDayList(date, professionalId = null, weekItems = null) {
         const fim = new Date(b.end_at)
         const t0 = `${String(ini.getHours()).padStart(2, "0")}:${String(ini.getMinutes()).padStart(2, "0")}`
         const t1 = `${String(fim.getHours()).padStart(2, "0")}:${String(fim.getMinutes()).padStart(2, "0")}`
+        const manual = isBloqueioManual(b) && b.id
+        const apagar = manual
+          ? `<div class="agenda-day-row-actions"><button type="button" class="btn-icon-sm btn-apagar-bloqueio" data-ext-id="${escapeHtml(b.id)}" title="Apagar bloqueio" aria-label="Apagar bloqueio">✕</button></div>`
+          : ""
+        const title = manual ? "Bloqueio manual (outra plataforma)" : "Agenda pessoal — a clínica não vê o conteúdo"
         return `
-    <div class="calendar-event agenda-day-row calendar-event--ocupado" title="Agenda pessoal — a clínica não vê o conteúdo">
+    <div class="calendar-event agenda-day-row calendar-event--ocupado" title="${title}">
       <div class="agenda-day-row-time">${t0}–${t1}</div>
-      <div class="agenda-day-row-main"><strong>${escapeHtml(labelOcupadoPessoal())}</strong></div>
+      <div class="agenda-day-row-main"><strong>${escapeHtml(labelOcupado(b))}</strong></div>
+      ${apagar}
     </div>`
       }).join("")
 
@@ -738,6 +839,12 @@ function renderDayList(date, professionalId = null, weekItems = null) {
         : ""
       listaAgenda.innerHTML = `${aluguelBanner}<div class="agenda-day-list">${rows}${ocupadoRows}</div>`
 
+      listaAgenda.querySelectorAll(".btn-apagar-bloqueio[data-ext-id]").forEach((btn) => {
+        btn.onclick = (e) => {
+          e.stopPropagation()
+          confirmarApagarBloqueio(btn.dataset.extId)
+        }
+      })
       bindEditEvents()
       bindLembreteButtons(items, date)
       bindEmailLembreteButtons(items, date)
@@ -2712,7 +2819,7 @@ async function createAgenda(){
     return
    }
    try {
-    await createExternalBlock(profissionalId, dataInput.value, horaInput.value, durationMinutes)
+    await createExternalBlock(profissionalId, dataInput.value, horaInput.value, durationMinutes, "Outro")
     closeModal()
     renderAgenda()
     toast("Horário marcado como indisponível (agenda externa).")
