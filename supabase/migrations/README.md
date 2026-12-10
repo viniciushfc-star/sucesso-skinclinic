@@ -45,3 +45,4 @@
 -- 20261206100000_cadastro_link.sql — link de cadastro: a paciente preenche e a clínica aprova (colar: supabase-cadastro-link-colar.sql)
 -- 20261206110000_cadastro_link_reenvio.sql — avisa a clínica quando quem já é paciente preenche o link de novo (colar: supabase-cadastro-link-reenvio-colar.sql)
 -- 20261207100000_cadastro_link_foto_visto.sql — foto do rosto no link, selo de cadastro novo e observações em linhas (colar: supabase-cadastro-link-foto-visto-colar.sql)
+-- 20261209100000_agenda_bloqueio_origem.sql — bloqueio de horário com a plataforma de origem (colar: supabase-agenda-bloqueio-origem-colar.sql)

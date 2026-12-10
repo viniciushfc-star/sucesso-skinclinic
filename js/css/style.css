@@ -6050,3 +6050,31 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
   body:has(.app-wrapper) #modalForm > .btn-secondary { min-height: 44px; }
   .modal-card .agenda-modal-mais summary { min-height: 44px; display: flex; align-items: center; }
 }
+
+/* Agenda: bloqueio manual de horário (Bluma, Poche, HLife…) */
+.agenda-atelier .agenda-toolbar-bloquear{
+  width:auto;
+  flex:0 0 auto;
+  margin:0;
+  background:#fff;
+  color:var(--sc-teal-deep, #0f5c5c);
+  border:1px solid var(--sc-teal, #138a8a);
+  border-radius:10px;
+  box-shadow:none;
+  font-weight:600;
+}
+.agenda-atelier .agenda-toolbar-bloquear:hover{ background:#f1f8f8; }
+.agenda-week-block--ocupado.agenda-week-block--bloqueio{
+  cursor:pointer;
+  background:repeating-linear-gradient(135deg,#f1f3f4 0 6px,#e8eaed 6px 12px);
+  border-left-color:#7c6f9b;
+  color:#3c4043;
+}
+.agenda-bloqueio-origens{ border:0; padding:0; margin:0.5rem 0; display:flex; flex-wrap:wrap; gap:0.4rem 0.9rem; }
+.agenda-bloqueio-origens legend{ font-weight:600; margin-bottom:0.35rem; }
+.agenda-bloqueio-origem{ display:inline-flex; align-items:center; gap:0.3rem; font-weight:500; }
+.agenda-bloqueio-horas{ display:flex; gap:0.75rem; }
+.agenda-bloqueio-horas > div{ flex:1; }
+@media (max-width:640px){
+  .agenda-atelier .agenda-toolbar-bloquear{ padding:0.45rem 0.6rem; font-size:0.85rem; }
+}

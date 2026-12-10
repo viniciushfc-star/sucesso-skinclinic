@@ -27,6 +27,39 @@ export function labelOcupadoPessoal() {
   return "Ocupado (agenda pessoal)";
 }
 
+/** Plataformas onde profissionais autônomas costumam atender (bloqueio manual). */
+export const ORIGENS_BLOQUEIO = ["Bluma", "Poche", "HLife", "Outro"];
+
+/** Bloco manual = tem origem e não veio do Google. Só esses a profissional apaga na agenda. */
+export function isBloqueioManual(b) {
+  const o = String(b?.origem || "").trim().toLowerCase();
+  return !!o && o !== "google";
+}
+
+/** Limpa a origem digitada: até 40 letras, sem espaços sobrando. Vazio vira "Outro". */
+export function normalizarOrigemBloqueio(origem) {
+  const o = String(origem || "").replace(/\s+/g, " ").trim().slice(0, 40);
+  if (!o || o.toLowerCase() === "google") return "Outro";
+  return o;
+}
+
+/** Texto do bloco na agenda: "Ocupado – Bluma" ou o texto da agenda pessoal (Google). */
+export function labelOcupado(b) {
+  if (!isBloqueioManual(b)) return labelOcupadoPessoal();
+  const o = normalizarOrigemBloqueio(b.origem);
+  return o === "Outro" ? "Ocupado (outro compromisso)" : `Ocupado – ${o}`;
+}
+
+/** Minutos entre início e fim (HH:MM) no mesmo dia; 0 se o fim não vem depois. */
+export function minutosEntre(inicio, fim) {
+  const toMin = (t) => {
+    const m = String(t || "").match(/^(\d{1,2}):(\d{2})/);
+    return m ? Number(m[1]) * 60 + Number(m[2]) : NaN;
+  };
+  const d = toMin(fim) - toMin(inicio);
+  return Number.isFinite(d) && d > 0 ? d : 0;
+}
+
 /**
  * Conflito com compromisso externo + tempo de chegar/sair da clínica.
  */

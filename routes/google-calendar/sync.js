@@ -94,24 +94,35 @@ export default async function handler(req, res) {
       clinicSlots
     );
 
-    await supabase
-      .from("external_calendar_blocks")
-      .delete()
-      .eq("org_id", orgId)
-      .eq("user_id", conn.user_id)
-      .gte("start_at", timeMinStr)
-      .lt("start_at", timeMaxStr);
+    // Só apaga o que veio do Google: bloqueios manuais (Bluma, Poche…) ficam.
+    const apagarDoGoogle = (soGoogle) => {
+      let q = supabase
+        .from("external_calendar_blocks")
+        .delete()
+        .eq("org_id", orgId)
+        .eq("user_id", conn.user_id)
+        .gte("start_at", timeMinStr)
+        .lt("start_at", timeMaxStr);
+      if (soGoogle) q = q.or("origem.is.null,origem.eq.google");
+      return q;
+    };
+    const { error: delErr } = await apagarDoGoogle(true);
+    // Banco sem a coluna origem (script ainda não rodado): não há bloqueio manual a preservar.
+    const semColunaOrigem = !!delErr && /origem/i.test(delErr.message || "");
+    if (semColunaOrigem) await apagarDoGoogle(false);
 
     for (const b of personal) {
       const startAt = new Date(b.start).toISOString();
       const endAt = new Date(b.end).toISOString();
       if (endAt <= startAt) continue;
-      const { error: insErr } = await supabase.from("external_calendar_blocks").insert({
+      const row = {
         org_id: orgId,
         user_id: conn.user_id,
         start_at: startAt,
         end_at: endAt,
-      });
+      };
+      if (!semColunaOrigem) row.origem = "google";
+      const { error: insErr } = await supabase.from("external_calendar_blocks").insert(row);
       if (!insErr) totalBlocks++;
     }
 
