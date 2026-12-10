@@ -7,6 +7,20 @@
 import { getAdminClient, requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 import { resolveWhatsappRecipient } from "../lib/phone-match.js";
 import { mapaSilencioPorCliente, estaEmSilencio, SILENCIO_EVENT_TYPE } from "../js/utils/whatsapp-regua.js";
+import { decifrarToken } from "../lib/whatsapp-clinica.js";
+import { erroMetaPt } from "../lib/whatsapp-erros.js";
+
+/** Número de envio: o da clínica (conectado em Empresa) ou, sem ele, o da plataforma (env). */
+export async function credenciaisEnvio(admin, orgId, env = process.env) {
+  try {
+    const { data: c } = await admin.from("whatsapp_conexoes").select("phone_number_id, token_cifrado, ativo").eq("org_id", orgId).maybeSingle();
+    if (c?.ativo && c.phone_number_id && c.token_cifrado) return { phoneId: c.phone_number_id, token: decifrarToken(c.token_cifrado, env), origem: "clinica" };
+  } catch (e) {
+    console.warn("[whatsapp-send] conexão da clínica", e?.message || e);
+  }
+  if (env.WHATSAPP_TOKEN && env.WHATSAPP_PHONE_ID) return { phoneId: env.WHATSAPP_PHONE_ID, token: env.WHATSAPP_TOKEN, origem: "plataforma" };
+  return null;
+}
 
 export default async function whatsappSend(req, res) {
   if (req.method !== "POST") return res.status(405).json({ error: "Método não permitido" });
@@ -18,9 +32,8 @@ export default async function whatsappSend(req, res) {
     return sendAuthError(res, e);
   }
 
-  const token = process.env.WHATSAPP_TOKEN;
-  const phoneId = process.env.WHATSAPP_PHONE_ID;
-  if (!token || !phoneId) {
+  const cred = await credenciaisEnvio(getAdminClient(), auth.orgId);
+  if (!cred) {
     return res.status(200).json({ sent: false, fallback: true, reason: "whatsapp_nao_configurado" });
   }
 
@@ -60,10 +73,10 @@ export default async function whatsappSend(req, res) {
     }
   }
 
-  const apiUrl = `https://graph.facebook.com/v21.0/${phoneId}/messages`;
+  const apiUrl = `https://graph.facebook.com/v21.0/${cred.phoneId}/messages`;
   const response = await fetch(apiUrl, {
     method: "POST",
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${cred.token}`, "Content-Type": "application/json" },
     body: JSON.stringify({
       messaging_product: "whatsapp",
       to: dest.phone,
@@ -73,8 +86,8 @@ export default async function whatsappSend(req, res) {
   });
   const detail = await response.json().catch(() => ({}));
   if (!response.ok) {
-    console.error("[whatsapp-send] Meta API", response.status);
-    return res.status(200).json({ sent: false, fallback: true, reason: "api_erro" });
+    console.error("[whatsapp-send] Meta API", response.status, detail?.error?.code);
+    return res.status(200).json({ sent: false, fallback: true, reason: "api_erro", erro: erroMetaPt(detail) });
   }
   return res.status(200).json({ sent: true, id: detail.messages?.[0]?.id });
 }

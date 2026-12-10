@@ -31,23 +31,90 @@ async function chamar(metodo, corpo) {
   return json;
 }
 
-function formularioConexao(trocando) {
+/** Passos do assistente manual (exportado para teste). */
+export const PASSOS_MANUAL = [
+  {
+    titulo: "Conta da Meta",
+    html: `<p>Entre em <a href="https://business.facebook.com/wa/manage/home/" target="_blank" rel="noopener noreferrer">business.facebook.com</a> com o Facebook da clínica e adicione o número em <strong>WhatsApp › Números de telefone</strong>.</p>
+      <p class="view-hint">Esse número passa a ser usado pelo sistema. Se ele já está no WhatsApp do celular, a Meta pede para apagar a conta do app antes. Dá para usar um número novo só para o sistema.</p>`,
+  },
+  {
+    titulo: "IDs do número",
+    html: `<p>Em <strong>WhatsApp › Configuração da API</strong>, copie os dois números longos:</p>
+      <div class="wa-campos">
+        <label>ID do número de telefone<input type="text" id="waPhoneId" inputmode="numeric" autocomplete="off" placeholder="Ex.: 123456789012345"></label>
+        <label>ID da conta do WhatsApp Business<input type="text" id="waWabaId" inputmode="numeric" autocomplete="off" placeholder="Ex.: 109876543210987"></label>
+      </div>`,
+  },
+  {
+    titulo: "Chave permanente",
+    html: `<p>Em <strong>Configurações do negócio › Usuários do sistema</strong>, crie um usuário (função Administrador), adicione o app e a conta do WhatsApp a ele e clique em <strong>Gerar token</strong> marcando <code>whatsapp_business_messaging</code> e <code>whatsapp_business_management</code>, validade <strong>Nunca</strong>.</p>
+      <div class="wa-campos"><label>Chave de acesso permanente<input type="password" id="waToken" autocomplete="off" placeholder="Cole a chave aqui"></label></div>
+      <p class="view-hint">A chave vai direto para o servidor, que confere com a Meta e guarda cifrada. Ela não fica visível depois.</p>`,
+  },
+];
+
+function formularioConexao(trocando, estado = {}) {
+  const emb = estado.cadastro_embutido || {};
+  const passos = PASSOS_MANUAL.map(
+    (p, i) => `<section class="wa-passo" data-passo="${i}" ${i ? "hidden" : ""}>
+      <p class="wa-sub">Passo ${i + 1} de ${PASSOS_MANUAL.length} · ${esc(p.titulo)}</p>
+      ${p.html}
+      <div class="wa-acoes">
+        ${i ? `<button type="button" class="btn-secondary" data-wa-ir="${i - 1}">Voltar</button>` : ""}
+        ${i < PASSOS_MANUAL.length - 1 ? `<button type="button" class="btn-primary" data-wa-ir="${i + 1}">Próximo</button>` : '<button type="button" class="btn-primary" id="waConectar">Conectar número</button>'}
+      </div>
+    </section>`
+  ).join("");
   return `
-    <ol class="wa-passos">
-      <li>No <strong>Meta Business</strong> (business.facebook.com), conecte o número da clínica ao <strong>WhatsApp Business Platform</strong>. Esse número passa a ser usado pelo sistema, não pelo app comum do celular.</li>
-      <li>Em <em>WhatsApp › Configuração da API</em>, copie o <strong>ID do número de telefone</strong> e o <strong>ID da conta do WhatsApp Business</strong>.</li>
-      <li>Em <em>Usuários do sistema</em>, gere uma <strong>chave de acesso permanente</strong> com as permissões <code>whatsapp_business_messaging</code> e <code>whatsapp_business_management</code>.</li>
-    </ol>
-    <div class="wa-campos">
-      <label>ID do número de telefone<input type="text" id="waPhoneId" inputmode="numeric" autocomplete="off" placeholder="Ex.: 123456789012345"></label>
-      <label>ID da conta do WhatsApp Business<input type="text" id="waWabaId" inputmode="numeric" autocomplete="off" placeholder="Ex.: 109876543210987"></label>
-      <label>Chave de acesso permanente<input type="password" id="waToken" autocomplete="off" placeholder="Cole a chave aqui"></label>
-    </div>
-    <p class="view-hint">A chave vai direto para o servidor, que confere com a Meta e guarda cifrada. Ela não fica visível depois.</p>
-    <div class="wa-acoes">
-      <button type="button" class="btn-primary" id="waConectar">Conectar número</button>
-      ${trocando ? '<button type="button" class="btn-secondary" id="waCancelarTroca">Cancelar</button>' : ""}
-    </div>`;
+    ${
+      emb.ligado
+        ? `<div class="wa-embutido">
+            <p><strong>Jeito mais fácil:</strong> entre com o Facebook da clínica e escolha o número. A Meta faz o resto, sem copiar códigos.</p>
+            <div class="wa-acoes"><button type="button" class="btn-primary" id="waFacebook">Conectar com Facebook</button></div>
+          </div>
+          <details class="crm-mais"><summary>Prefiro conectar manualmente</summary>${passos}</details>`
+        : passos
+    }
+    ${trocando ? '<div class="wa-acoes"><button type="button" class="btn-secondary" id="waCancelarTroca">Cancelar</button></div>' : ""}`;
+}
+
+/** Abre a janela da Meta (Embedded Signup) e devolve { code, phone_number_id, waba_id }. */
+function cadastroFacebook(cfg) {
+  return new Promise((resolve, reject) => {
+    const dados = {};
+    const ouvir = (ev) => {
+      if (!/facebook\.com$/.test(new URL(ev.origin).hostname)) return;
+      try {
+        const m = typeof ev.data === "string" ? JSON.parse(ev.data) : ev.data;
+        if (m?.type === "WA_EMBEDDED_SIGNUP" && m.data) Object.assign(dados, m.data);
+      } catch {
+        /* mensagens de outros scripts da Meta */
+      }
+    };
+    window.addEventListener("message", ouvir);
+    const abrir = () =>
+      window.FB.login(
+        (r) => {
+          window.removeEventListener("message", ouvir);
+          const code = r?.authResponse?.code;
+          if (!code) return reject(new Error("A janela da Meta foi fechada antes de terminar."));
+          resolve({ code, phone_number_id: dados.phone_number_id, waba_id: dados.waba_id });
+        },
+        { config_id: cfg.config_id, response_type: "code", override_default_response_type: true, extras: { setup: {}, sessionInfoVersion: "3" } }
+      );
+    if (window.FB) return abrir();
+    window.fbAsyncInit = () => {
+      window.FB.init({ appId: cfg.app_id, autoLogAppEvents: true, xfbml: false, version: cfg.versao });
+      abrir();
+    };
+    const sc = document.createElement("script");
+    sc.src = "https://connect.facebook.net/pt_BR/sdk.js";
+    sc.async = true;
+    sc.crossOrigin = "anonymous";
+    sc.onerror = () => reject(new Error("Não foi possível abrir a janela da Meta. Confira se algum bloqueador está ativo."));
+    document.head.appendChild(sc);
+  });
 }
 
 function painelConectado(s) {
@@ -69,6 +136,10 @@ function painelConectado(s) {
     <p class="wa-sub">Uso do mês</p>
     <div class="wa-uso" role="meter" aria-valuemin="0" aria-valuemax="${esc(s.limite_mensal)}" aria-valuenow="${esc(s.usadas_no_mes)}"><span style="width:${pct}%"></span></div>
     <p class="view-hint">${esc(s.usadas_no_mes || 0)} de ${esc(s.limite_mensal)} lembretes incluídos no plano. Ao chegar no limite, os lembretes do mês param e o e-mail continua.</p>
+    <p class="wa-sub">Testar o número</p>
+    <div class="wa-campos"><label>Celular para receber o teste<input type="tel" id="waTestePara" inputmode="tel" placeholder="(11) 98888-7777"></label></div>
+    <div class="wa-acoes"><button type="button" class="btn-secondary" id="waTeste">Enviar teste</button></div>
+    <p class="view-hint">${s.recebe_mensagens ? "Recebendo as mensagens das pacientes (usado pelo robô de atendimento)." : "Ainda não recebe as mensagens das pacientes. Informe o ID da conta do WhatsApp Business ao conectar."}</p>
     <div class="wa-acoes">
       ${faltaModelo && s.tem_waba ? '<button type="button" class="btn-primary" id="waModelos">Pedir aprovação dos modelos</button>' : ""}
       <button type="button" class="btn-secondary" id="waAtualizar">Atualizar situação</button>
@@ -93,14 +164,18 @@ export async function montarWhatsappClinica(el) {
     return;
   }
   const desenhar = (estado, trocando = false) => {
-    el.innerHTML = estado.conectado && !trocando ? painelConectado(estado) : formularioConexao(trocando);
+    el.innerHTML = estado.conectado && !trocando ? painelConectado(estado) : formularioConexao(trocando, estado);
     ligar(estado);
   };
   const acao = async (botao, corpo, sucesso) => {
     botao.disabled = true;
     try {
       const novo = await chamar("POST", corpo);
-      if (sucesso) toast(sucesso);
+      if (novo.aviso || sucesso) toast(novo.aviso || sucesso);
+      if (novo.ok && !("conectado" in novo)) {
+        botao.disabled = false;
+        return;
+      }
       desenhar(novo);
     } catch (err) {
       toast(err.message);
@@ -114,6 +189,28 @@ export async function montarWhatsappClinica(el) {
       const token = el.querySelector("#waToken").value.trim();
       if (!phone_number_id || !token) return toast("Informe o ID do número e a chave de acesso.");
       acao(e.currentTarget, { acao: "salvar", phone_number_id, waba_id, token }, "Número conectado e conferido com a Meta.");
+    });
+    el.querySelectorAll("[data-wa-ir]").forEach((b) =>
+      b.addEventListener("click", () => {
+        const ir = b.getAttribute("data-wa-ir");
+        el.querySelectorAll(".wa-passo").forEach((sec) => (sec.hidden = sec.getAttribute("data-passo") !== ir));
+      })
+    );
+    el.querySelector("#waFacebook")?.addEventListener("click", async (e) => {
+      const botao = e.currentTarget;
+      botao.disabled = true;
+      try {
+        const r = await cadastroFacebook(estado.cadastro_embutido);
+        await acao(botao, { acao: "embutido", ...r }, "WhatsApp conectado pela Meta.");
+      } catch (err) {
+        toast(err.message);
+        botao.disabled = false;
+      }
+    });
+    el.querySelector("#waTeste")?.addEventListener("click", (e) => {
+      const para = el.querySelector("#waTestePara")?.value.trim();
+      if (!para) return toast("Digite um celular com DDD.");
+      acao(e.currentTarget, { acao: "teste", para });
     });
     el.querySelector("#waCancelarTroca")?.addEventListener("click", () => desenhar(estado));
     el.querySelector("#waModelos")?.addEventListener("click", (e) =>
