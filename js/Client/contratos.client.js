@@ -3,6 +3,7 @@
  * O texto mostrado é conferido pelo hash no banco antes de gravar a assinatura.
  */
 
+import { AVISO_ASSINATURA_PACIENTE } from "../utils/avisos-legais.js";
 import { criarQuadroAssinatura } from "../ui/quadro-assinatura.js";
 import { assinarContratoByToken, getContratoByToken, listContratosByToken } from "./client-portal.service.js";
 import { toast } from "./ui/toast.client.js";
@@ -107,7 +108,7 @@ async function renderContrato(id) {
         Li o contrato inteiro e concordo com ele.
       </label>
       <button type="submit" class="btn-primary" ${confere ? "" : "disabled"}>Assinar contrato</button>
-      <p class="client-hint">Ao assinar, guardamos a data e a hora, o seu aparelho e um código que identifica este texto exato.</p>
+      <p class="client-hint">Ao assinar, guardamos a data e a hora, o seu aparelho e um código que identifica este texto exato. ${AVISO_ASSINATURA_PACIENTE}</p>
     </form>
     <p><a href="#contratos" id="voltarContratos">← Voltar</a></p>`;
 

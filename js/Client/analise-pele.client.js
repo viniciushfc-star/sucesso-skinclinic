@@ -4,6 +4,7 @@
  * Devolutiva ao cliente só após validação da clínica (evita ansiedade e autoatuação).
  */
 
+import { CONSENTIMENTO_IA_FOTOS } from "../utils/avisos-legais.js";
 import { submitAnalisePele, getAnalisesPeleByToken, getAnaliseLiberadaByToken } from "./client-portal.service.js";
 import { toast } from "./ui/toast.client.js";
 import { carregando, vazio } from "./ui/icones.client.js";
@@ -150,7 +151,7 @@ function renderConsent() {
       <p class="analise-pele-instruction">Para continuar, precisamos das suas fotos e respostas. As imagens serão usadas apenas para análise preliminar e validação pela clínica.</p>
       <label class="analise-pele-checkbox">
         <input type="checkbox" id="consentimentoImagens" required>
-        Autorizo o uso das imagens apenas para análise preliminar e validação pela clínica.
+        ${CONSENTIMENTO_IA_FOTOS}
       </label>
       <label class="analise-pele-checkbox">
         <input type="checkbox" id="souMenor">
