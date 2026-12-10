@@ -97,6 +97,7 @@ async function registerRoutesOnce() {
   await useApi("post", "/api/estudo-caso-esclarecer", () => import("./routes/estudo-caso-esclarecer.js"));
   await useApi("post", "/api/discussao-caso", () => import("./routes/discussao-caso.js"));
   await useApi("post", "/api/protocolo", () => import("./routes/protocolo.js"));
+  await useApi("post", "/api/injetaveis-revisao", () => import("./routes/injetaveis-revisao.js"));
   await useApi("post", "/api/pele", () => import("./routes/pele.js"));
   await useApi("post", "/api/skincare", () => import("./routes/skincare.js"));
   await useApi("post", "/api/skincare-ai", () => import("./routes/skincare.js"));
