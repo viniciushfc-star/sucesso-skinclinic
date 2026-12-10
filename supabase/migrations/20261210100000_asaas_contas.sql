@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-asaas-colar.sql (entrou no projeto em 2026-12-10).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda NÃO aplicado no banco (aguarda o dono rodar no SQL Editor).
+-- Aplicado no banco em 2026-12-10 (rodado no SQL Editor).
 -- ============================================================
 -- Recebimentos pelo Asaas (Pix e nota fiscal no CNPJ da clínica).
 --   contas_pagamento   uma conta Asaas por clínica. A chave fica cifrada

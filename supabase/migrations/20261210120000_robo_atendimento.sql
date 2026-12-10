@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-robo-atendimento-colar.sql (entrou no projeto em 2026-12-10).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda NÃO aplicado no banco (aguarda o dono rodar no SQL Editor).
+-- Aplicado no banco em 2026-12-10 (rodado no SQL Editor).
 -- ============================================================
 -- Robô de atendimento no WhatsApp (aprende com a atendente).
 --   robo_config          liga/desliga, voz da clínica (revisada), limite do mês

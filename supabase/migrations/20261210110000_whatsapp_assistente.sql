@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-whatsapp-assistente-colar.sql (entrou no projeto em 2026-12-10).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda NÃO aplicado no banco (aguarda o dono rodar no SQL Editor).
+-- Aplicado no banco em 2026-12-10 (rodado no SQL Editor).
 -- ============================================================
 -- WhatsApp da clínica: assistente de conexão e cadastro embutido da Meta.
 --   whatsapp_conexoes.origem              "manual" (colou a chave) ou "embutido" (botão da Meta)
