@@ -39,6 +39,7 @@ const VIEW_TITLES = {
   pagamento: "Pagamento pelo app",
   "documentos-termos": "Documentos e termos",
   "modelos-mensagem": "Modelos de mensagem",
+  "robo-atendimento": "Robô de atendimento",
   "para-clinicas": "Central de ajuda",
 };
 
@@ -175,6 +176,10 @@ const routes = {
   "modelos-mensagem": {
     view: "modelos-mensagem.views.js",
     permission: "master:access",
+  },
+  "robo-atendimento": {
+    view: "robo-atendimento.views.js",
+    permission: "whatsapp:send",
   },
   "para-clinicas": {
     view: "para-clinicas.views.js",

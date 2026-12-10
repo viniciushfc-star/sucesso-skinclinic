@@ -6085,3 +6085,14 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 .estudio-inj-card-titulo { margin: 0 0 2px; font-weight: 700; color: var(--sc-teal-deep, #0a4247); }
 .estudio-inj-card-txt { margin: 0; font-size: 13px; line-height: 1.45; color: var(--sc-ink-muted, #5c534c); }
 .anamnese-registro-estudio { margin: 6px 0; }
+
+/* Robô de atendimento */
+.robo-conversas { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
+.robo-conversas li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.robo-mensagens { max-height: 360px; overflow-y: auto; display: grid; gap: 6px; padding: 8px 0; }
+.robo-msg { margin: 0; padding: 8px 12px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; word-break: break-word; background: var(--sc-surface-2, #f3f4f6); }
+.robo-msg--paciente { justify-self: start; }
+.robo-msg--robo, .robo-msg--atendente { justify-self: end; background: #e6f2f2; }
+.robo-msg--atendente { background: #eef0ff; }
+.robo-exemplo { border-top: 1px solid var(--sc-border, #e5e7eb); padding: 10px 0; display: grid; gap: 6px; }
+.robo-exemplo textarea, #roboVoz, #roboInfo { width: 100%; }
