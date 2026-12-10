@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-agenda-bloqueio-origem-colar.sql (entrou no projeto em 2026-12-09).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode o script colar no SQL Editor.
+-- Aplicado no banco em 2026-12-09 (rodado no SQL Editor).
 -- ============================================================
 -- Agenda: bloqueio de horário com origem (Bluma, Poche, HLife, Outro).
 --   Quem atende por outras plataformas marca no SkinClinic o horário que
