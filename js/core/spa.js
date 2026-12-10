@@ -6,6 +6,9 @@ import { getBase, redirect, replace } from "./base-path.js";
 import { initPwa } from "./pwa-install.js";
 import { loadTheme, toggleTheme } from "../services/theme.service.js";
 import { INTERVALO_PRE_CADASTRO_MS } from "../utils/avisos-clinica.js";
+import { getRegiao, t } from "../i18n/index.js";
+import { iniciarIdiomaNaPagina } from "../i18n/iniciar.js";
+import { carregarRegiaoClinica } from "../services/regiao-clinica.service.js";
 
 /** Títulos exibidos no header ao trocar de view */
 const VIEW_TITLES = {
@@ -231,6 +234,23 @@ function normalizeSpaUrl() {
   return false;
 }
 
+/**
+ * Idioma, país e moeda da clínica ativa. Se mudou desde a última visita, a tela acompanha.
+ * Voltar para pt-BR ou Brasil recarrega a página uma vez (os textos já trocados não "destrocam").
+ */
+async function sincronizarRegiao() {
+  if (!getActiveOrg()) return;
+  const antes = getRegiao();
+  await carregarRegiaoClinica().catch(() => null);
+  const agora = getRegiao();
+  if (antes.idioma === agora.idioma && antes.pais === agora.pais) return;
+  if ((antes.idioma !== "pt-BR" && agora.idioma === "pt-BR") || (antes.pais !== "BR" && agora.pais === "BR")) {
+    location.reload();
+    return;
+  }
+  iniciarIdiomaNaPagina();
+}
+
 async function init() {
   // Marca antes de qualquer espera: cliques feitos durante a abertura contam.
   const seqInicioApp = navSeq;
@@ -242,6 +262,8 @@ async function init() {
   // Menu responde desde o primeiro instante: antes, um clique feito enquanto o app
   // conferia a sessão era ignorado e a pessoa "voltava" para Hoje.
   bindMenu();
+  // Idioma e país salvos neste aparelho valem já na primeira pintura (pt-BR/Brasil: nada muda).
+  iniciarIdiomaNaPagina();
 
   await protectPage();
   setupSessionExpiredRedirect();
@@ -287,7 +309,7 @@ async function init() {
       .then((m) => m.initCopilotPanel?.())
       .catch((e) => console.warn("[SPA] Copilot init:", e));
   }
-  await refreshSidebarMenus();
+  await Promise.all([refreshSidebarMenus(), sincronizarRegiao()]);
 
   let route = hash || "dashboard";
   if (route === "logs") {
@@ -299,7 +321,9 @@ async function init() {
   if (route === "dashboard" || route === "") {
     try {
       const { bootstrapAfterLogin } = await import("./bootstrap.js");
+      const orgAntes = getActiveOrg();
       const { next } = await bootstrapAfterLogin();
+      if (getActiveOrg() && getActiveOrg() !== orgAntes) await sincronizarRegiao();
       const target = next || "dashboard";
       // A pessoa já abriu outra tela enquanto o app carregava: não volta para "Hoje".
       // (onboarding/convite continuam tendo prioridade.)
@@ -878,7 +902,7 @@ function showView(name) {
   }
   const titleEl = document.getElementById("headerViewTitle");
   if (titleEl && VIEW_TITLES[name]) {
-    titleEl.textContent = VIEW_TITLES[name];
+    titleEl.textContent = t(VIEW_TITLES[name]);
   }
   if (viewEl) {
     viewEl.setAttribute("tabindex", "-1");

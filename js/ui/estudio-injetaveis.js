@@ -36,6 +36,7 @@ import {
   totaisDoPlano,
   zonasDeRisco,
 } from "../utils/estudio-injetaveis.js";
+import { dataHora as fmtDataHora } from "../utils/formato.js";
 
 const BUCKET = "anamnese-fotos";
 const FOTO_MAX = 1600;
@@ -500,7 +501,7 @@ export function abrirEstudioInjetaveis(o = {}) {
         <span class="ei-rotulo">Marcações perto de trajetos estimados</span>
         ${riscos.length ? `<ul class="ei-lista">${riscos.map(({ m, r }) => `<li><button type="button" class="ei-item" data-ir="${esc(m.id)}"><span class="ei-risco-tag ei-risco-tag--${r.nivel}">${r.nivel === "alto" ? "Alto" : "Atenção"}</span><span>#${numero(m)} ${esc(r.label)}</span><span class="ei-item-dose">≈ ${String(r.mm).replace(".", ",")} mm</span></button></li>`).join("")}</ul>` : `<p class="ei-mini">Nenhuma marcação a menos de 8 mm de um trajeto estimado.</p>`}
       </div>
-      ${st.plano.intercorrencias.length ? `<div class="ei-bloco"><span class="ei-rotulo">Intercorrências registradas</span>${st.plano.intercorrencias.map((i) => `<p class="ei-mini">${esc(new Date(i.inicio).toLocaleString("pt-BR"))} · ${i.passos.length}/${PROTOCOLO_OCLUSAO.length} passos${i.obs ? " · " + esc(i.obs) : ""}</p>`).join("")}</div>` : ""}
+      ${st.plano.intercorrencias.length ? `<div class="ei-bloco"><span class="ei-rotulo">Intercorrências registradas</span>${st.plano.intercorrencias.map((i) => `<p class="ei-mini">${esc(fmtDataHora(new Date(i.inicio)))} · ${i.passos.length}/${PROTOCOLO_OCLUSAO.length} passos${i.obs ? " · " + esc(i.obs) : ""}</p>`).join("")}</div>` : ""}
     `;
   }
 

@@ -4,11 +4,12 @@
  * estado: "ok" (em dia) | "pendente" (falta algo) | "info" (sem dado ainda).
  */
 import { CHAVE_ASSINATURA } from "./anamnese-ficha.js";
+import { data as fmtData } from "./formato.js";
 
 const dataBR = (iso) => {
   if (!iso) return "";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("pt-BR");
+  return Number.isNaN(d.getTime()) ? "" : fmtData(d);
 };
 
 /** Última ficha completa de cada área, mais nova primeiro. */

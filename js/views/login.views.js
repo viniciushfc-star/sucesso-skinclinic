@@ -22,6 +22,12 @@ import { showLoader, hideLoader }
 import { bindCpfMask }
   from "../utils/input-masks.js";
 
+import { recursoDisponivel }
+  from "../core/regiao.js";
+
+import { t }
+  from "../i18n/index.js";
+
 /* =========================
    ELEMENTOS
 ========================= */
@@ -109,8 +115,8 @@ function bindPasswordToggles() {
       const isPassword = input.type === "password";
       input.type = isPassword ? "text" : "password";
       input.focus();
-      btn.setAttribute("aria-label", isPassword ? "Ocultar senha" : "Mostrar senha");
-      btn.setAttribute("title", isPassword ? "Ocultar senha" : "Mostrar senha");
+      btn.setAttribute("aria-label", t(isPassword ? "Ocultar senha" : "Mostrar senha"));
+      btn.setAttribute("title", t(isPassword ? "Ocultar senha" : "Mostrar senha"));
       btn.textContent = isPassword ? "🙈" : "👁";
     });
   });
@@ -201,11 +207,13 @@ function bindRegister() {
         throw new Error("A senha precisa ter pelo menos 6 caracteres.");
       }
 
+      const exigeCpf = recursoDisponivel("cpf");
       const created = await registerEmail(
         nameInput.value,
-        cpfInput.value,
+        exigeCpf ? cpfInput.value : "",
         regEmailInput.value,
-        pass
+        pass,
+        { exigeCpf }
       );
 
       if (created?.session) {

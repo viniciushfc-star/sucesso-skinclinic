@@ -14,11 +14,12 @@ import {
   marcarComoApelido,
   marcarProdutosDiferentes,
 } from "../services/estoque-produtos.service.js";
+import { data as fmtData } from "../utils/formato.js";
 
 function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
-const dataBR = (d) => (d ? new Date(`${String(d).slice(0, 10)}T12:00:00`).toLocaleDateString("pt-BR") : "");
+const dataBR = (d) => (d ? fmtData(new Date(`${String(d).slice(0, 10)}T12:00:00`)) : "");
 
 /**
  * Antes de salvar uma entrada: para cada nome parecido com um produto do cadastro,

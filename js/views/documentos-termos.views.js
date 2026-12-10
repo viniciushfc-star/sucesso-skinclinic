@@ -6,6 +6,7 @@
 import { getLegalDocuments, saveLegalDocument, DOC_KEYS, DOC_DEFAULTS, applyOrgPlaceholders } from "../services/documentos-termos.service.js";
 import { toast } from "../ui/toast.js";
 import { getOrganizationProfile } from "../services/organization-profile.service.js";
+import { data as fmtData } from "../utils/formato.js";
 
 export async function init() {
   await render();
@@ -115,7 +116,7 @@ function formatDate(iso) {
   if (!iso) return "";
   try {
     const d = new Date(iso);
-    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    return fmtData(d, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
   } catch {
     return iso;
   }

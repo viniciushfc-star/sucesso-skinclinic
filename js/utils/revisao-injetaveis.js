@@ -7,6 +7,7 @@
  * A IA nunca sugere dose nem prescreve; quem decide é o profissional.
  */
 import { formatarDose, produtoEstudio, riscoDaMarca, expandirLandmarks, totaisDoPlano, VISTAS_ESTUDIO } from "./estudio-injetaveis.js";
+import { data as fmtData, hora as fmtHora } from "./formato.js";
 
 const SIM = (v) => String(v || "").toLowerCase() === "sim";
 const DIA = 24 * 60 * 60 * 1000;
@@ -86,7 +87,7 @@ export function revisarPlanoInjetaveis({ plano, ficha = {}, historico = [], hoje
     if (m.camada !== "preenchimento" || !m.regiao || avisadas.has(m.regiao) || !regioesAntes.has(m.regiao)) continue;
     avisadas.add(m.regiao);
     const a = regioesAntes.get(m.regiao);
-    const quando = a.data ? a.data.toLocaleDateString("pt-BR") : "sessão anterior";
+    const quando = a.data ? fmtData(a.data) : "sessão anterior";
     add("info", "preench_anterior", `${m.regiao}: já recebeu preenchimento em ${quando}${a.nome ? ` (${a.nome}${a.lote ? `, lote ${a.lote}` : ""})` : ""}. Avalie o que ainda está presente antes de somar volume.`, m.id);
   }
 
@@ -142,7 +143,7 @@ function detalhe(m) {
 export function textoProntuarioInjetaveis(plano, { data = new Date() } = {}) {
   const marcas = ativas(plano);
   if (!marcas.length) return "";
-  const linhas = [`Injetáveis — ${data.toLocaleDateString("pt-BR")}`];
+  const linhas = [`Injetáveis — ${fmtData(data)}`];
   const bloco = (lista, titulo) => {
     if (!lista.length) return;
     linhas.push("", titulo);
@@ -171,7 +172,7 @@ export function textoProntuarioInjetaveis(plano, { data = new Date() } = {}) {
   const feitos = [ck.termo && "termo assinado", ck.fotos && "fotos do antes", ck.produto && "produto/lote/validade conferidos", ck.assepsia && "assepsia", ck.emergencia && "hialuronidase à mão"].filter(Boolean);
   if (feitos.length) linhas.push("", `Conferido: ${feitos.join(", ")}.`);
   for (const i of plano.intercorrencias || []) {
-    const quando = i.inicio ? new Date(i.inicio).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "";
+    const quando = i.inicio ? fmtHora(new Date(i.inicio), { hour: "2-digit", minute: "2-digit" }) : "";
     linhas.push("", `Intercorrência (suspeita de oclusão vascular)${quando ? ` às ${quando}` : ""}: protocolo seguido em ${i.passos?.length || 0} passo(s).${i.obs ? " " + i.obs : ""}`);
   }
   return linhas.join("\n");

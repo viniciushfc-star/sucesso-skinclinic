@@ -4,11 +4,13 @@
  */
 
 import { AVISO_ASSINATURA_PACIENTE } from "../utils/avisos-legais.js";
+import { recursoDisponivel } from "../core/regiao.js";
 import { criarQuadroAssinatura } from "../ui/quadro-assinatura.js";
 import { assinarContratoByToken, getContratoByToken, listContratosByToken } from "./client-portal.service.js";
 import { toast } from "./ui/toast.client.js";
 import { carregando, vazio } from "./ui/icones.client.js";
 import { corpoEmHtml, hashContrato, htmlImprimivelContrato, nomeCompletoValido, rotuloStatusContrato } from "../utils/contrato.js";
+import { data as fmtData, dataHora as fmtDataHora } from "../utils/formato.js";
 
 const app = document.getElementById("app");
 let limparQuadro = null;
@@ -52,7 +54,7 @@ async function renderLista() {
           (c) => `
       <button type="button" class="portal-contrato-item portal-contrato-item--${esc(c.status)}" data-contrato="${esc(c.id)}">
         <strong>${esc(c.titulo)}</strong>
-        <span>${esc(rotuloStatusContrato(c.status))}${c.assinado_em ? ` · ${esc(new Date(c.assinado_em).toLocaleDateString("pt-BR"))}` : ""}</span>
+        <span>${esc(rotuloStatusContrato(c.status))}${c.assinado_em ? ` · ${esc(fmtData(new Date(c.assinado_em)))}` : ""}</span>
       </button>`
         )
         .join("")
@@ -108,7 +110,7 @@ async function renderContrato(id) {
         Li o contrato inteiro e concordo com ele.
       </label>
       <button type="submit" class="btn-primary" ${confere ? "" : "disabled"}>Assinar contrato</button>
-      <p class="client-hint">Ao assinar, guardamos a data e a hora, o seu aparelho e um código que identifica este texto exato. ${AVISO_ASSINATURA_PACIENTE}</p>
+      <p class="client-hint">Ao assinar, guardamos a data e a hora, o seu aparelho e um código que identifica este texto exato. ${recursoDisponivel("cfm") ? `${AVISO_ASSINATURA_PACIENTE}` : ""}</p>
     </form>
     <p><a href="#contratos" id="voltarContratos">← Voltar</a></p>`;
 
@@ -148,7 +150,7 @@ function renderAssinado(c) {
   app.innerHTML = `
     <section class="client-header">
       <h2>${esc(c.titulo)}</h2>
-      <p class="client-hint">Assinado em ${esc(new Date(c.assinado_em).toLocaleString("pt-BR"))}. Esta é a sua cópia.</p>
+      <p class="client-hint">Assinado em ${esc(fmtDataHora(new Date(c.assinado_em)))}. Esta é a sua cópia.</p>
     </section>
     <article class="portal-contrato-texto">${corpoEmHtml(c.corpo)}</article>
     <div class="portal-contrato-prova">

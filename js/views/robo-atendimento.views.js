@@ -6,9 +6,10 @@ import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
 import { toast } from "../ui/toast.js";
 import { rotuloConversa, textoUsoRobo } from "../utils/robo-tela.js";
+import { dataHora as fmtDataHora } from "../utils/formato.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const quando = (iso) => (iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
+const quando = (iso) => (iso ? fmtDataHora(new Date(iso), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
 
 async function api(metodo, params = {}) {
   const org = encodeURIComponent(getActiveOrg() || "");

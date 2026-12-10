@@ -6,6 +6,9 @@ from "./ui/toast.client.js";
 import { initPwa } from "../core/pwa-install.js";
 import { emailPortalNorm, senhaPortalOk } from "../utils/portal-login.js";
 import { renderTopoPortal } from "./portal-topo.js";
+import { getClinicaByToken } from "./client-portal.service.js";
+import { setRegiaoClinica } from "../i18n/index.js";
+import { iniciarIdiomaNaPagina } from "../i18n/iniciar.js";
 
 const routes = {
   "completar-cadastro": {
@@ -44,6 +47,8 @@ let currentView = null;
 ========================= */
 
 async function bootstrap() {
+  // Antes de saber a clínica: idioma do aparelho/navegador (pt-BR: nada muda).
+  iniciarIdiomaNaPagina();
   const params = new URLSearchParams(window.location.search);
   const confirmToken = params.get("confirmToken");
 
@@ -96,6 +101,16 @@ async function enterWithPortalToken(token, { modeConsent = false, appEl } = {}) 
         ? "completar-cadastro"
         : "dashboard";
     if (modeConsent) defaultRoute = "termo-consent";
+
+    // Idioma, país e moeda da clínica (sem o SQL novo: pt-BR / Brasil, como sempre).
+    const clinica = await getClinicaByToken().catch(() => null);
+    if (clinica?.idioma) {
+      setRegiaoClinica(
+        { idioma: clinica.idioma, pais: clinica.pais, moeda: clinica.moeda, fuso: clinica.fuso },
+        { guardar: false }
+      );
+      iniciarIdiomaNaPagina();
+    }
 
     navigate(hashRoute || defaultRoute);
     renderTopoPortal();

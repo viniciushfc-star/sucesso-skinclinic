@@ -424,6 +424,10 @@
           <h3 class="empresa-card-title">Assinatura do SkinClinic</h3>
           <div id="empresaAssinatura" aria-live="polite"></div>
         </div>
+        <div class="empresa-card" id="empresaRegiaoCard">
+          <h3 class="empresa-card-title">Idioma, país e moeda</h3>
+          <div id="empresaRegiao" aria-live="polite"></div>
+        </div>
         <div id="empresaResumo" class="empresa-resumo hidden">
           <div class="empresa-resumo-content"></div>
           <button type="button" id="empresaBtnEditar" class="btn-primary">Editar cadastro</button>
@@ -466,7 +470,7 @@
           </section>
           <section class="empresa-card" aria-labelledby="empresa-fiscal-title">
             <h3 id="empresa-fiscal-title" class="empresa-card-title">Endereço e dados fiscais</h3>
-            <div class="empresa-field empresa-field-cep">
+            <div class="empresa-field empresa-field-cep" data-so-brasil="cep">
               <label for="empresaCep">CEP</label>
               <span class="info-icon" title="Informe o CEP e clique em Buscar para preencher automaticamente cidade, estado e endereço." aria-hidden="true">ℹ️</span>
               <div class="empresa-cep-wrap">
@@ -483,11 +487,11 @@
               <span class="info-icon" title="Ex.: sala, bloco, conjunto. Ajuda a localizar a clínica." aria-hidden="true">ℹ️</span>
               <input type="text" id="empresaComplemento" placeholder="Apto, sala, bloco…">
             </div>
-            <div class="empresa-field">
+            <div class="empresa-field" data-so-brasil="cnpj">
               <label for="empresaCnpj">CNPJ</label>
               <input type="text" id="empresaCnpj" placeholder="CNPJ">
             </div>
-            <div class="empresa-field">
+            <div class="empresa-field" data-so-brasil="nfse">
               <label for="empresaNotaFiscalEmitirUrl">Link para emitir nota fiscal</label>
               <input type="url" id="empresaNotaFiscalEmitirUrl" placeholder="https://… (sistema da prefeitura ou contador)">
               <span class="empresa-hint-inline">Aparece em Notas fiscais → Emitir nota fiscal.</span>
@@ -512,19 +516,19 @@
             <input type="number" id="empresaFidelidadeVisitas" min="3" max="50" value="10">
             <p class="empresa-preferences-note">Anamnese continua acessível pelo perfil do cliente e pela agenda. Brinde: o texto sugerido em Agenda → Aniversariantes passa a incluir oferta; a empresa decide se oferece. Google e fidelidade alimentam Marketing → CRM.</p>
           </section>
-          <section class="empresa-card" aria-labelledby="empresa-whatsapp-title">
+          <section class="empresa-card" aria-labelledby="empresa-whatsapp-title" data-so-brasil="whatsapp_cloud">
             <h3 id="empresa-whatsapp-title" class="empresa-card-title">WhatsApp automático (o que o Brasil exige)</h3>
             <p class="view-hint">O app já envia lembrete sozinho uma vez por dia se a Vercel tiver <code>CRON_SECRET</code>, <code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_KEY</code> e (WhatsApp e/ou Resend). Sem WhatsApp da Meta, o botão abaixo ainda abre o status — o envio cai no WhatsApp Web nos outros botões do app.</p>
             <p id="empresaIntegracoesStatus" class="view-hint">Checando integrações…</p>
             <button type="button" class="btn-secondary" id="empresaBtnStatusIntegracoes">Atualizar status</button>
             <button type="button" class="btn-primary" id="empresaBtnLembretesAgora">Enviar lembretes desta clínica agora</button>
           </section>
-          <section class="empresa-card" aria-labelledby="empresa-wa-clinica-title">
+          <section class="empresa-card" aria-labelledby="empresa-wa-clinica-title" data-so-brasil="whatsapp_cloud">
             <h3 id="empresa-wa-clinica-title" class="empresa-card-title">WhatsApp da clínica: lembrete automático</h3>
             <p class="view-hint">Com o número oficial da clínica conectado, a paciente recebe o lembrete na véspera e no dia, com botão para confirmar a presença, sem ninguém precisar clicar. O mesmo número pode ter o <a href="#" data-view="robo-atendimento">robô de atendimento</a>.</p>
             <div id="empresaWhatsappClinica" class="wa-clinica" aria-live="polite"></div>
           </section>
-          <section class="empresa-card" aria-labelledby="empresa-recebimentos-title">
+          <section class="empresa-card" aria-labelledby="empresa-recebimentos-title" data-so-brasil="pix">
             <h3 id="empresa-recebimentos-title" class="empresa-card-title">Recebimentos: Pix e nota fiscal</h3>
             <p class="view-hint">Com a conta Asaas da clínica conectada, o Pix gerado no app cai direto na conta da clínica, a baixa no financeiro é automática e a nota fiscal sai no CNPJ dela.</p>
             <div id="empresaPagamentoConta" class="wa-clinica" aria-live="polite"></div>

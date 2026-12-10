@@ -72,6 +72,7 @@ import {
   calcularLiquido,
   getMaxParcelasParaValor,
 } from "../services/precificacao-taxas.service.js"
+import { dataHora as fmtDataHora } from "../utils/formato.js"
 
 
 /* =====================
@@ -2018,7 +2019,7 @@ async function renderContasVinculadas() {
       listEl.innerHTML = "<p class=\"financeiro-contas-vinculadas-empty\">Nenhuma conta ou cartão vinculado. Clique em \"Vincular cartão ou conta\" para receber transações em tempo real.</p>"
     } else {
       listEl.innerHTML = contas.map((c) => {
-        const lastSync = c.last_sync_at ? new Date(c.last_sync_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—"
+        const lastSync = c.last_sync_at ? fmtDataHora(new Date(c.last_sync_at), { dateStyle: "short", timeStyle: "short" }) : "—"
         const tipoLabel = c.tipo === "cartao" ? "Cartão" : "Conta"
         const statusClass = c.status === "active" ? "active" : "revoked"
         return `

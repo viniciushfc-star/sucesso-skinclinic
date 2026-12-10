@@ -6,6 +6,7 @@
 import { submitAnamneseByToken, listAnamnesePortalByToken } from "./client-portal.service.js";
 import { toast } from "./ui/toast.client.js";
 import { PORTAL_FUNCAO_OPCOES, etapasDaFichaPortal } from "../constants/anamnese-portal-ficha.js";
+import { data as fmtData } from "../utils/formato.js";
 
 const app = document.getElementById("app");
 
@@ -81,7 +82,7 @@ async function renderEscolherArea() {
   }
   const histHtml = historico.length
     ? `<h3>Já enviadas</h3><ul class="portal-anamnese-hist">${historico
-        .map((h) => `<li>${escapeHtml(new Date(h.created_at).toLocaleDateString("pt-BR"))} · ${escapeHtml(h.funcao_nome || h.funcao_slug)}</li>`)
+        .map((h) => `<li>${escapeHtml(fmtData(new Date(h.created_at)))} · ${escapeHtml(h.funcao_nome || h.funcao_slug)}</li>`)
         .join("")}</ul>`
     : "";
   app.innerHTML = `

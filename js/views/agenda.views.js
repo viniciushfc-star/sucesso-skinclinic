@@ -63,6 +63,8 @@ import { navigate } from "../core/spa.js"
 import { PAGAMENTO_APP_ENABLED } from "../core/feature-flags.js"
 import { statusPix } from "../services/pagamento-app.service.js"
 import { abrirCobrancaPix } from "./cobranca-pix.js"
+import { recursoDisponivel } from "../core/regiao.js"
+import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, nomesDiasSemana, nomesMeses, simboloMoeda } from "../utils/formato.js"
 import { redirect } from "../core/base-path.js"
 
 import { getEntradasByAgendaId, createLancamento } from "../services/financeiro.service.js"
@@ -109,8 +111,9 @@ let selectedDate = ""
 let calendarYear = 0
 let calendarMonth = 0
 
-const WEEKDAYS = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
-const MONTHS = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"]
+// Em pt-BR: "Dom", "Seg"… e "Janeiro"… como sempre; em outro idioma vêm do navegador.
+const WEEKDAYS = nomesDiasSemana()
+const MONTHS = nomesMeses()
 
 let agendaPanelEl = null
 
@@ -534,7 +537,7 @@ function htmlWeekOcupado(b) {
 }
 
 function weekDayStripHtml(start) {
-  const dayNames = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+  const dayNames = nomesDiasSemana().slice(1)
   let html = `<div class="agenda-week-daystrip" role="tablist" aria-label="Dia da semana">`
   for (let i = 0; i < WEEK_DAY_COUNT; i++) {
     const ds = addDaysStr(start, i)
@@ -688,7 +691,7 @@ async function renderWeekGrid(professionalId = null) {
 
   grid.style.removeProperty("--agenda-cols")
   let html = `<div class="agenda-week-row agenda-week-row--head"><span class="agenda-week-gutter"></span>`
-  const dayNames = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"]
+  const dayNames = nomesDiasSemana().slice(1)
   for (let i = 0; i < WEEK_DAY_COUNT; i++) {
     const ds = addDaysStr(start, i)
     const [, m, d] = ds.split("-")
@@ -1625,10 +1628,10 @@ async function openSlotPanel(id){
   }
   const temBaixa = baixasJaRegistradas.length > 0
   // Pix em stand by: o botão só aparece quando o servidor tem operadora configurada.
-  const pix = isEvent || temBaixa ? { pix_ativo: false } : await statusPix().catch(() => ({ pix_ativo: false }))
+  const pix = isEvent || temBaixa || !recursoDisponivel("pix") ? { pix_ativo: false } : await statusPix().catch(() => ({ pix_ativo: false }))
   const primeiraBaixa = baixasJaRegistradas[0]
   const valorBaixa = primeiraBaixa && (primeiraBaixa.valor_recebido != null && primeiraBaixa.valor_recebido !== "" ? Number(primeiraBaixa.valor_recebido) : Number(primeiraBaixa.valor))
-  const dataBaixaFmt = primeiraBaixa && primeiraBaixa.data ? new Date(primeiraBaixa.data + "T12:00:00").toLocaleDateString("pt-BR") : ""
+  const dataBaixaFmt = primeiraBaixa && primeiraBaixa.data ? fmtData(new Date(primeiraBaixa.data + "T12:00:00")) : ""
   const acao = proximaAcaoDoHorario(item, { temBaixa })
   const proximaHtml = !isEvent && !temBaixa
     ? `<div class="agenda-panel__proxima">
@@ -1644,7 +1647,7 @@ async function openSlotPanel(id){
     : ""
   const baixaRegistradaHtml = temBaixa
    ? `<div class="agenda-panel__baixa-ja-registrada">
-       <p class="agenda-panel__baixa-ja-msg">Baixa já registrada${dataBaixaFmt ? ` em ${dataBaixaFmt}` : ""}: R$ ${(valorBaixa || 0).toFixed(2).replace(".", ",")}</p>
+       <p class="agenda-panel__baixa-ja-msg">Baixa já registrada${dataBaixaFmt ? ` em ${dataBaixaFmt}` : ""}: ${dinheiroSemMilhar(valorBaixa || 0)}</p>
        ${baixasJaRegistradas.length > 1 ? `<p class="agenda-panel__baixa-ja-dup">Há ${baixasJaRegistradas.length} lançamentos para este agendamento. Exclua os duplicados em <strong>Financeiro</strong>.</p>` : ""}
        <a href="#" data-view="financeiro" class="agenda-panel__link-financeiro">Ver no Financeiro</a>
       </div>`
@@ -2198,7 +2201,7 @@ async function openRegistrarProtocoloAgendaModal(item) {
   const hist = jaAplicados.length
     ? `<ul class="protocolo-produtos-list">${jaAplicados.map((a) => {
         const nome = a.protocolos?.nome || a.descricao || "Registro"
-        const quando = a.aplicado_em ? new Date(a.aplicado_em).toLocaleString("pt-BR") : ""
+        const quando = a.aplicado_em ? fmtDataHora(new Date(a.aplicado_em)) : ""
         return `<li>${escapeHtml(nome)}${quando ? ` — ${escapeHtml(quando)}` : ""}</li>`
       }).join("")}</ul>`
     : "<p class=\"agenda-baixa-hint\">Nenhum registro nesta sessão ainda.</p>"
@@ -2391,19 +2394,19 @@ async function openDarBaixaModal(item) {
   if (valorProcedimento != null && item.is_modelo_agendamento && item.desconto_modelo_pct != null) {
     valorProcedimento = valorProcedimento * (1 - Number(item.desconto_modelo_pct) / 100)
   }
-  const valorProcedimentoFmt = valorProcedimento != null ? valorProcedimento.toFixed(2).replace(".", ",") : ""
+  const valorProcedimentoMoeda = valorProcedimento != null ? dinheiroSemMilhar(valorProcedimento) : simboloMoeda() + " "
 
   const temValorProcedimento = valorProcedimento != null && valorProcedimento > 0
   const blocoValor = temValorProcedimento
     ? `
-    <p class="agenda-baixa-valor-proc">Valor do procedimento: <strong>R$ ${valorProcedimentoFmt}</strong></p>
+    <p class="agenda-baixa-valor-proc">Valor do procedimento: <strong>${valorProcedimentoMoeda}</strong></p>
     <label for="baixaAcrescimo">Acréscimo (opcional)</label>
     <input type="number" id="baixaAcrescimo" step="0.01" min="0" value="" placeholder="Produto a mais, outro procedimento…">
-    <p class="agenda-baixa-total-wrap">Valor total: <strong id="baixaValorTotal">R$ ${valorProcedimentoFmt}</strong></p>
+    <p class="agenda-baixa-total-wrap">Valor total: <strong id="baixaValorTotal">${valorProcedimentoMoeda}</strong></p>
     <input type="hidden" id="baixaValorProcedimento" value="${valorProcedimento}">
     `
     : `
-    <label for="baixaValorTotalInput">Valor total (R$)</label>
+    <label for="baixaValorTotalInput">Valor total (${simboloMoeda()})</label>
     <input type="number" id="baixaValorTotalInput" step="0.01" min="0" required placeholder="Procedimento sem valor cadastrado">
     <input type="hidden" id="baixaValorProcedimento" value="">
     `
@@ -2503,7 +2506,7 @@ async function openDarBaixaModal(item) {
       totalSessoes: opt?.dataset?.sessoes,
     })
     const totalEl = document.getElementById("baixaValorTotal")
-    if (totalEl) totalEl.textContent = "R$ " + Number(valor).toFixed(2).replace(".", ",")
+    if (totalEl) totalEl.textContent = dinheiroSemMilhar(Number(valor))
     const custo = custoEscolhido()
     const comissaoPct = (opt?.dataset?.comissao != null && opt?.dataset?.comissao !== ""
       ? opt.dataset.comissao
@@ -2645,7 +2648,7 @@ async function submitDarBaixa(item) {
 
     const aberto = previstoVsRealizado({ valor, valorRecebido: payload.valor_recebido })
     const extraAberto = aberto.emAberto
-      ? ` Ficou em aberto R$ ${aberto.aberto.toFixed(2).replace(".", ",")}. Não lança outra entrada sozinha.`
+      ? ` Ficou em aberto ${dinheiroSemMilhar(aberto.aberto)}. Não lança outra entrada sozinha.`
       : ""
     let extraEco = ""
     if (pacoteId) {

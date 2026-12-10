@@ -37,6 +37,8 @@ import {
   querLinkPortalNoCadastro,
   mostrarLinkPortalCadastro,
 } from "../utils/portal-link-cadastro.js";
+import { data as fmtData } from "../utils/formato.js";
+import { recursoDisponivel } from "../core/regiao.js";
 
 let ultimaBuscaAbreOrcamento = false;
 
@@ -216,7 +218,7 @@ function escapeHtml(s) {
 function formatDate(iso) {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleDateString("pt-BR");
+    return fmtData(new Date(iso));
   } catch {
     return "—";
   }
@@ -428,8 +430,8 @@ function openCreateModal() {
     ${htmlFotoCadastro(fotoCadastroIds)}
     <label>Nome completo <span class="required">*</span></label>
     <input id="name" required placeholder="Nome completo">
-    <label class="field-label" for="cpf">CPF (evita duplicado)</label>
-    <input id="cpf" type="text" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" autocomplete="off">
+    ${recursoDisponivel("cpf") ? `<label class="field-label" for="cpf">CPF (evita duplicado)</label>
+    <input id="cpf" type="text" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" autocomplete="off">` : ""}
     <p id="cpfDuplicateWarning" class="form-warning hidden" role="alert"></p>
     <label class="field-label" for="phone">Telefone</label>
     <input id="phone" type="tel" placeholder="(00) 00000-0000" maxlength="15" inputmode="tel">

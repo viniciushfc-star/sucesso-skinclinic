@@ -11,6 +11,11 @@ import {
 } from "./core/org.js";
 import { redirect } from "./core/base-path.js";
 import { userFacingError } from "./core/errors.js";
+import { getIdioma, getRegiao } from "./i18n/index.js";
+import { iniciarIdiomaNaPagina } from "./i18n/iniciar.js";
+import { salvarRegiaoClinica } from "./services/regiao-clinica.service.js";
+
+iniciarIdiomaNaPagina();
 
 const form = document.getElementById("onboardingForm");
 const input = document.getElementById("orgName");
@@ -78,6 +83,8 @@ async function init() {
 
     try {
       await createOrgAndSetActive(name);
+      // Clínica criada num navegador em espanhol/inglês já nasce nesse idioma (pt-BR: padrão do banco).
+      if (getIdioma() !== "pt-BR") await salvarRegiaoClinica(getRegiao()).catch(() => null);
       redirect("/dashboard.html");
     } catch (err) {
       console.error("[ONBOARDING]", err);

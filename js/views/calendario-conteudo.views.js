@@ -18,6 +18,7 @@ import {
 } from "../services/conteudo-calendario.service.js";
 import { toast } from "../ui/toast.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
+import { dataHora as fmtDataHora } from "../utils/formato.js";
 
 const CANAIS = [
   { value: "geral", label: "Geral" },
@@ -46,7 +47,7 @@ function escapeHtml(s) {
 function formatDateTime(iso) {
   if (!iso) return "—";
   const d = new Date(iso);
-  return d.toLocaleString("pt-BR", {
+  return fmtDataHora(d, {
     day: "2-digit",
     month: "2-digit",
     year: "numeric",

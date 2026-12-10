@@ -87,9 +87,10 @@ export async function loginGoogle() {
    REGISTER
 ====================== */
 
-export async function registerEmail(name, cpf, email, password) {
+/** exigeCpf: no Brasil o CPF é obrigatório; fora dele o campo nem aparece. */
+export async function registerEmail(name, cpf, email, password, { exigeCpf = true } = {}) {
   try {
-    if (!name || !cpf || !email || !password) {
+    if (!name || (exigeCpf && !cpf) || !email || !password) {
       throw new Error("Campos obrigatórios")
     }
 
@@ -99,7 +100,7 @@ export async function registerEmail(name, cpf, email, password) {
         email: String(email).trim(),
         password,
         options: {
-          data: { name: String(name).trim(), cpf: String(cpf).replace(/\D/g, "") },
+          data: { name: String(name).trim(), cpf: String(cpf || "").replace(/\D/g, "") },
           emailRedirectTo: origin ? `${origin}/auth-callback.html` : undefined,
         }
       })

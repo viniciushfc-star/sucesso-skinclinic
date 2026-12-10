@@ -13,6 +13,7 @@ import { listProcedures } from "../services/procedimentos.service.js"
 import { navigate } from "../core/spa.js"
 import { getRole } from "../services/permissions.service.js"
 import { toast } from "../ui/toast.js"
+import { dinheiro } from "../utils/formato.js"
 
 const ROLE_LABEL = {
   staff: "Acesso limitado",
@@ -33,7 +34,7 @@ function escapeHtml(s) {
 
 function formatCurrency(v) {
   if (v == null || Number.isNaN(v)) return "—"
-  return Number(v).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+  return dinheiro(Number(v))
 }
 
 export async function init() {

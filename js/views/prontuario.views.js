@@ -13,6 +13,7 @@ import {
  showLoader,
  hideLoader
 } from "../ui/loader.js"
+import { dataHora as fmtDataHora } from "../utils/formato.js"
 
 let protocolId = null
 let clientId = null
@@ -106,9 +107,9 @@ ${JSON.stringify(r.content,null,2)}
     </pre>
 
     <small>
-     ${new Date(
+     ${fmtDataHora(new Date(
       r.created_at
-     ).toLocaleString()}
+     ))}
     </small>
    </div>
   `).join("")
