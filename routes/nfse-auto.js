@@ -4,7 +4,7 @@
  */
 import { getAdminClient, isCronAuthorized } from "../lib/api-auth.js";
 import { nfseProvedorAtivo } from "../lib/nfse-provedor.js";
-import { emitirAutomaticas } from "../lib/nfse-emitir.js";
+import { emitirAutomaticas, sincronizarProcessando } from "../lib/nfse-emitir.js";
 
 export default async function nfseAuto(req, res) {
   if (!isCronAuthorized(req)) return res.status(401).json({ error: "Não autorizado" });
@@ -15,6 +15,7 @@ export default async function nfseAuto(req, res) {
   const total = { clinicas: 0, emitidas: 0, pendentes: 0, erros: 0 };
   for (const o of orgs || []) {
     try {
+      await sincronizarProcessando(admin, { orgId: o.id });
       const r = await emitirAutomaticas(admin, { orgId: o.id });
       total.clinicas++;
       total.emitidas += r.emitidas;

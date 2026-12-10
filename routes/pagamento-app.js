@@ -6,6 +6,7 @@ import { PARCELAS_MAXIMAS } from "../js/core/pagamento-regras.js";
 import { MSG_PARCERIA, montarCobranca, montarInteresse, recusarSemParceria } from "../js/utils/pagamento-app.js";
 import { provedor, provedorAtivo } from "../lib/pagamento-provedor.js";
 import { darBaixaPix } from "../lib/pix-baixa.js";
+import { contaDaClinica } from "../lib/conta-pagamento.js";
 
 /** Pix (stand by até PAGAMENTO_PROVEDOR existir). Cartão continua desligado. */
 async function acaoPix(req, res, auth, acao) {
@@ -25,11 +26,24 @@ async function acaoPix(req, res, auth, acao) {
       const { data: ag } = await admin.from("agenda").select("id").eq("id", agendaId).eq("org_id", auth.orgId).maybeSingle();
       if (!ag) return res.status(400).json({ error: "Agendamento não encontrado nesta clínica." });
     }
+    let cliente = null;
     if (clientId) {
-      const { data: cl } = await admin.from("clients").select("id").eq("id", clientId).eq("org_id", auth.orgId).maybeSingle();
+      const { data: cl } = await admin.from("clients").select("id, name, cpf, email").eq("id", clientId).eq("org_id", auth.orgId).maybeSingle();
       if (!cl) return res.status(400).json({ error: "Paciente não encontrada nesta clínica." });
+      cliente = { id: cl.id, nome: cl.name, cpf: cl.cpf, email: cl.email };
     }
-    const pix = await prov.criarPix({ valor, descricao, referencia: agendaId || clientId || auth.orgId });
+    let conta = null;
+    if (prov.precisaConta) {
+      conta = await contaDaClinica(admin, auth.orgId);
+      if (!conta) return res.status(400).json({ error: "Conecte a conta Asaas da clínica em Configurações › Empresa › Recebimentos.", precisa_conta: true });
+      if (!cliente) return res.status(400).json({ error: "Escolha a paciente: o Asaas pede nome e CPF de quem paga." });
+    }
+    let pix;
+    try {
+      pix = await prov.criarPix({ valor, descricao, referencia: agendaId || clientId || auth.orgId, conta, cliente });
+    } catch (e) {
+      return res.status(400).json({ error: e?.message || "O provedor recusou o Pix." });
+    }
     const { data, error } = await admin
       .from("cobrancas_app")
       .insert({
@@ -57,7 +71,7 @@ async function acaoPix(req, res, auth, acao) {
       }
       return res.status(400).json({ error: "Não foi possível gerar o Pix." });
     }
-    return res.status(200).json({ ok: true, cobranca: data, teste: nomeProv === "simulado" });
+    return res.status(200).json({ ok: true, cobranca: data, teste: nomeProv === "simulado" || !!prov.teste });
   }
 
   const id = String(req.body?.id || "");
@@ -102,7 +116,8 @@ export default async function handler(req, res) {
       ativa: !recusaEnv,
       motivo: recusaEnv || "",
       pix_ativo: !!nomeProv,
-      pix_teste: nomeProv === "simulado",
+      pix_teste: nomeProv === "simulado" || !!provedor(nomeProv)?.teste,
+      pix_provedor: nomeProv || null,
     });
   }
 

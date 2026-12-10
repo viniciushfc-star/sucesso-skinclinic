@@ -119,6 +119,8 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
   await useApi("post", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
   await useApi("post", "/api/pagamento-webhook", () => import("./routes/pagamento-webhook.js"));
+  await useApi("get", "/api/pagamento-conta", () => import("./routes/pagamento-conta.js"));
+  await useApi("post", "/api/pagamento-conta", () => import("./routes/pagamento-conta.js"));
   await useApi("get", "/api/nfse", () => import("./routes/nfse.js"));
   await useApi("get", "/api/nfse-auto", () => import("./routes/nfse-auto.js"));
   await useApi("post", "/api/nfse", () => import("./routes/nfse.js"));

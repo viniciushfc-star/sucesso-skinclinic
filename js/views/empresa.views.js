@@ -5,6 +5,7 @@
 
 import { montarWhatsappClinica } from "./whatsapp-clinica-ficha.js";
 import { montarAssinatura } from "./assinatura-ficha.js";
+import { montarPagamentoConta } from "./pagamento-conta-ficha.js";
 import { LOGO_TAMANHO_MAXIMO, logoEhVetor, tamanhoLogo } from "../utils/logo-clinica.js";
 import { linkCadastro, textoWhatsCadastro } from "../utils/cadastro-publico.js";
 import { getOrganizationProfile, updateOrganizationProfile, uploadOrgLogo } from "../services/organization-profile.service.js";
@@ -493,6 +494,7 @@ export async function init() {
   bindIntegracoes(orgId);
   montarWhatsappClinica(document.getElementById("empresaWhatsappClinica"));
   montarAssinatura(document.getElementById("empresaAssinatura"));
+  montarPagamentoConta(document.getElementById("empresaPagamentoConta"));
 }
 
 function linhaStatus(ok, sim, nao) {
