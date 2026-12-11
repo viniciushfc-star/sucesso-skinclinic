@@ -16,6 +16,7 @@ import { getActiveOrg } from "../core/org.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { TIPOS_PROCEDIMENTO } from "../constants/tipos-procedimento.js";
+import { montarClube } from "./clube.views.js";
 
 export async function init() {
   const orgId = getActiveOrg();
@@ -495,6 +496,7 @@ export async function init() {
   montarWhatsappClinica(document.getElementById("empresaWhatsappClinica"));
   montarAssinatura(document.getElementById("empresaAssinatura"));
   montarPagamentoConta(document.getElementById("empresaPagamentoConta"));
+  montarClube(document.getElementById("empresaClube"));
 }
 
 function linhaStatus(ok, sim, nao) {

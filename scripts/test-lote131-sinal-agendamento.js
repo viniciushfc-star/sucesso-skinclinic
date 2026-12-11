@@ -268,7 +268,7 @@ describe("Sinal — peças no lugar", () => {
     assert.match(src("lib/pix-baixa.js"), /sinalPago\(admin, cob\)/);
     const agenda = src("js/views/agenda.views.js");
     assert.match(agenda, /agendaPanelBtnSinal/);
-    assert.match(agenda, /restanteNaBaixa\(valor, sinalPago\)/);
+    assert.match(agenda, /restanteNaBaixa\(valor(Base)?, sinalPago\)/);
     assert.match(src("js/services/financeiro.service.js"), /ehEntradaDeSinal/);
     assert.match(src("js/views/pagamento-conta-ficha.js"), /Sinal no agendamento/);
     assert.match(src("js/views/procedimento.views.js"), /procSinalFixo/);
