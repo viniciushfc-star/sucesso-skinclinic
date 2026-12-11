@@ -33,6 +33,7 @@ import { getSetupProgress } from "../services/setup-progress.service.js"
 import { proximoPassoSetup } from "../utils/golden-flow.js"
 import { navigate } from "../core/spa.js"
 import { data as fmtData, hora as fmtHora } from "../utils/formato.js"
+import { montarRetencao } from "./retencao.views.js"
 // Chart.js 3: aguardar window.Chart (script pode carregar após o módulo)
 async function waitForChart(retries = 25) {
   for (let i = 0; i < retries; i++) {
@@ -358,6 +359,14 @@ export async function init() {
   document.querySelectorAll("[data-cockpit-tab]").forEach((btn) => {
     btn.addEventListener("click", () => setCockpitTab(btn.dataset.cockpitTab))
   })
+  // Retenção mostra receita do clube e telefones: só para quem vê o financeiro (gestão).
+  const tabRetencao = document.getElementById("cockpitTabRetencao")
+  if (tabRetencao) {
+    tabRetencao.hidden = true
+    checkPermission("financeiro:view")
+      .then((ok) => { tabRetencao.hidden = !ok })
+      .catch(() => {})
+  }
 
   await loadAndRender()
 }
@@ -855,9 +864,15 @@ function setCockpitTab(tab) {
     mes.classList.toggle("hidden", tab !== "mes")
     mes.hidden = tab !== "mes"
   }
+  const retencao = document.getElementById("cockpitPaneRetencao")
+  if (retencao) {
+    retencao.classList.toggle("hidden", tab !== "retencao")
+    retencao.hidden = tab !== "retencao"
+  }
   const titleEl = document.getElementById("headerViewTitle")
-  if (titleEl) titleEl.textContent = tab === "mes" ? "Mês" : "Hoje"
+  if (titleEl) titleEl.textContent = tab === "mes" ? "Mês" : tab === "retencao" ? "Retenção" : "Hoje"
   if (tab === "mes") renderCockpitMes().catch((e) => console.warn("[DASHBOARD] Mês:", e))
+  if (tab === "retencao") montarRetencao(retencao).catch((e) => console.warn("[DASHBOARD] Retenção:", e))
 }
 
 function escapeHtml(s) {

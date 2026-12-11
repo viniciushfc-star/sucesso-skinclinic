@@ -15,7 +15,7 @@
  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
 </script>
 
-<link rel="stylesheet" href="./js/css/style.css?v=pix-1">
+<link rel="stylesheet" href="./js/css/style.css?v=retencao-1">
 <link rel="stylesheet" href="./js/css/tema-claro.css?v=funil-1">
 
 <!-- Chart.js 3 (UMD completo: line, scales) para gráficos do dashboard -->
@@ -190,6 +190,7 @@
         <div class="cockpit-tabs" role="tablist" aria-label="Período do cockpit">
           <button type="button" class="cockpit-tab is-active" role="tab" aria-selected="true" data-cockpit-tab="hoje" id="cockpitTabHoje">Hoje</button>
           <button type="button" class="cockpit-tab" role="tab" aria-selected="false" data-cockpit-tab="mes" id="cockpitTabMes">Mês</button>
+          <button type="button" class="cockpit-tab" role="tab" aria-selected="false" data-cockpit-tab="retencao" id="cockpitTabRetencao">Retenção</button>
         </div>
         <div id="cockpitPaneHoje" class="cockpit-pane" role="tabpanel" aria-labelledby="cockpitTabHoje">
         <div class="cockpit-kpis" id="cockpitKpis" aria-live="polite"></div>
@@ -245,6 +246,7 @@
             <div id="cockpitMesMetas" class="cockpit-list"></div>
           </div>
         </div>
+        <div id="cockpitPaneRetencao" class="cockpit-pane hidden" role="tabpanel" aria-labelledby="cockpitTabRetencao" hidden></div>
         <details class="cockpit-more" id="dashboardMoreMetrics">
           <summary>Números e gráficos do período</summary>
         <div class="filter-bar">
