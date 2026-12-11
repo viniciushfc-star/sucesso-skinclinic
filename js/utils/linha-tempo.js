@@ -13,6 +13,7 @@ import {
   detalheAplicadoProntuario,
   tituloSessaoNaLinha,
 } from "./prontuario-sessao.js";
+import { tituloEvolucaoIaNaLinha } from "./transcricao-consulta.js";
 
 function dateKey(d) {
   if (!d) return "";
@@ -54,7 +55,11 @@ export function montarLinhaDoTempo({
       date: dateKey(e.event_date || e.created_at),
       visibilidade: e.created_by_client ? "portal" : "interno",
       fonte: "evento",
-      titulo: tituloSessaoNaLinha(e.event_type) || tituloPlanoFichaNaLinha(e.event_type) || tituloCombinadoNaLinha(e.event_type),
+      titulo:
+        tituloEvolucaoIaNaLinha(e.event_type, e.metadata) ||
+        tituloSessaoNaLinha(e.event_type) ||
+        tituloPlanoFichaNaLinha(e.event_type) ||
+        tituloCombinadoNaLinha(e.event_type),
       detalhe: String(e.description || "").trim(),
       critico: !!e.is_critical,
     });

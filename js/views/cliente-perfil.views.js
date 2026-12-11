@@ -52,6 +52,7 @@ import { payloadSilencio, mapaSilencioPorCliente, estaEmSilencio } from "../util
 import { audit } from "../services/audit.service.js";
 import { exportTitularJson, eraseTitular } from "../services/lgpd.service.js";
 import { montarClubeFicha } from "./clube.views.js";
+import { abrirGravacaoConsulta, botaoGravarConsulta } from "./transcricao-consulta.views.js";
 import { isLgpdClientId } from "../utils/lgpd-titular.js";
 import { checkPermission } from "../core/permissions.js";
 import { getActiveOrg, getOrgMembers } from "../core/org.js";
@@ -396,6 +397,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
           <p class="cliente-perfil-anamnese-link"><button type="button" class="btn-link btn-open-anamnese" title="Abrir ficha de anamnese e evolução">Abrir anamnese</button></p>
           <button type="button" class="btn-primary" id="btnRegistrarEvento">Registrar evento</button>
           <button type="button" class="btn-secondary" id="btnRegistrarCombinado">Combinado da consulta</button>
+          ${cachedCanIaAssist ? botaoGravarConsulta() : ""}
           <div class="timeline-filtros" role="tablist" aria-label="Origem da linha do tempo">
             <button type="button" class="timeline-filtro is-active" data-filtro="todos">Todos</button>
             <button type="button" class="timeline-filtro" data-filtro="interno">Interno</button>
@@ -2548,6 +2550,15 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
 
   document.getElementById("btnRegistrarEvento")?.addEventListener("click", () => openEventModal(client));
   document.getElementById("btnRegistrarCombinado")?.addEventListener("click", () => openCombinadoModal(client));
+  document.getElementById("btnGravarConsulta")?.addEventListener("click", () =>
+    abrirGravacaoConsulta({
+      client,
+      aoSalvar: async () => {
+        sessionStorage.setItem("clientePerfilOpenTab", "historico");
+        await init();
+      },
+    })
+  );
 
   document.getElementById("btnRelatorioEvolucao")?.addEventListener("click", () => openRelatorioEvolucaoModal(client));
 

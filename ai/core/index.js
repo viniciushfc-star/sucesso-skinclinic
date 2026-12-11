@@ -153,3 +153,5 @@ export async function askAI(opts) {
   }
 }
 
+
+export { transcreverAudio, estimarCustoTranscricao } from "./transcribe.js";

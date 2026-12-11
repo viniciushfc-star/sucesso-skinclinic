@@ -31,6 +31,8 @@ app.use(
   })
 );
 app.use(express.urlencoded({ extended: true }));
+// Áudio da consulta chega cru (sem base64) e só fica na memória até a transcrição.
+app.use("/api/transcricao-consulta-audio", express.raw({ type: () => true, limit: "5mb" }));
 
 /* CORS: allowlist. Origin não listada não recebe ACAO. */
 app.use((req, res, next) => {
@@ -131,6 +133,9 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/clube", () => import("./routes/clube.js"));
   await useApi("post", "/api/clube", () => import("./routes/clube.js"));
   await useApi("post", "/api/clube-portal", () => import("./routes/clube-portal.js"));
+  await useApi("get", "/api/transcricao-consulta", () => import("./routes/transcricao-consulta.js"));
+  await useApi("post", "/api/transcricao-consulta", () => import("./routes/transcricao-consulta.js"));
+  await useApi("post", "/api/transcricao-consulta-audio", () => import("./routes/transcricao-consulta-audio.js"));
   await useApi("get", "/api/whatsapp-webhook", () => import("./routes/whatsapp-webhook.js"));
   await useApi("post", "/api/whatsapp-webhook", () => import("./routes/whatsapp-webhook.js"));
   await useApi("get", "/api/robo-atendimento", () => import("./routes/robo-atendimento.js"));

@@ -31,3 +31,18 @@ export const AVISO_ASSINATURA_CLINICA =
 /** Aviso para a paciente, no portal, antes de assinar. */
 export const AVISO_ASSINATURA_PACIENTE =
   "Esta é uma assinatura eletrônica simples, aceita como prova do seu aceite. Não usa certificado digital (ICP-Brasil).";
+
+/**
+ * Gravação da consulta por IA: o que a profissional lê para a paciente antes de gravar.
+ * Versão do texto: VERSAO_CONSENTIMENTO_GRAVACAO em js/utils/transcricao-consulta.js.
+ */
+export const CONSENTIMENTO_IA_GRAVACAO =
+  "Posso gravar nossa conversa para um serviço de inteligência artificial montar um rascunho da evolução no seu prontuário? " +
+  "O áudio é apagado logo depois de virar texto; fica só o texto. O serviço de IA é contratado (pode ficar fora do Brasil), " +
+  "com contrato de proteção de dados e sem uso para treinar a IA. " +
+  "Nada entra no prontuário sem a revisão da profissional, que decide o texto final. Você pode recusar, e o atendimento segue igual.";
+
+/** Equipe: lembrete na tela de revisão. */
+export const AVISO_IA_GRAVACAO_CLINICA =
+  "Rascunho feito por IA a partir da conversa. Confira cada campo com a transcrição: o que não foi dito deve ficar em branco. " +
+  "A decisão e o texto final são seus. Só vai para o prontuário depois que você aprovar.";

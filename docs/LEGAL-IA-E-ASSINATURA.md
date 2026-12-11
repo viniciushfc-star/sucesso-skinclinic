@@ -64,3 +64,30 @@ ou ICP-Brasil (ex.: ZapSign, Clicksign, D4Sign) para os documentos que exigem.
 ## 3. Robô de atendimento no WhatsApp
 
 Ver `docs/ROBO-ATENDIMENTO.md` (aprendizado com conversas, anonimização e consentimento).
+
+## 4. Gravação da consulta por IA (transcrição)
+
+Base: LGPD (dado de saúde, art. 11) e **Resolução CFM 2.454/2026** (em vigor desde
+26/08/2026): decisão final do profissional, direito da paciente de recusar IA,
+auditoria e transparência.
+
+**O que o app faz**
+
+- Antes de gravar, a profissional lê para a paciente o texto `CONSENTIMENTO_IA_GRAVACAO`
+  (versão `VERSAO_CONSENTIMENTO_GRAVACAO`, em `js/utils/transcricao-consulta.js`) e marca
+  **aceita** ou **recusa**. Os dois casos ficam registrados em `consulta_transcricoes`
+  com data, hora, quem gravou e a versão do texto. Recusa: nada vai para a IA.
+- O áudio vai cru para o servidor, só passa pela memória, é transcrito e **apagado**
+  (`audio_guardado` sempre `false`). Fica só a transcrição e o texto aprovado.
+- A IA monta um rascunho com seis campos e é instruída a usar **só** o que foi dito;
+  o que não foi dito fica em branco. Lotes que não aparecem na fala são retirados.
+- O rascunho **não** entra no prontuário sozinho. A profissional revisa ao lado da
+  transcrição e clica "Aprovar e salvar no prontuário". O registro sai marcado
+  "Rascunho de IA revisado por <nome>" e guarda quem aprovou e quando.
+- Descartar apaga a transcrição e o rascunho.
+- Só no plano Com IA; conta nos usos de IA do mês e no teto de custo.
+- Serviço: OpenAI, modelo `gpt-4o-mini-transcribe` (cerca de US$ 0,003 por minuto).
+  Mesmos cuidados da seção 1 (DPA, transferência internacional, suboperadores).
+
+**Para o dono do SkinClinic:** revisar com advogado o texto `CONSENTIMENTO_IA_GRAVACAO`
+e, ao mudar, trocar a versão.

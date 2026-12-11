@@ -103,6 +103,7 @@ import { proximaAcaoDoHorario } from "../utils/sala-espera.js"
 import { filaWhatsappTemplate } from "../utils/crm-fila.js"
 import { occupyProfessionalCalendar } from "../services/google-calendar.service.js"
 import { rotuloLembrete, origemLembreteWhatsapp } from "../utils/confirmacao-tentativa.js"
+import { abrirGravacaoConsulta } from "./transcricao-consulta.views.js"
 import { labelOcupado, isBloqueioManual, ORIGENS_BLOQUEIO, normalizarOrigemBloqueio, minutosEntre, rangesOverlap } from "../utils/agenda-ocupacao.js"
 
 /* =====================
@@ -1709,6 +1710,7 @@ async function openSlotPanel(id){
       <p class="agenda-panel__hint">Anamnese e histórico completo: abra o perfil do cliente.</p>
       <button type="button" class="btn-secondary agenda-panel__btn-profile" id="agendaPanelBtnProfile">Abrir perfil do cliente (e Anamnese)</button>
       ${clientId ? `<button type="button" class="btn-secondary" id="agendaPanelBtnOrcamento">Orçamento</button>` : ""}
+      ${clientId && !isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnGravar">🎙 Gravar consulta</button>` : ""}
       ${acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Registrar o que foi aplicado nesta sessão">Registrar o que foi aplicado</button>` : ""}
       ${!temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-baixa" id="agendaPanelBtnBaixa">Dar baixa (registrar pagamento)</button>` : ""}
       ${PAGAMENTO_APP_ENABLED && !temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
@@ -1749,6 +1751,13 @@ async function openSlotPanel(id){
     sessionStorage.setItem("clientePerfilOpenTab", "orcamentos")
     closeSlotPanel()
     navigate("cliente-perfil")
+   }
+  }
+  const btnGravar = document.getElementById("agendaPanelBtnGravar")
+  if (btnGravar && clientId && !isEvent) {
+   btnGravar.onclick = () => {
+    closeSlotPanel()
+    abrirGravacaoConsulta({ client: { id: clientId, name: cliente?.name || "" }, agendaId: item.id || id })
    }
   }
   const btnProtocolo = document.getElementById("agendaPanelBtnProtocolo")
