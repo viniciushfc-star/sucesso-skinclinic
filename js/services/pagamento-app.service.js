@@ -169,3 +169,16 @@ async function chamarPix(corpo) {
 export const gerarPix = ({ valor, descricao, agenda_id, client_id }) => chamarPix({ acao: "pix", valor, descricao, agenda_id, client_id });
 export const situacaoPix = (id) => chamarPix({ acao: "pix_status", id });
 export const simularPagamentoPix = (id) => chamarPix({ acao: "pix_simular_pago", id });
+
+/** Sinal do agendamento (recepção). Valor vazio = calcula pela % / sinal fixo. Erro traz precisa_cpf. */
+export async function gerarSinalAgenda({ agenda_id, valor, cpf }) {
+  const res = await apiFetch("/api/pagamento-app", { method: "POST", json: { acao: "sinal", agenda_id, valor: Number(valor) > 0 ? Number(valor) : null, cpf: cpf || null } });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(data.error || "Não foi possível gerar o sinal.");
+    err.precisaCpf = !!data.precisa_cpf;
+    err.valor = data.valor ?? null;
+    throw err;
+  }
+  return data;
+}

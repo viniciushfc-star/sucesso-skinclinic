@@ -267,3 +267,24 @@ export async function replaceProcedureStockUsage(procedureId, items) {
   }
   return data ?? rows;
 }
+
+/** Sinal fixo do procedimento (vazio = usa a % da clínica). Banco sem a coluna devolve null. */
+export async function getSinalFixoProcedimento(id) {
+  if (!id) return null;
+  const { data, error } = await withOrg(supabase.from("procedures").select("sinal_valor_fixo").eq("id", id).maybeSingle());
+  if (error) return null;
+  return data?.sinal_valor_fixo != null ? Number(data.sinal_valor_fixo) : null;
+}
+
+export async function setSinalFixoProcedimento(id, valor) {
+  const v = valor === "" || valor == null ? null : Math.round(Number(valor) * 100) / 100;
+  if (v != null && !(v > 0)) throw new Error("Sinal fixo deve ser maior que zero (ou vazio).");
+  const { error } = await withOrg(supabase.from("procedures").update({ sinal_valor_fixo: v }).eq("id", id));
+  if (error) {
+    if (/sinal_valor_fixo|schema cache|column/i.test(String(error.message || ""))) {
+      if (v == null) return; // nada a gravar: banco antigo não incomoda quem não usa sinal fixo
+      throw new Error("Rode o SQL supabase-sinal-agendamento-colar.sql para gravar o sinal fixo.");
+    }
+    throw error;
+  }
+}

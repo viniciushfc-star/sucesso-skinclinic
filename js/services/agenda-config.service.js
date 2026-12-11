@@ -51,9 +51,15 @@ export async function saveAgendaConfig({
   respiroProfissionalMinutos,
   salaObrigatoria,
   profissionalObrigatorio,
+  sinalAtivo,
+  sinalPercentual,
+  sinalPrazoHoras,
 }) {
   const orgId = getOrgOrThrow();
   const payload = { org_id: orgId };
+  if (sinalAtivo !== undefined) payload.sinal_ativo = Boolean(sinalAtivo);
+  if (sinalPercentual !== undefined) payload.sinal_percentual = Math.min(100, Math.max(1, Number(sinalPercentual) || 30));
+  if (sinalPrazoHoras !== undefined) payload.sinal_prazo_horas = Math.min(168, Math.max(1, Math.round(Number(sinalPrazoHoras) || 24)));
   if (respiroSalaMinutos !== undefined) payload.respiro_sala_minutos = Number(respiroSalaMinutos);
   if (respiroProfissionalMinutos !== undefined) payload.respiro_profissional_minutos = Number(respiroProfissionalMinutos);
   if (salaObrigatoria !== undefined) payload.sala_obrigatoria = salaObrigatoria;
@@ -64,11 +70,15 @@ export async function saveAgendaConfig({
     (row) => supabase.from("agenda_config").upsert(row, { onConflict: "org_id" }).select().single(),
     { immutable: ["org_id"] }
   );
+  const faltaSqlSinal = new Error("Rode o SQL supabase-sinal-agendamento-colar.sql para gravar o sinal.");
   if (error) {
+    if (payload.sinal_ativo !== undefined && /sinal_/i.test(String(error.message || ""))) throw faltaSqlSinal;
     if (missingAgendaConfig(error)) {
       throw new Error("Rode o SQL supabase-fase0-empresa-agenda-colar.sql para gravar o respiro da agenda.");
     }
     throw error;
   }
+  // Banco sem as colunas do sinal: a gravação tira as colunas desconhecidas; não deixa parecer que salvou.
+  if (payload.sinal_ativo !== undefined && data && !("sinal_ativo" in data)) throw faltaSqlSinal;
   return data;
 }
