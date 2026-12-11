@@ -172,7 +172,7 @@ export async function init() {
     cachedPlanosCliente = planosCliente || [];
     const agendaIds = [...new Set((protocolosAplicados || []).map((a) => a.agenda_id).filter(Boolean))];
     const [lancamentosNested, resumoAgenda] = await Promise.all([
-      Promise.all(agendaIds.map((id) => getEntradasByAgendaId(id).then((rows) => (rows || []).map((r) => ({ ...r, agenda_id: id }))))),
+      Promise.all(agendaIds.map((id) => getEntradasByAgendaId(id, { incluirSinal: true }).then((rows) => (rows || []).map((r) => ({ ...r, agenda_id: id }))))),
       getClientAgendaResumo(clientId, agendaIds[0] || "").catch(() => ({ temFuturo: false })),
     ]);
     cachedCicloFicha = {

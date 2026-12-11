@@ -21,6 +21,7 @@ import {
   tipoLembrete,
 } from "../lib/whatsapp-clinica.js";
 import { avisoLembrete, enviarParaPaciente } from "../lib/portal-push.js";
+import { conferirSinaisAtrasados } from "../lib/sinal-pix.js";
 
 /** Hoje, amanhã e hora atual em Brasília (o servidor roda em UTC). */
 export function agoraBrasilia(agora = new Date()) {
@@ -377,10 +378,21 @@ export default async function lembretesAuto(req, res) {
     });
   }
 
+  // Rodada do robô (todas as clínicas): sinal que passou do prazo vira "atrasado" e a clínica é avisada.
+  let sinaisAtrasados = 0;
+  if (!orgFiltro) {
+    try {
+      sinaisAtrasados = (await conferirSinaisAtrasados(admin, { agora: now })).atrasados || 0;
+    } catch (e) {
+      console.warn("[lembretes-auto] sinais", e?.message || e);
+    }
+  }
+
   return res.status(200).json({
     ok: true,
     scanned: pendentes.length,
     sent,
+    sinais_atrasados: sinaisAtrasados,
     resultados
   });
 }

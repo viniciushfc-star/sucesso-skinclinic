@@ -6096,3 +6096,14 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 .robo-msg--atendente { background: #eef0ff; }
 .robo-exemplo { border-top: 1px solid var(--sc-border, #e5e7eb); padding: 10px 0; display: grid; gap: 6px; }
 .robo-exemplo textarea, #roboVoz, #roboInfo { width: 100%; }
+
+/* Sinal por Pix no agendamento */
+.agenda-panel__sinal { display: inline-block; margin: 0.25rem 0 0.5rem; padding: 0.2rem 0.6rem; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.agenda-panel__sinal.is-pago, .portal-sinal-selo.is-pago { background: #dcfce7; color: #166534; }
+.agenda-panel__sinal.is-pendente { background: #e0f2fe; color: #075985; }
+.agenda-panel__sinal.is-alerta { background: #fef3c7; color: #92400e; }
+.agenda-baixa-sinal { margin: 0 0 0.75rem; padding: 0.5rem 0.7rem; border-radius: 8px; background: #dcfce7; color: #166534; font-size: 0.9rem; }
+.portal-sinal-selo { display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600; }
+.pg-sinal { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(0, 0, 0, 0.08); }
+.pg-sinal-liga { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
+.portal-sinal .pix-qr { display: block; max-width: 220px; margin: 0 auto 0.75rem; }

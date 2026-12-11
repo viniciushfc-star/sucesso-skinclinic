@@ -79,3 +79,20 @@ export async function cancelPortalAppointment(agendaId) {
   });
   if (error) throw error;
 }
+
+/** Sinal por Pix do agendamento. acao: "gerar" (logo após agendar) | "ver" | "status" | "lista". */
+export async function sinalPortal(acao, { agendaId = null, cpf = null } = {}) {
+  const { getApiBase } = await import("../core/api-base.js");
+  const res = await fetch(`${getApiBase()}/api/sinal-portal`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token: tokenOrThrow(), acao, agenda_id: agendaId, cpf }),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const err = new Error(json.error || "Não foi possível carregar o sinal.");
+    err.precisaCpf = !!json.precisa_cpf;
+    throw err;
+  }
+  return json;
+}

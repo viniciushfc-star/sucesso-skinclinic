@@ -6,6 +6,7 @@ import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
 import { toast } from "../ui/toast.js";
 import { resumoRecebimentos } from "../utils/recebimentos.js";
+import { getAgendaConfig, saveAgendaConfig } from "../services/agenda-config.service.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -61,6 +62,45 @@ export async function montarPagamentoConta(el) {
     return;
   }
   desenhar(el, s);
+  const blocoSinal = document.createElement("div");
+  blocoSinal.className = "pg-sinal";
+  el.after(blocoSinal);
+  await montarSinal(blocoSinal);
+}
+
+/** Sinal por Pix no agendamento: liga, % e prazo. Os valores fixos ficam em cada procedimento. */
+async function montarSinal(el) {
+  let cfg = {};
+  try {
+    cfg = await getAgendaConfig();
+  } catch (_) {}
+  const ativo = !!cfg.sinal_ativo;
+  el.innerHTML = `
+    <h4>Sinal no agendamento</h4>
+    <p class="view-hint">Quem marca pelo portal ou pelo robô do WhatsApp recebe um Pix de sinal. O valor é descontado na baixa do atendimento. Se não pagar no prazo, a clínica é avisada e o horário continua marcado. Na agenda, a recepção também pode cobrar o sinal de qualquer horário.</p>
+    <label class="pg-sinal-liga"><input type="checkbox" id="sinalAtivo" ${ativo ? "checked" : ""}> Cobrar sinal nos agendamentos online</label>
+    <div class="wa-campos">
+      <label>Porcentagem do procedimento (%)<input type="number" id="sinalPct" min="1" max="100" step="1" value="${esc(cfg.sinal_percentual ?? 30)}"></label>
+      <label>Prazo para pagar (horas)<input type="number" id="sinalPrazo" min="1" max="168" step="1" value="${esc(cfg.sinal_prazo_horas ?? 24)}"></label>
+    </div>
+    <p class="view-hint">Quer um valor fixo em algum procedimento? Preencha "Sinal fixo" no cadastro do procedimento. O Pix pelo Asaas pede o CPF da paciente.</p>
+    <div class="wa-acoes"><button type="button" class="btn-secondary" id="sinalSalvar">Salvar sinal</button></div>`;
+  el.querySelector("#sinalSalvar").addEventListener("click", async (ev) => {
+    const btn = ev.currentTarget;
+    btn.disabled = true;
+    try {
+      await saveAgendaConfig({
+        sinalAtivo: el.querySelector("#sinalAtivo").checked,
+        sinalPercentual: el.querySelector("#sinalPct").value,
+        sinalPrazoHoras: el.querySelector("#sinalPrazo").value,
+      });
+      toast(el.querySelector("#sinalAtivo").checked ? "Sinal ligado." : "Sinal salvo (desligado).");
+    } catch (err) {
+      toast(err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 }
 
 function desenhar(el, s) {

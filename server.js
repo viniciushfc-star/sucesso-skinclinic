@@ -127,6 +127,7 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
   await useApi("post", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
   await useApi("post", "/api/pagamento-webhook", () => import("./routes/pagamento-webhook.js"));
+  await useApi("post", "/api/sinal-portal", () => import("./routes/sinal-portal.js"));
   await useApi("get", "/api/whatsapp-webhook", () => import("./routes/whatsapp-webhook.js"));
   await useApi("post", "/api/whatsapp-webhook", () => import("./routes/whatsapp-webhook.js"));
   await useApi("get", "/api/robo-atendimento", () => import("./routes/robo-atendimento.js"));
