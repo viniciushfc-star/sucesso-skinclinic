@@ -6131,3 +6131,26 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 .clube-portal-plano { flex-direction: column; align-items: flex-start; }
 .clube-portal-check { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
 .clube-portal-pix, .clube-portal-aceite, .clube-portal-acoes { margin: 1rem 0; display: grid; gap: 0.6rem; }
+
+/* Cockpit → Retenção */
+.retencao-controles { display: flex; flex-wrap: wrap; gap: 0.75rem 1.25rem; align-items: flex-end; margin: 0 0 1rem; }
+.retencao-controles label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; color: #334155; }
+.retencao-controles input[type="number"] { width: 4.5rem; }
+.retencao-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
+.retencao-periodo { grid-column: 1 / -1; margin: 0; }
+.retencao-card { display: flex; flex-direction: column; gap: 0.4rem; }
+.retencao-card--alerta { border-color: #fdba74; }
+.retencao-valor { margin: 0; font-size: 1.6rem; font-weight: 700; color: #0f172a; }
+.retencao-frase { margin: 0; color: #334155; font-size: 0.92rem; }
+.retencao-conta, .retencao-fonte { margin: 0; font-size: 0.8rem; color: #64748b; }
+.retencao-rodape { margin-top: 1rem; }
+.retencao-sem-dado { color: #9a3412; font-weight: 600; }
+.retencao-origens { margin: 0.25rem 0; padding-left: 1.1rem; display: grid; gap: 0.35rem; font-size: 0.88rem; }
+.retencao-lista { list-style: none; margin: 0.5rem 0 0; padding: 0; display: grid; gap: 0.4rem; max-height: 22rem; overflow: auto; }
+.retencao-lista li { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; font-size: 0.88rem; }
+.retencao-detalhe summary { cursor: pointer; font-weight: 600; font-size: 0.9rem; }
+.retencao-mini { display: flex; gap: 1.5rem; }
+.retencao-mini div { display: flex; flex-direction: column; }
+.retencao-mini span { font-size: 0.8rem; color: #64748b; }
+body.dark .retencao-valor { color: #f1f5f9; }
+body.dark .retencao-frase, body.dark .retencao-controles label { color: #cbd5e1; }
