@@ -47,3 +47,4 @@
 -- 20261207100000_cadastro_link_foto_visto.sql — foto do rosto no link, selo de cadastro novo e observações em linhas (colar: supabase-cadastro-link-foto-visto-colar.sql)
 -- 20261209100000_agenda_bloqueio_origem.sql — bloqueio de horário com a plataforma de origem (colar: supabase-agenda-bloqueio-origem-colar.sql)
 -- 20261210130000_idioma_moeda.sql — idioma, país, moeda e fuso da clínica e idioma da pessoa (colar: supabase-idioma-moeda-colar.sql)
+-- 20261213100000_transcricao_consulta.sql — transcrição da consulta por IA: consentimento, transcrição e evolução aprovada (colar: supabase-transcricao-consulta-colar.sql)
