@@ -5,9 +5,11 @@ import {
   createPortalAppointment,
   reschedulePortalAppointment,
   cancelPortalAppointment,
+  sinalPortal,
 } from "./agenda-portal.service.js";
 import { buildFreeSlots } from "../utils/portal-slots.js";
 import { toast } from "./ui/toast.client.js";
+import { dataHora as fmtDataHora } from "../utils/formato.js";
 
 const app = document.getElementById("app");
 
@@ -34,8 +36,10 @@ async function render(remarcarId = null) {
   app.innerHTML = "<p>Carregando agenda…</p>";
   let procedures = [];
   let mine = [];
+  let sinais = {};
   try {
     [procedures, mine] = await Promise.all([listPortalProcedures(), listPortalAppointments()]);
+    sinais = (await sinalPortal("lista").catch(() => ({}))).sinais || {};
   } catch (err) {
     app.innerHTML = `
       <section class="client-header">
@@ -57,6 +61,8 @@ async function render(remarcarId = null) {
           (a) => `<li>
             <strong>${escapeHtml(fmtData(a.data))} às ${escapeHtml(String(a.hora).slice(0, 5))}</strong>
             — ${escapeHtml(a.procedure_name || a.procedimento || "Atendimento")}
+            ${sinais[a.id]?.status === "pago" ? '<span class="portal-sinal-selo is-pago">Sinal pago</span>' : ""}
+            ${sinais[a.id] && sinais[a.id].status !== "pago" ? `<button type="button" class="btn-primary btn-portal-sinal" data-id="${escapeHtml(a.id)}">Pagar sinal</button>` : ""}
             <button type="button" class="btn-secondary btn-portal-remarcar" data-id="${escapeHtml(a.id)}" data-data="${escapeHtml(String(a.data).slice(0, 10))}">Remarcar</button>
             <button type="button" class="btn-secondary btn-portal-cancelar" data-id="${escapeHtml(a.id)}">Cancelar</button>
           </li>`
@@ -85,6 +91,9 @@ async function render(remarcarId = null) {
   await refreshSlots({ procedures, mine, remarcarId });
   document.getElementById("portalData").onchange = () => refreshSlots({ procedures, mine, remarcarId });
   document.getElementById("portalProc")?.addEventListener("change", () => refreshSlots({ procedures, mine, remarcarId }));
+  app.querySelectorAll(".btn-portal-sinal").forEach((btn) => {
+    btn.onclick = () => mostrarSinal(btn.dataset.id, "ver");
+  });
   app.querySelectorAll(".btn-portal-remarcar").forEach((btn) => {
     btn.onclick = () => render(btn.dataset.id);
   });
@@ -140,11 +149,104 @@ async function onPickSlot(data, hora) {
         toast("Selecione um procedimento.");
         return;
       }
-      await createPortalAppointment({ data, hora: hora.length === 5 ? `${hora}:00` : hora, procedureId });
+      const agendaId = await createPortalAppointment({ data, hora: hora.length === 5 ? `${hora}:00` : hora, procedureId });
       toast("Horário solicitado. A clínica vê na agenda.");
+      if (agendaId && (await mostrarSinal(agendaId, "gerar"))) return;
     }
     await render();
   } catch (e) {
     toast(e?.message || "Não foi possível agendar.");
   }
+}
+
+
+let timerSinal = null;
+
+/**
+ * Tela do Pix do sinal. Devolve true se mostrou (havia sinal), false se o horário não tem sinal.
+ */
+async function mostrarSinal(agendaId, acao = "ver", cpf = null) {
+  clearInterval(timerSinal);
+  let r;
+  try {
+    r = await sinalPortal(acao, { agendaId, cpf });
+  } catch (e) {
+    if (e.precisaCpf) return pedirCpf(agendaId, e.message);
+    toast(e?.message || "Não foi possível carregar o sinal.");
+    return false;
+  }
+  if (!r.tem_sinal) {
+    if (acao === "ver") toast("Este horário não tem sinal a pagar.");
+    return false;
+  }
+  if (r.precisa_cpf) return pedirCpf(agendaId);
+  if (r.ja_pago) {
+    toast("O sinal deste horário já está pago.");
+    await render();
+    return true;
+  }
+  const valor = `R$ ${Number(r.valor || 0).toFixed(2).replace(".", ",")}`;
+  const prazo = r.prazo ? fmtDataHora(new Date(r.prazo), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  app.innerHTML = `
+    <section class="client-header">
+      <h2>Sinal para garantir seu horário</h2>
+      <p class="client-hint">O sinal é de <strong>${escapeHtml(valor)}</strong>${prazo ? `, até ${escapeHtml(prazo)}` : ""}. Ele é descontado no dia do atendimento.</p>
+      ${r.teste ? '<p class="client-hint">Modo de teste: este Pix não recebe dinheiro de verdade.</p>' : ""}
+    </section>
+    <section class="portal-agenda client-completar-cadastro portal-sinal">
+      ${r.qr_base64 ? `<img class="pix-qr" alt="QR Code do Pix" src="data:image/png;base64,${escapeHtml(r.qr_base64)}">` : ""}
+      <label for="portalSinalCodigo">Pix copia e cola</label>
+      <textarea id="portalSinalCodigo" rows="3" readonly>${escapeHtml(r.copia_e_cola || "")}</textarea>
+      <button type="button" class="btn-primary" id="portalSinalCopiar">Copiar código</button>
+      <p class="client-hint" id="portalSinalStatus" aria-live="polite">Aguardando o pagamento… Pode fechar: o horário continua marcado.</p>
+      <p><a href="#" id="portalSinalVoltar">← Voltar à agenda</a></p>
+    </section>`;
+  document.getElementById("portalSinalCopiar").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(r.copia_e_cola || "");
+      toast("Código Pix copiado. Cole no app do seu banco.");
+    } catch {
+      document.getElementById("portalSinalCodigo").select();
+      toast("Selecione e copie o código.");
+    }
+  };
+  document.getElementById("portalSinalVoltar").onclick = (ev) => {
+    ev.preventDefault();
+    clearInterval(timerSinal);
+    render();
+  };
+  timerSinal = setInterval(async () => {
+    if (!document.getElementById("portalSinalStatus")) return clearInterval(timerSinal);
+    try {
+      const st = await sinalPortal("status", { agendaId });
+      if (st.sinal_status === "pago") {
+        clearInterval(timerSinal);
+        const el = document.getElementById("portalSinalStatus");
+        if (el) el.textContent = "Sinal pago! Seu horário está confirmado.";
+        toast("Sinal pago. Horário confirmado.");
+      }
+    } catch (_) { /* tenta de novo */ }
+  }, 8000);
+  return true;
+}
+
+function pedirCpf(agendaId, aviso = "") {
+  app.innerHTML = `
+    <section class="client-header">
+      <h2>Sinal para garantir seu horário</h2>
+      <p class="client-hint">Para gerar o Pix do sinal, o banco pede o CPF de quem paga.</p>
+    </section>
+    <section class="portal-agenda client-completar-cadastro">
+      ${aviso ? `<p class="client-hint">${escapeHtml(aviso)}</p>` : ""}
+      <label for="portalSinalCpf">CPF</label>
+      <input type="text" id="portalSinalCpf" inputmode="numeric" maxlength="14" autocomplete="off">
+      <button type="button" class="btn-primary" id="portalSinalGerar">Gerar Pix do sinal</button>
+      <p><a href="#" id="portalSinalVoltar">← Voltar à agenda</a></p>
+    </section>`;
+  document.getElementById("portalSinalGerar").onclick = () => mostrarSinal(agendaId, "ver", document.getElementById("portalSinalCpf").value);
+  document.getElementById("portalSinalVoltar").onclick = (ev) => {
+    ev.preventDefault();
+    render();
+  };
+  return true;
 }

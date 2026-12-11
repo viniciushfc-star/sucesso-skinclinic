@@ -7,6 +7,8 @@ import { MSG_PARCERIA, montarCobranca, montarInteresse, recusarSemParceria } fro
 import { provedor, provedorAtivo } from "../lib/pagamento-provedor.js";
 import { darBaixaPix } from "../lib/pix-baixa.js";
 import { contaDaClinica } from "../lib/conta-pagamento.js";
+import { gerarSinal, mensagemSinal } from "../lib/sinal-pix.js";
+import { cpfValido } from "../js/utils/sinal-agendamento.js";
 
 /** Pix (stand by até PAGAMENTO_PROVEDOR existir). Cartão continua desligado. */
 async function acaoPix(req, res, auth, acao) {
@@ -91,6 +93,25 @@ async function acaoPix(req, res, auth, acao) {
   return res.status(400).json({ error: "Ação inválida." });
 }
 
+/** Sinal do agendamento pela recepção. Pode ajustar o valor e informar o CPF que falta. */
+async function acaoSinal(req, res, auth) {
+  const admin = getAdminClient();
+  const agendaId = String(req.body?.agenda_id || "");
+  if (!agendaId) return res.status(400).json({ error: "Escolha o agendamento." });
+  const cpf = String(req.body?.cpf || "").replace(/\D/g, "");
+  if (cpf) {
+    if (!cpfValido(cpf)) return res.status(400).json({ error: "CPF inválido. Confira os números." });
+    const { data: ag } = await admin.from("agenda").select("cliente_id, client_id").eq("id", agendaId).eq("org_id", auth.orgId).maybeSingle();
+    const clienteId = ag?.cliente_id || ag?.client_id;
+    if (clienteId) await admin.from("clients").update({ cpf }).eq("id", clienteId).eq("org_id", auth.orgId);
+  }
+  const r = await gerarSinal(admin, { orgId: auth.orgId, agendaId, origem: "recepcao", valor: req.body?.valor, userId: auth.user.id });
+  if (!r.ok) {
+    return res.status(400).json({ error: mensagemSinal(r.motivo), motivo: r.motivo, valor: r.valor ?? null, precisa_cpf: r.motivo === "sem_cpf" });
+  }
+  return res.status(200).json({ ok: true, ja_pago: !!r.ja_pago, cobranca: r.cobranca || null, valor: r.valor, prazo: r.prazo || null, teste: !!r.teste });
+}
+
 function recusa(res) {
   return res.status(403).json({ error: MSG_PARCERIA, ativa: false });
 }
@@ -122,6 +143,14 @@ export default async function handler(req, res) {
   }
 
   const acao = String(req.body?.acao || "cobrar");
+  if (acao === "sinal") {
+    try {
+      return await acaoSinal(req, res, auth);
+    } catch (e) {
+      console.error("[pagamento-app] sinal", e?.message || e);
+      return res.status(500).json({ error: "Não foi possível concluir agora. Tente de novo em instantes." });
+    }
+  }
   if (acao === "pix" || acao === "pix_status" || acao === "pix_simular_pago") {
     try {
       return await acaoPix(req, res, auth, acao);

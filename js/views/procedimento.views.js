@@ -2,6 +2,7 @@
    PROCEDIMENTOS – Tipos de serviço da clínica
 ===================== */
 
+import { recursoDisponivel } from "../core/regiao.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { toast } from "../ui/toast.js";
@@ -18,6 +19,8 @@ import {
   isUsageVaga,
   usageDisplayName,
   USAGE_VAGA_PREFIX,
+  getSinalFixoProcedimento,
+  setSinalFixoProcedimento,
 } from "../services/procedimentos.service.js";
 import { listProdutosCatalogo } from "../services/estoque-produtos.service.js";
 import { getCustoRealProcedimento, getResumoPorProduto } from "../services/estoque-entradas.service.js";
@@ -901,6 +904,9 @@ async function openEditModal(id) {
       <select id="procTipo"><option value="">Qualquer sala</option>${TIPOS_PROCEDIMENTO.map((t) => `<option value="${t.value}"${p.tipo_procedimento === t.value ? " selected" : ""}>${t.label}</option>`).join("")}</select>
       <label>Valor cobrado (R$)</label>
       <input type="number" id="procValor" step="0.01" min="0" value="${p.valor_cobrado != null ? p.valor_cobrado : ""}" placeholder="Valor usado em métricas e finanças">
+      ${recursoDisponivel("pix") ? `<label>Sinal fixo para agendar (R$)</label>
+      <input type="number" id="procSinalFixo" step="0.01" min="0" placeholder="Vazio = usa a % do sinal da clínica">
+      <span class="procedimento-modal-hint">Só vale se o sinal estiver ligado em Configurações › Empresa › Recebimentos.</span>` : ""}
       <label>Custo material estimado (R$)</label>
       <input type="number" id="procCusto" step="0.01" min="0" value="${p.custo_material_estimado != null ? p.custo_material_estimado : ""}" placeholder="Para precificação">
       <label>Margem mínima desejada (%)</label>
@@ -981,6 +987,10 @@ async function openEditModal(id) {
         plBlock.innerHTML = `<h4>P&amp;L do procedimento</h4><p class="procedimento-custo-real-empty">Não foi possível calcular a estimativa.</p>`;
       }
     }
+    getSinalFixoProcedimento(id).then((v) => {
+      const el = document.getElementById("procSinalFixo");
+      if (el && v != null) el.value = v;
+    });
   } catch (err) {
     console.error("[PROCEDIMENTO] erro openEdit", err);
     toast("Erro ao abrir edição");
@@ -1082,6 +1092,14 @@ async function submitEdit(id) {
       aluguelHorasDia: aluguel.horas,
       aluguelEquipamentoNome: aluguel.equip,
     });
+    const sinalEl = document.getElementById("procSinalFixo");
+    if (sinalEl) {
+      try {
+        await setSinalFixoProcedimento(id, sinalEl.value.trim());
+      } catch (sErr) {
+        toast(sErr.message || "Procedimento salvo; o sinal fixo não gravou.");
+      }
+    }
     try {
       await replaceProcedureStockUsage(id, collectUsageFromForm());
     } catch (uErr) {

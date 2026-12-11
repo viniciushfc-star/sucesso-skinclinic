@@ -350,6 +350,19 @@ export default [
   ["Erro ao atualizar", "Error al actualizar", "Update error"],
   ["Cliente sem telefone", "Cliente sin teléfono", "Client has no phone"],
   ["Marcado como chegou.", "Marcado como llegó.", "Marked as arrived."],
+  // Sinal por Pix (só aparece para clínica no Brasil)
+  ["Cobrar sinal", "Cobrar seña", "Charge deposit"],
+  ["Ver Pix do sinal", "Ver Pix de la seña", "See deposit Pix"],
+  ["Sinal: falta o CPF", "Seña: falta el CPF", "Deposit: CPF missing"],
+  ["Sinal pago {valor}", "Seña pagada {valor}", "Deposit paid {valor}"],
+  ["Sinal pendente {valor}", "Seña pendiente {valor}", "Deposit pending {valor}"],
+  ["Sinal atrasado {valor}", "Seña atrasada {valor}", "Deposit overdue {valor}"],
+  ["Sinal pago", "Seña pagada", "Deposit paid"],
+  ["Sinal pendente", "Seña pendiente", "Deposit pending"],
+  ["Sinal atrasado", "Seña atrasada", "Deposit overdue"],
+  ["Sinal pago: o horário ficou confirmado.", "Seña pagada: el horario quedó confirmado.", "Deposit paid: the appointment is confirmed."],
+  ["Sinal fixo para agendar (R$)", "Seña fija para reservar (R$)", "Fixed booking deposit (R$)"],
+  ["Sinal no agendamento", "Seña al reservar", "Booking deposit"],
   ["Em atendimento.", "En atención.", "In session."],
 
   // ---- Ficha da paciente ----

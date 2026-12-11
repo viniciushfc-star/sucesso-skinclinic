@@ -1,5 +1,5 @@
 /**
- * Lote 131 — base de idiomas e moedas (vender fora do Brasil sem escolher país ainda).
+ * Lote 132 — base de idiomas e moedas (vender fora do Brasil sem escolher país ainda).
  * pt-BR continua igual; es/en traduzem as telas principais; moeda, data e recursos
  * só do Brasil (Pix, NFS-e, WhatsApp da Meta, CPF, CFM) seguem o país da clínica.
  */
@@ -213,6 +213,8 @@ describe("Recursos só do Brasil", () => {
     assert.match(src("js/views/login.views.js"), /exigeCpf/);
     assert.match(src("js/core/auth.js"), /exigeCpf && !cpf/);
     assert.match(src("js/views/agenda.views.js"), /!recursoDisponivel\("pix"\)/);
+    assert.ok(src("js/views/procedimento.views.js").includes('recursoDisponivel("pix") ? `<label>Sinal fixo'), "sinal fixo só no Brasil");
+    assert.ok(src("js/views/agenda.views.js").includes('const seloSinal = isEvent || !recursoDisponivel("pix")'), "selo do sinal só no Brasil");
     assert.match(src("js/views/ocr.views.js"), /recursoDisponivel\("nfse"\)/);
     assert.match(src("js/views/empresa.views.js"), /recursoDisponivel\("whatsapp_cloud"\)/);
     assert.match(src("js/views/cliente-perfil.views.js"), /recursoDisponivel\("cpf"\)/);
@@ -230,13 +232,16 @@ describe("Ligação no app e no banco", () => {
     assert.match(src("js/onboarding-standalone.js"), /salvarRegiaoClinica\(getRegiao\(\)\)/);
   });
 
-  it("nenhum toLocaleString(\"pt-BR\") solto nas telas (só o preço do próprio SkinClinic)", () => {
+  // Ficam em pt-BR de propósito: o próprio formatador, o preço do SkinClinic (em reais)
+  // e o texto do Pix do sinal (só existe no Brasil e também roda no servidor).
+  const PODE_PT_BR = new Set(["js/utils/formato.js", "js/core/planos-skinclinic.js", "js/utils/sinal-agendamento.js"]);
+  it("nenhum toLocaleString(\"pt-BR\") solto nas telas (só o que é do Brasil de propósito)", () => {
     const sobras = [];
     const andar = (dir) => {
       for (const n of readdirSync(join(ROOT, dir))) {
         const p = `${dir}/${n}`;
         if (statSync(join(ROOT, p)).isDirectory()) andar(p);
-        else if (n.endsWith(".js") && p !== "js/utils/formato.js" && p !== "js/core/planos-skinclinic.js") {
+        else if (n.endsWith(".js") && !PODE_PT_BR.has(p)) {
           if (/toLocale(Date|Time)?String\(\s*["']pt-BR["']/.test(src(p))) sobras.push(p);
         }
       }

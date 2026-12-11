@@ -2,6 +2,7 @@ import { supabase } from "../core/supabase.js"
 import { withOrg } from "../core/org.js"
 import { retryUnknownColumns } from "../utils/supabase-unknown-col.js"
 import { userFacingError } from "../core/errors.js"
+import { ehEntradaDeSinal } from "../utils/sinal-agendamento.js"
 
 /**
  * Lançamento de entrada/saída. Tira colunas que o banco live ainda não tem
@@ -51,18 +52,19 @@ export async function getEntradasHojeComAgenda(dataHoje) {
  * Lista entradas do Financeiro vinculadas a um agendamento (dar baixa).
  * Usado para saber se o agendamento já teve baixa e evitar duplicar.
  */
-export async function getEntradasByAgendaId(agendaId) {
+export async function getEntradasByAgendaId(agendaId, { incluirSinal = false } = {}) {
   if (!agendaId) return []
   const { data, error } = await withOrg(
     supabase
       .from("financeiro")
-      .select("id, descricao, valor, valor_recebido, data, created_at")
+      .select("id, descricao, valor, valor_recebido, data, created_at, webhook_event_id")
       .eq("tipo", "entrada")
       .eq("agenda_id", agendaId)
       .order("created_at", { ascending: false })
   )
   if (error) return []
-  return data ?? []
+  // O sinal pago entra no financeiro com o horário, mas não é a baixa do atendimento.
+  return incluirSinal ? data ?? [] : (data ?? []).filter((r) => !ehEntradaDeSinal(r))
 }
 
 /**

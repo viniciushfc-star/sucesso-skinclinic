@@ -65,6 +65,7 @@ import { statusPix } from "../services/pagamento-app.service.js"
 import { abrirCobrancaPix } from "./cobranca-pix.js"
 import { recursoDisponivel } from "../core/regiao.js"
 import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, nomesDiasSemana, nomesMeses, simboloMoeda } from "../utils/formato.js"
+import { seloDoSinal, restanteNaBaixa } from "../utils/sinal-agendamento.js"
 import { redirect } from "../core/base-path.js"
 
 import { getEntradasByAgendaId, createLancamento } from "../services/financeiro.service.js"
@@ -1629,6 +1630,9 @@ async function openSlotPanel(id){
   const temBaixa = baixasJaRegistradas.length > 0
   // Pix em stand by: o botão só aparece quando o servidor tem operadora configurada.
   const pix = isEvent || temBaixa || !recursoDisponivel("pix") ? { pix_ativo: false } : await statusPix().catch(() => ({ pix_ativo: false }))
+  // Sinal é Pix pelo Asaas: só existe para clínica no Brasil.
+  const seloSinal = isEvent || !recursoDisponivel("pix") ? null : seloDoSinal(item)
+  const podeCobrarSinal = !isEvent && !temBaixa && pix.pix_ativo && !item.cancelled_at && item.sinal_status !== "pago"
   const primeiraBaixa = baixasJaRegistradas[0]
   const valorBaixa = primeiraBaixa && (primeiraBaixa.valor_recebido != null && primeiraBaixa.valor_recebido !== "" ? Number(primeiraBaixa.valor_recebido) : Number(primeiraBaixa.valor))
   const dataBaixaFmt = primeiraBaixa && primeiraBaixa.data ? fmtData(new Date(primeiraBaixa.data + "T12:00:00")) : ""
@@ -1695,6 +1699,7 @@ async function openSlotPanel(id){
      ${item.plano_id && item.sessao_plano && item.sessoes_plano ? `<p class="agenda-panel__hint">Plano: sessão ${item.sessao_plano} de ${item.sessoes_plano}</p>` : ""}
      ${(cliente.telefone || cliente.phone) ? `<p class="agenda-panel__phone">${String(cliente.telefone || cliente.phone).replace(/</g, "&lt;")}</p>` : ""}
      ${resumoHtml}
+    ${seloSinal ? `<p class="agenda-panel__sinal ${seloSinal.classe}">${escapeHtml(seloSinal.texto)}</p>` : ""}
     ${proximaHtml}
     ${baixaRegistradaHtml}
     ${protocolosDestaAgenda.length ? `<p class="agenda-panel__hint">Já há ${protocolosDestaAgenda.length} registro(s) de protocolo nesta sessão.</p>` : ""}
@@ -1707,6 +1712,7 @@ async function openSlotPanel(id){
       ${!temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-baixa" id="agendaPanelBtnBaixa">Dar baixa (registrar pagamento)</button>` : ""}
       ${PAGAMENTO_APP_ENABLED && !temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
       ${pix.pix_ativo && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnPix">Cobrar por Pix</button>` : ""}
+      ${podeCobrarSinal ? `<button type="button" class="btn-secondary" id="agendaPanelBtnSinal">${item.sinal_status === "pendente" || item.sinal_status === "atrasado" ? "Ver Pix do sinal" : "Cobrar sinal"}</button>` : ""}
       ${!isEvent && !temBaixa && acao.primary !== "chegou" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnChegou">Chegou</button>` : ""}
       ${!isEvent && !temBaixa && acao.primary !== "atendimento" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnAtendimento">Em atendimento</button>` : ""}
       ${!isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCancelar">Cancelar horário</button>` : ""}
@@ -1786,6 +1792,24 @@ async function openSlotPanel(id){
       })
       // Pago: a entrada já está no financeiro; o painel mostra a baixa registrada.
       if (pago) await openSlotPanel(id)
+    }
+  }
+  const btnSinal = document.getElementById("agendaPanelBtnSinal")
+  if (btnSinal && podeCobrarSinal) {
+    btnSinal.onclick = async () => {
+      const pago = await abrirCobrancaPix({
+        sinal: true,
+        agendaId: item.id,
+        clientId: clientId || null,
+        nome: cliente.name || cliente.nome || "",
+        telefone: cliente.phone || cliente.telefone || "",
+        valor: item.sinal_valor || 0,
+        data: item.data,
+        hora: item.hora,
+        teste: pix.pix_teste,
+      })
+      await openSlotPanel(id)
+      if (pago) toast("Sinal pago: o horário ficou confirmado.")
     }
   }
   const btnCancelar = document.getElementById("agendaPanelBtnCancelar")
@@ -2425,6 +2449,7 @@ async function openDarBaixaModal(item) {
     <p id="baixaEconomiaHint" class="agenda-baixa-economia"></p>
     <label for="baixaDesc">Descrição</label>
     <input type="text" id="baixaDesc" value="${descricaoSugerida}" placeholder="Ex.: Agenda: Cliente – Procedimento">
+    ${item.sinal_status === "pago" && Number(item.sinal_valor) > 0 ? `<p class="agenda-baixa-sinal">Sinal de <strong>${dinheiroSemMilhar(item.sinal_valor)}</strong> já recebido por Pix. A baixa lança só o restante.</p>` : ""}
     ${blocoValor}
     <label for="baixaFormaPagamento">Forma de pagamento</label>
     <select id="baixaFormaPagamento">
@@ -2571,7 +2596,11 @@ async function submitDarBaixa(item) {
     return
   }
 
-  const descricao = (descEl?.value || "").trim() || `Agenda: ${item.clientes?.name || item.clients?.name || "Cliente"} – ${item.procedimento || "Procedimento"}`
+  // Sinal pago por Pix já está no financeiro: a baixa lança só o restante.
+  const sinalPago = item.sinal_status === "pago" ? Number(item.sinal_valor) || 0 : 0
+  const valorLancar = sinalPago > 0 ? restanteNaBaixa(valor, sinalPago) : valor
+  const descricaoBase = (descEl?.value || "").trim() || `Agenda: ${item.clientes?.name || item.clients?.name || "Cliente"} – ${item.procedimento || "Procedimento"}`
+  const descricao = sinalPago > 0 ? `${descricaoBase} (sinal de ${dinheiroSemMilhar(sinalPago)} já recebido)` : descricaoBase
 
   const orgId = getActiveOrg()
   if (!orgId) {
@@ -2586,7 +2615,7 @@ async function submitDarBaixa(item) {
       user_id: user?.id ?? null,
       tipo: "entrada",
       descricao,
-      valor,
+      valor: valorLancar,
       data: dataEl?.value || getTodayStr(),
     }
     if (item.procedure_id) payload.procedure_id = item.procedure_id
@@ -2595,7 +2624,7 @@ async function submitDarBaixa(item) {
     const vr = valorRecebidoEl?.value?.trim()
     if (vr !== "" && vr != null && !isNaN(Number(vr))) payload.valor_recebido = Number(vr)
 
-    if (valor > 0) {
+    if (valorLancar > 0) {
       await createLancamento(payload)
     }
 

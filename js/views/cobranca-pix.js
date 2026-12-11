@@ -3,8 +3,9 @@
  * e acompanha até o pagamento cair (a baixa no financeiro é automática).
  */
 import { toast } from "../ui/toast.js";
-import { gerarPix, simularPagamentoPix, situacaoPix } from "../services/pagamento-app.service.js";
+import { gerarPix, gerarSinalAgenda, simularPagamentoPix, situacaoPix } from "../services/pagamento-app.service.js";
 import { textoPixParaPaciente } from "../utils/pix-texto.js";
+import { textoSinalParaPaciente } from "../utils/sinal-agendamento.js";
 
 function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -14,16 +15,17 @@ const brl = (v) => `R$ ${Number(v || 0).toFixed(2).replace(".", ",")}`;
 export { textoPixParaPaciente };
 
 /** Abre a janela. Devolve uma promessa que resolve com true se o Pix foi pago. */
-export function abrirCobrancaPix({ valor = 0, descricao = "", agendaId = null, clientId = null, nome = "", telefone = "", clinica = "", teste = false } = {}) {
+export function abrirCobrancaPix({ valor = 0, descricao = "", agendaId = null, clientId = null, nome = "", telefone = "", clinica = "", teste = false, sinal = false, data = "", hora = "" } = {}) {
   return new Promise((resolve) => {
     const d = document.createElement("dialog");
     d.className = "sc-pergunta pix-janela";
     d.innerHTML = `
-      <h2 class="sc-pergunta-titulo">Cobrar por Pix</h2>
+      <h2 class="sc-pergunta-titulo">${sinal ? "Cobrar sinal" : "Cobrar por Pix"}</h2>
       ${teste ? '<p class="pix-aviso-teste">Modo de teste: este Pix não recebe dinheiro de verdade.</p>' : ""}
       <div class="pix-passo" data-passo="valor">
+        ${sinal ? '<p class="view-hint">O sinal garante o horário e é descontado na baixa do atendimento. Deixe o valor vazio para usar a % configurada (ou o sinal fixo do procedimento).</p>' : ""}
         <label class="pix-label">Valor<input type="number" id="pixValor" min="0.01" step="0.01" value="${esc(Number(valor) > 0 ? Number(valor).toFixed(2) : "")}"></label>
-        <label class="pix-label">Descrição (aparece no financeiro)<input type="text" id="pixDescricao" maxlength="140" value="${esc(descricao)}"></label>
+        ${sinal ? '<label class="pix-label" id="pixCpfWrap" hidden>CPF da paciente (o Asaas pede)<input type="text" id="pixCpf" inputmode="numeric" maxlength="14" autocomplete="off"></label>' : `<label class="pix-label">Descrição (aparece no financeiro)<input type="text" id="pixDescricao" maxlength="140" value="${esc(descricao)}"></label>`}
         <div class="pix-acoes"><button type="button" class="btn-primary" id="pixGerar">Gerar Pix</button><button type="button" class="btn-secondary" id="pixFechar1">Cancelar</button></div>
       </div>
       <div class="pix-passo" data-passo="pagar" hidden>
@@ -70,10 +72,34 @@ export function abrirCobrancaPix({ valor = 0, descricao = "", agendaId = null, c
     d.querySelector("#pixGerar").onclick = async (ev) => {
       const btn = ev.currentTarget;
       const v = Number(d.querySelector("#pixValor").value);
-      if (!(v > 0)) return toast("Informe o valor.");
+      if (!sinal && !(v > 0)) return toast("Informe o valor.");
       btn.disabled = true;
       try {
-        const { cobranca } = await gerarPix({ valor: v, descricao: d.querySelector("#pixDescricao").value, agenda_id: agendaId, client_id: clientId });
+        let cobranca;
+        let prazo = null;
+        if (sinal) {
+          let r;
+          try {
+            r = await gerarSinalAgenda({ agenda_id: agendaId, valor: v, cpf: d.querySelector("#pixCpf")?.value || "" });
+          } catch (err) {
+            if (err.precisaCpf) {
+              d.querySelector("#pixCpfWrap").hidden = false;
+              d.querySelector("#pixCpf").focus();
+              if (err.valor && !(v > 0)) d.querySelector("#pixValor").value = Number(err.valor).toFixed(2);
+            }
+            throw err;
+          }
+          if (r.ja_pago) {
+            pago = true;
+            toast("Este sinal já está pago.");
+            fechar();
+            return;
+          }
+          cobranca = r.cobranca;
+          prazo = r.prazo;
+        } else {
+          ({ cobranca } = await gerarPix({ valor: v, descricao: d.querySelector("#pixDescricao").value, agenda_id: agendaId, client_id: clientId }));
+        }
         d.querySelector('[data-passo="valor"]').hidden = true;
         d.querySelector('[data-passo="pagar"]').hidden = false;
         d.querySelector("#pixValorTexto").textContent = brl(cobranca.valor);
@@ -87,7 +113,10 @@ export function abrirCobrancaPix({ valor = 0, descricao = "", agendaId = null, c
         if (wa) {
           let dig = String(telefone).replace(/\D/g, "");
           if (dig.length === 10 || dig.length === 11) dig = "55" + dig;
-          wa.href = `https://wa.me/${dig}?text=${encodeURIComponent(textoPixParaPaciente({ nome, clinica, valor: cobranca.valor, copiaECola: cobranca.copia_e_cola }))}`;
+          const texto = sinal
+            ? textoSinalParaPaciente({ nome, clinica, valor: cobranca.valor, copiaECola: cobranca.copia_e_cola, data, hora, prazo })
+            : textoPixParaPaciente({ nome, clinica, valor: cobranca.valor, copiaECola: cobranca.copia_e_cola });
+          wa.href = `https://wa.me/${dig}?text=${encodeURIComponent(texto)}`;
         }
         d.querySelector("#pixCopiar").onclick = async () => {
           try {
