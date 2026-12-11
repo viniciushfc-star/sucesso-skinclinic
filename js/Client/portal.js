@@ -37,6 +37,9 @@ const routes = {
   },
   contratos: {
     view: () => import("./contratos.client.js")
+  },
+  clube: {
+    view: () => import("./clube.client.js")
   }
 };
 

@@ -95,6 +95,7 @@ export async function init(){
   const mostrarAnalise = analisesLiberadas > 0 || (analises || []).length > 0;
   renderDashboard(protocol, records || [], !!skincareRotina, jornada, cartao, sessoesResumo, mostrarAnalise);
   mostrarContratosPendentes();
+  import("./clube.client.js").then((m) => m.botaoClubeNoPainel()).catch(() => {});
   montarAvisosCelular(document.getElementById("portalAvisosCelular")).catch(() => {});
 
  }catch(err){

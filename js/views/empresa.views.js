@@ -18,6 +18,7 @@ import { getActiveOrg } from "../core/org.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { TIPOS_PROCEDIMENTO } from "../constants/tipos-procedimento.js";
+import { montarClube } from "./clube.views.js";
 
 export async function init() {
   const orgId = getActiveOrg();
@@ -501,6 +502,8 @@ export async function init() {
     montarWhatsappClinica(document.getElementById("empresaWhatsappClinica"));
   }
   if (recursoDisponivel("asaas")) montarPagamentoConta(document.getElementById("empresaPagamentoConta"));
+  // Clube de assinatura cobra pelo Asaas: só para clínica no Brasil.
+  if (recursoDisponivel("asaas")) montarClube(document.getElementById("empresaClube"));
 }
 
 function linhaStatus(ok, sim, nao) {

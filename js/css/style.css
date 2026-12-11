@@ -6107,3 +6107,27 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 .pg-sinal { margin-top: 1.25rem; padding-top: 1rem; border-top: 1px solid rgba(0, 0, 0, 0.08); }
 .pg-sinal-liga { display: flex; gap: 0.5rem; align-items: center; margin: 0.5rem 0; }
 .portal-sinal .pix-qr { display: block; max-width: 220px; margin: 0 auto 0.75rem; }
+
+/* Clube de assinatura */
+.clube-st { display: inline-block; padding: 0.1rem 0.5rem; border-radius: 999px; font-size: 0.8rem; background: #e5e7eb; color: #374151; }
+.clube-st--ativa { background: #dcfce7; color: #166534; }
+.clube-st--pendente { background: #fef9c3; color: #854d0e; }
+.clube-st--atrasada { background: #fee2e2; color: #991b1b; }
+.clube-st--cancelada { background: #e5e7eb; color: #4b5563; }
+.clube-metricas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.6rem; margin: 0.5rem 0 1rem; }
+.clube-metricas > div { padding: 0.6rem 0.8rem; border-radius: 10px; background: rgba(0, 0, 0, 0.04); display: flex; flex-direction: column; }
+.clube-metricas strong { font-size: 1.15rem; }
+.clube-metricas span { font-size: 0.8rem; opacity: 0.75; }
+.clube-aviso { margin: 0.5rem 0; padding: 0.5rem 0.7rem; border-radius: 8px; background: #fef3c7; color: #92400e; font-size: 0.9rem; }
+.clube-planos, .clube-assinantes, .clube-portal-planos { list-style: none; padding: 0; margin: 0 0 1rem; display: grid; gap: 0.5rem; }
+.clube-planos li, .clube-assinantes li, .clube-portal-plano { padding: 0.6rem 0.8rem; border: 1px solid rgba(0, 0, 0, 0.08); border-radius: 10px; display: flex; flex-wrap: wrap; gap: 0.4rem 0.6rem; align-items: center; }
+.clube-plano--inativo { opacity: 0.6; }
+.clube-benef { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: flex-end; margin-bottom: 0.4rem; }
+.clube-historico ul { margin: 0.3rem 0 0; padding-left: 1.1rem; font-size: 0.85rem; }
+.clube-historico { flex-basis: 100%; }
+.clube-ficha { margin-bottom: 1rem; padding: 0.8rem; border-radius: 10px; background: rgba(0, 0, 0, 0.03); }
+.clube-copia { width: 100%; font-family: monospace; font-size: 0.8rem; }
+.agenda-baixa-clube { margin: 0 0 0.75rem; padding: 0.5rem 0.7rem; border-radius: 8px; background: #ede9fe; color: #4c1d95; font-size: 0.9rem; }
+.clube-portal-plano { flex-direction: column; align-items: flex-start; }
+.clube-portal-check { display: flex; gap: 0.5rem; align-items: center; margin: 0.75rem 0; }
+.clube-portal-pix, .clube-portal-aceite, .clube-portal-acoes { margin: 1rem 0; display: grid; gap: 0.6rem; }

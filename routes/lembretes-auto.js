@@ -22,6 +22,7 @@ import {
 } from "../lib/whatsapp-clinica.js";
 import { avisoLembrete, enviarParaPaciente } from "../lib/portal-push.js";
 import { conferirSinaisAtrasados } from "../lib/sinal-pix.js";
+import { conferirMensalidadesAtrasadas } from "../lib/clube-assinatura.js";
 
 /** Hoje, amanhã e hora atual em Brasília (o servidor roda em UTC). */
 export function agoraBrasilia(agora = new Date()) {
@@ -387,12 +388,22 @@ export default async function lembretesAuto(req, res) {
       console.warn("[lembretes-auto] sinais", e?.message || e);
     }
   }
+  // Clube: assinatura sem mensalidade paga há mais de 35 dias vira "em atraso" e a clínica é avisada.
+  let clubeAtrasadas = 0;
+  if (!orgFiltro) {
+    try {
+      clubeAtrasadas = (await conferirMensalidadesAtrasadas(admin, { agora: now })).atrasadas || 0;
+    } catch (e) {
+      console.warn("[lembretes-auto] clube", e?.message || e);
+    }
+  }
 
   return res.status(200).json({
     ok: true,
     scanned: pendentes.length,
     sent,
     sinais_atrasados: sinaisAtrasados,
+    clube_atrasadas: clubeAtrasadas,
     resultados
   });
 }

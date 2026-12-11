@@ -51,6 +51,7 @@ import { montarLiberacaoAnaliseFicha } from "./analise-liberacao-ficha.js";
 import { payloadSilencio, mapaSilencioPorCliente, estaEmSilencio } from "../utils/whatsapp-regua.js";
 import { audit } from "../services/audit.service.js";
 import { exportTitularJson, eraseTitular } from "../services/lgpd.service.js";
+import { montarClubeFicha } from "./clube.views.js";
 import { isLgpdClientId } from "../utils/lgpd-titular.js";
 import { checkPermission } from "../core/permissions.js";
 import { getActiveOrg, getOrgMembers } from "../core/org.js";
@@ -208,6 +209,7 @@ export async function init() {
     cachedProtocolosFicha = protocolos || [];
     cachedAplicadosFicha = protocolosAplicados || [];
     renderPerfil(currentClient, events, canEditClient, skincareRotina, protocolos, protocolosAplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther, pacotes, orcamentos, taxasOrg);
+    montarClubeFicha(document.getElementById("clienteClubeBox"), currentClient);
     if (sessionStorage.getItem("clientePerfilOpenEdit") === "1") {
       sessionStorage.removeItem("clientePerfilOpenEdit");
       if (canEditClient) setTimeout(() => openEditModal(currentClient), 100);
@@ -594,6 +596,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
       </div>
 
       <div id="tabPacotes" class="tab-pane hidden">
+        <div id="clienteClubeBox" class="clube-ficha-box"></div>
         <div class="cliente-pacotes">
           <p class="client-hint">Pacotes de sessões vendidos a este cliente. Dê baixa ao concluir cada atendimento (na Agenda, ao dar baixa no agendamento, ou manualmente aqui). Custo e margem da sessão são estimativa; o preço do catálogo não muda.</p>
           ${canEdit ? `<button type="button" class="btn-primary" id="btnVenderPacote">+ Vender pacote</button>` : ""}

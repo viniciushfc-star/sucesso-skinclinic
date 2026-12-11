@@ -66,6 +66,7 @@ import { abrirCobrancaPix } from "./cobranca-pix.js"
 import { recursoDisponivel } from "../core/regiao.js"
 import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, nomesDiasSemana, nomesMeses, simboloMoeda } from "../utils/formato.js"
 import { seloDoSinal, restanteNaBaixa } from "../utils/sinal-agendamento.js"
+import { montarClubeBaixa, clubeNaBaixa, registrarClubeNaBaixa } from "./clube.views.js"
 import { redirect } from "../core/base-path.js"
 
 import { getEntradasByAgendaId, createLancamento } from "../services/financeiro.service.js"
@@ -2450,6 +2451,7 @@ async function openDarBaixaModal(item) {
     <label for="baixaDesc">Descrição</label>
     <input type="text" id="baixaDesc" value="${descricaoSugerida}" placeholder="Ex.: Agenda: Cliente – Procedimento">
     ${item.sinal_status === "pago" && Number(item.sinal_valor) > 0 ? `<p class="agenda-baixa-sinal">Sinal de <strong>${dinheiroSemMilhar(item.sinal_valor)}</strong> já recebido por Pix. A baixa lança só o restante.</p>` : ""}
+    <div id="baixaClubeWrap" hidden></div>
     ${blocoValor}
     <label for="baixaFormaPagamento">Forma de pagamento</label>
     <select id="baixaFormaPagamento">
@@ -2567,6 +2569,7 @@ async function openDarBaixaModal(item) {
   document.getElementById("baixaReceitaList")?.addEventListener("input", refreshBaixaNumeros)
   document.getElementById("baixaReceitaList")?.addEventListener("change", refreshBaixaNumeros)
   refreshBaixaNumeros()
+  montarClubeBaixa(document.getElementById("baixaClubeWrap"), item)
 }
 
 async function submitDarBaixa(item) {
@@ -2598,9 +2601,13 @@ async function submitDarBaixa(item) {
 
   // Sinal pago por Pix já está no financeiro: a baixa lança só o restante.
   const sinalPago = item.sinal_status === "pago" ? Number(item.sinal_valor) || 0 : 0
-  const valorLancar = sinalPago > 0 ? restanteNaBaixa(valor, sinalPago) : valor
+  // Assinante do clube: a sessão do mês zera o valor, ou entra o desconto do plano.
+  const clube = pacoteId ? null : clubeNaBaixa(valor)
+  const valorBase = clube?.ativo ? clube.valor : valor
+  const valorLancar = sinalPago > 0 ? restanteNaBaixa(valorBase, sinalPago) : valorBase
   const descricaoBase = (descEl?.value || "").trim() || `Agenda: ${item.clientes?.name || item.clients?.name || "Cliente"} – ${item.procedimento || "Procedimento"}`
-  const descricao = sinalPago > 0 ? `${descricaoBase} (sinal de ${dinheiroSemMilhar(sinalPago)} já recebido)` : descricaoBase
+  const descricaoClube = clube?.ativo ? `${descricaoBase} (${clube.texto})` : descricaoBase
+  const descricao = sinalPago > 0 ? `${descricaoClube} (sinal de ${dinheiroSemMilhar(sinalPago)} já recebido)` : descricaoClube
 
   const orgId = getActiveOrg()
   if (!orgId) {
@@ -2627,6 +2634,7 @@ async function submitDarBaixa(item) {
     if (valorLancar > 0) {
       await createLancamento(payload)
     }
+    const extraClube = clube?.ativo ? await registrarClubeNaBaixa(valor) : ""
 
     let extraEstoque = ""
     try {
@@ -2704,7 +2712,7 @@ async function submitDarBaixa(item) {
         toast("Erro ao descontar sessão do pacote: " + (e?.message || "tente no perfil do cliente."))
       }
     } else {
-      toast("Pagamento registrado. Entrada criada no Financeiro." + extraAberto + extraEstoque + extraProntuario)
+      toast("Pagamento registrado. Entrada criada no Financeiro." + extraClube + extraAberto + extraEstoque + extraProntuario)
     }
 
     await audit({
