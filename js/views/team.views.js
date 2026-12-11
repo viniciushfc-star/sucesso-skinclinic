@@ -25,6 +25,7 @@ import {
 } from "../services/google-calendar.service.js"
 import { navigate } from "../core/spa.js"
 import { bindGestaoAbas } from "../utils/gestao-abas.js"
+import { dinheiro, data as fmtData, dataHora as fmtDataHora } from "../utils/formato.js"
 
 function openProfissionalPerfil(userId) {
   if (!userId) return
@@ -190,7 +191,7 @@ export async function renderTeam(){
  data.map(u=>{
    const connected = connectedUserIds.has(u.id)
    const lastSync = lastSyncByUser[u.id]
-   const lastSyncStr = lastSync ? new Date(lastSync).toLocaleString("pt-BR") : ""
+   const lastSyncStr = lastSync ? fmtDataHora(new Date(lastSync)) : ""
    const needsReconnect = !!reconnectByUser[u.id]
    const connectUrl = getConnectUrl(u.id)
    const rl = ROLE_LABEL[u.role] || u.role
@@ -278,7 +279,7 @@ async function renderTeamDesempenho() {
     const rows = (teamData || []).map((u) => {
       const fat = faturamentoMap[u.id] ?? 0
       const af = afazeresMap[u.id] || { total: 0, concluidos: 0 }
-      const fatStr = typeof fat === "number" ? fat.toLocaleString("pt-BR", { style: "currency", currency: "BRL" }) : "—"
+      const fatStr = typeof fat === "number" ? dinheiro(fat) : "—"
       const afStr = af.total > 0 ? `${af.concluidos} de ${af.total} tarefas` : "—"
       return `<tr><td class="team-desempenho-email">${(u.email || "").replace(/</g, "&lt;")}</td><td>${fatStr}</td><td>${afStr}</td></tr>`
     })
@@ -778,7 +779,7 @@ async function renderAfazeres() {
       listEl.innerHTML = vazioHtml({ icone: "check", titulo: "Nenhum afazer pendente", texto: "Anote tarefas da equipe com prazo e responsável.", acao: { rotulo: "Novo afazer", alvo: "btnNovoAfazer" }, compacto: true })
     } else {
       listEl.innerHTML = afazeres.map((a) => {
-        const prazoStr = a.prazo ? new Date(a.prazo).toLocaleDateString("pt-BR") : "—"
+        const prazoStr = a.prazo ? fmtData(new Date(a.prazo)) : "—"
         const tipoClass = `afazer-tipo--${a.tipo || "geral"}`
         return `
           <div class="afazer-card afazer-card--${a.status} ${tipoClass}" data-id="${a.id}">

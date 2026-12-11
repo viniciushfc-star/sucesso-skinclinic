@@ -23,9 +23,10 @@ import {
 import { toast } from "../ui/toast.js";
 import { userFacingError } from "../core/errors.js";
 import { JORNADA_COBRANCA, MSG_PARCERIA } from "../utils/pagamento-app.js";
+import { dinheiro } from "../utils/formato.js";
 
 function brl(n) {
-  return Number(n || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+  return dinheiro(Number(n || 0));
 }
 
 function htmlJornada() {

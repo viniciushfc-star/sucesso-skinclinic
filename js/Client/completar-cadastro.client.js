@@ -98,8 +98,10 @@ function renderForm(client) {
       <form id="formCompletarCadastro">
         <label>Nome completo <span class="required">*</span></label>
         <input type="text" id="regName" required value="${escapeHtml(client.name || "")}" placeholder="Nome completo">
+        <div data-so-brasil="cpf">
         <label>CPF (recomendado para o contrato)</label>
         <input type="text" id="regCpf" value="${escapeHtml(formatCpfDisplay(client.cpf || ""))}" placeholder="000.000.000-00" maxlength="14">
+        </div>
         <label>Telefone</label>
         <input type="tel" id="regPhone" value="${escapeHtml(client.phone || "")}" placeholder="(00) 00000-0000">
         <label>E-mail</label>

@@ -4,6 +4,7 @@
  * O sistema não manda mensagem sozinho: WhatsApp abre pronto para revisar.
  */
 import { toast } from "../ui/toast.js";
+import { dinheiro } from "../utils/formato.js";
 import { perguntar } from "../ui/pergunta.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { getOrganizationProfile } from "../services/organization-profile.service.js";
@@ -35,7 +36,7 @@ import {
 import { labelOrigemLead } from "../utils/crm-origem.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const brl = (n) => "R$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const brl = (n) => dinheiro(n);
 const dataBr = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join("/");
 
 const estado = { lista: [], etapa: "novo", clinica: "", ligado: false, editando: null, periodo: 90 };

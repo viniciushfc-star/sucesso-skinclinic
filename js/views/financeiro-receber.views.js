@@ -3,6 +3,7 @@
  * nova venda parcelada, baixa (lança no Financeiro) e cobrança pelo WhatsApp.
  */
 import { toast } from "../ui/toast.js";
+import { dinheiro } from "../utils/formato.js";
 import { perguntar } from "../ui/pergunta.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { tornarSelectBuscavel } from "../ui/busca-select.js";
@@ -13,7 +14,7 @@ import { cancelarParcela, criarVendaParcelada, darBaixaParcela, listContasRecebe
 import { dividirEmParcelas, linkWhatsappCobranca, resumoReceber, situacaoParcela, textoCobranca } from "../utils/contas-receber.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const brl = (n) => "R$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const brl = (n) => dinheiro(n);
 const dataBr = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join("/");
 
 const estado = { lista: [], filtro: "abertas", clinica: "", ligado: false };

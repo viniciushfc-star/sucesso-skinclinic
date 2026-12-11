@@ -5,6 +5,7 @@ import { checkPermission } from "../core/permissions.js";
 import { redirect } from "../core/base-path.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { resumoMetadataAuditoria } from "../utils/audit-resumo.js";
+import { dataHora as fmtDataHora } from "../utils/formato.js";
 
 const PAGE_SIZE = 30;
 const auditLogsState = { allRows: [], offset: 0, hasMore: false };
@@ -49,7 +50,7 @@ async function renderOpsSnapshot() {
       ? `<ul class="ops-error-list">${errs
           .slice(0, 8)
           .map((e) => {
-            const when = e.created_at ? new Date(e.created_at).toLocaleString("pt-BR") : "";
+            const when = e.created_at ? fmtDataHora(new Date(e.created_at)) : "";
             return `<li><span class="ops-error-status">${escapeOps(e.status)}</span> ${escapeOps(e.kind)} ${escapeOps(e.route || "")} <span class="ops-error-when">${escapeOps(when)}</span></li>`;
           })
           .join("")}</ul>`
@@ -193,7 +194,7 @@ export async function renderLogs() {
           const detalhe = resumoMetadataAuditoria(l.metadata);
           const isStarred = !!l.starred_at;
           const okLine = l.acknowledged_at
-            ? `<div class="logs-item-ok">✓ Ok por ${escapeHtml(l.acknowledged_by_email || "gestor")} em ${new Date(l.acknowledged_at).toLocaleString("pt-BR")}</div>`
+            ? `<div class="logs-item-ok">✓ Ok por ${escapeHtml(l.acknowledged_by_email || "gestor")} em ${fmtDataHora(new Date(l.acknowledged_at))}</div>`
             : "";
           const btnOk = canAck && !l.acknowledged_at
             ? ` <button type="button" class="btn-secondary btn-sm btn-log-ok" data-id="${l.id}" title="Registrar que o gestor deu ok">Dar ok</button>`
@@ -215,7 +216,7 @@ export async function renderLogs() {
       <span class="logs-item-meta"><strong>Permissão:</strong> ${escapeHtml(l.permission_used || "—")}</span>
       <span class="logs-item-meta"><strong>Tabela:</strong> ${escapeHtml(l.table_name || "—")}</span>
       <span class="logs-item-meta"><strong>Registro:</strong> ${escapeHtml(l.record_id || "—")}</span>
-      <span class="logs-item-date">${new Date(l.created_at).toLocaleString("pt-BR")}</span>
+      <span class="logs-item-date">${fmtDataHora(new Date(l.created_at))}</span>
       ${detalhe ? `<span class="logs-item-detail">${escapeHtml(detalhe)}</span>` : ""}
       ${okLine}
     </div>
@@ -293,9 +294,9 @@ function exportarAuditoriaCsv() {
   const headers = ["Data", "Ação", "Usuário", "Cargo", "Permissão", "Tabela", "Registro", "Ok em"];
   const lines = rows.map((l) => {
     const userLabel = l.metadata?.completed_by_client ? "Cliente (cadastro)" : (l.user_email || "");
-    const okEm = l.acknowledged_at ? new Date(l.acknowledged_at).toLocaleString("pt-BR") : "";
+    const okEm = l.acknowledged_at ? fmtDataHora(new Date(l.acknowledged_at)) : "";
     return [
-      new Date(l.created_at).toLocaleString("pt-BR"),
+      fmtDataHora(new Date(l.created_at)),
       escapeCsv(l.action || ""),
       escapeCsv(userLabel),
       escapeCsv((l.job_title || "") + " (" + (l.role_technical || "") + ")"),

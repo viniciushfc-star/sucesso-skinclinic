@@ -4,6 +4,9 @@
  * A emissão pelo app fica em stand by até o emissor ser contratado (NFSE_PROVEDOR).
  */
 import { toast } from "../ui/toast.js";
+import { dinheiro } from "../utils/formato.js";
+import { recursoDisponivel } from "../core/regiao.js";
+import { t } from "../i18n/index.js";
 import { perguntar } from "../ui/pergunta.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { getOrganizationProfile } from "../services/organization-profile.service.js";
@@ -20,7 +23,7 @@ import {
 import { CODIGOS_SERVICO, STATUS_NOTA, pendenciasClinica } from "../utils/nota-fiscal.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const brl = (n) => "R$ " + Number(n || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const brl = (n) => dinheiro(n);
 const dataBr = (iso) => String(iso || "").slice(0, 10).split("-").reverse().join("/");
 
 const estado = { ligado: false, situacao: { ativo: false, teste: false }, semNota: [] };
@@ -28,6 +31,13 @@ const estado = { ligado: false, situacao: { ativo: false, teste: false }, semNot
 export async function init() {
   const view = document.getElementById("view-ocr");
   if (!view) return;
+  // NFS-e é do Brasil. Fora dele a tela só avisa (o resto do app segue igual).
+  if (!recursoDisponivel("nfse")) {
+    view.querySelectorAll(".view-card").forEach((c) => { c.hidden = true; });
+    const aviso = document.getElementById("nfseAviso");
+    if (aviso) aviso.textContent = t("A nota fiscal de serviço (NFS-e) é só para clínicas no Brasil.");
+    return;
+  }
   if (!estado.ligado) {
     estado.ligado = true;
     const sel = document.getElementById("nfseCodigo");

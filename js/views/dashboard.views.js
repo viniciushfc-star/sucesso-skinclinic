@@ -32,6 +32,7 @@ import { toast } from "../ui/toast.js"
 import { getSetupProgress } from "../services/setup-progress.service.js"
 import { proximoPassoSetup } from "../utils/golden-flow.js"
 import { navigate } from "../core/spa.js"
+import { data as fmtData, hora as fmtHora } from "../utils/formato.js"
 // Chart.js 3: aguardar window.Chart (script pode carregar após o módulo)
 async function waitForChart(retries = 25) {
   for (let i = 0; i < retries; i++) {
@@ -51,7 +52,7 @@ function formatTime(val) {
   if (!val) return "—"
   const d = new Date(val)
   if (isNaN(d.getTime())) return "—"
-  return d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
+  return fmtHora(d, { hour: "2-digit", minute: "2-digit" })
 }
 
 /** Retorna texto do período para exibir no card de faturamento (ex.: " (hoje)", " (3–9 fev)", " (fev/2026)"). */
@@ -64,9 +65,9 @@ function formatPeriodLabel(startDate, endDate) {
   if (isNaN(s.getTime()) || isNaN(e.getTime())) return ""
   const sameMonth = s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()
   if (sameMonth && s.getDate() === 1 && e.getDate() === new Date(s.getFullYear(), s.getMonth() + 1, 0).getDate()) {
-    return " (" + s.toLocaleDateString("pt-BR", { month: "short", year: "numeric" }) + ")"
+    return " (" + fmtData(s, { month: "short", year: "numeric" }) + ")"
   }
-  return " (" + s.getDate() + "–" + e.getDate() + " " + s.toLocaleDateString("pt-BR", { month: "short" }) + ")"
+  return " (" + s.getDate() + "–" + e.getDate() + " " + fmtData(s, { month: "short" }) + ")"
 }
 
 function getPeriodFromUI() {
@@ -226,7 +227,7 @@ async function renderCharts(m, faturamentoPorDia = []) {
     try {
       const labels = faturamentoPorDia.map((x) => {
         const d = new Date(x.date + "T12:00:00")
-        return isNaN(d.getTime()) ? x.date : d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+        return isNaN(d.getTime()) ? x.date : fmtData(d, { day: "2-digit", month: "short" })
       })
       const valores = faturamentoPorDia.map((x) => x.valor || 0)
       chartFinanceiroInstance = new ChartConstructor(canvasLinha, {

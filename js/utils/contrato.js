@@ -1,3 +1,4 @@
+import { dinheiro, data as fmtData, dataHora as fmtDataHora } from "./formato.js"
 /**
  * Contratos com assinatura pela paciente: campos automáticos, modelos padrão e hash.
  * Usado na ficha (clínica), no portal (paciente) e nos testes. Sem DOM.
@@ -56,13 +57,13 @@ function cpfFormatado(cpf) {
 function valorFormatado(v) {
   if (v == null || v === "") return "";
   if (typeof v === "number" && Number.isFinite(v)) {
-    return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+    return dinheiro(v);
   }
   return String(v).trim();
 }
 
 function dataHoje(agora = new Date()) {
-  return agora.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+  return fmtData(agora, { day: "2-digit", month: "2-digit", year: "numeric" });
 }
 
 /**
@@ -130,7 +131,7 @@ export function corpoEmHtml(corpo) {
  * Só aceita assinatura em data:image/png (o banco já exige esse formato).
  */
 export function htmlImprimivelContrato(c = {}) {
-  const quando = c.assinado_em ? new Date(c.assinado_em).toLocaleString("pt-BR") : "";
+  const quando = c.assinado_em ? fmtDataHora(new Date(c.assinado_em)) : "";
   const img = String(c.assinatura_img || "").startsWith("data:image/png;base64,") ? c.assinatura_img : "";
   const prova = c.status === "assinado"
     ? `<section class="prova">

@@ -3,6 +3,7 @@ import { detalheLegenda, labelCamada, labelStatus, serializarMarcacoes } from ".
 import { mountMapaAnatomicoEstatico } from "./mapa-anatomico-estatico.js";
 import { PRODUTOS_APLICACAO } from "./injetaveis-mapas.js";
 import { legendaDeMarcacao } from "./anatomia-marcacoes.js";
+import { dataHora as fmtDataHora } from "./formato.js";
 
 function esc(s) {
   return String(s ?? "")
@@ -185,7 +186,7 @@ export async function bindMapaAnatomicoFicha(wrap, { canEdit = true, onChange } 
     const pr = PRODUTOS_APLICACAO.find((p) => p.id === pt.produto);
     if (un) un.textContent = "(" + (pr?.unidade || pt.unidade || "un") + ")";
     form.querySelector("[data-mapa-form-meta]").textContent = pt.created_at
-      ? "Registrado em " + new Date(pt.created_at).toLocaleString("pt-BR")
+      ? "Registrado em " + fmtDataHora(new Date(pt.created_at))
       : "";
     renderLista(api?.getMarks() || []);
   }

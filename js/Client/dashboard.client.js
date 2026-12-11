@@ -14,6 +14,7 @@ import { listPortalJornadaAgenda, listPortalAppointments } from "./agenda-portal
 import { toast } from "./ui/toast.client.js";
 import { icone, carregando } from "./ui/icones.client.js";
 import { buildPortalJornada, cartaoProximoPortal, resumoSessoesPortal, textoPortalSeguro } from "../utils/portal-jornada.js";
+import { data as fmtData } from "../utils/formato.js";
 
 const app =
  document.getElementById("app");
@@ -231,9 +232,9 @@ function renderRecord(r){
   <div class="record-card">
    <small>
     ${
-     new Date(
+     fmtData(new Date(
       r.created_at
-     ).toLocaleDateString()
+     ))
     }
    </small>
 

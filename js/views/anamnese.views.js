@@ -35,6 +35,7 @@ import { planoTemConteudo, resumoDoPlano } from "../utils/estudio-injetaveis.js"
 import { AGUA_OPCOES, PERGUNTAS_SEGURANCA as PS, alertasContraindicacao, camposParaSexo, respostasParaCopiar, DECLARACAO_ANAMNESE, CHAVE_ASSINATURA, montarAssinaturaAnamnese, conferirAssinaturaAnamnese } from "../utils/anamnese-ficha.js";
 import { criarQuadroAssinatura } from "../ui/quadro-assinatura.js";
 import { nomeCompletoValido } from "../utils/contrato.js";
+import { data as fmtData, dataHora as fmtDataHora } from "../utils/formato.js";
 
 const STORAGE_AGENDA = "anamnese_agenda_id";
 const STORAGE_CLIENT = "anamnese_client_id";
@@ -475,7 +476,7 @@ export async function init() {
       ultima = (lista || []).find((r) => r.ficha && Object.keys(respostasParaCopiar(r.ficha)).length);
     } catch (_) {}
     if (!ultima || slugAtualFicha !== slug) return;
-    const quando = new Date(ultima.created_at).toLocaleDateString("pt-BR");
+    const quando = fmtData(new Date(ultima.created_at));
     btn.textContent = `Copiar respostas da última ficha (${quando})`;
     btn.classList.remove("hidden");
     btn.onclick = () => {
@@ -1258,7 +1259,7 @@ export async function init() {
       <div class="anamnese-foto-picker-grid">
         ${fotos.map((f) => {
           const lado = fotoPick.antes.has(f.key) ? "antes" : fotoPick.depois.has(f.key) ? "depois" : "";
-          const d = f.data ? new Date(String(f.data).slice(0, 10) + "T12:00:00").toLocaleDateString("pt-BR") : "";
+          const d = f.data ? fmtData(new Date(String(f.data).slice(0, 10) + "T12:00:00")) : "";
           return `<label class="anamnese-foto-pick ${lado ? "is-" + lado : ""}">
             <img src="${escapeHtml(f.url)}" alt="">
             <span>${escapeHtml(d)} ${f.momento ? "· " + f.momento : ""}</span>
@@ -1305,7 +1306,7 @@ export async function init() {
   function fichaEntryToHtml(k, v) {
     if (k === CHAVE_ASSINATURA) {
       if (!v || typeof v !== "object") return "";
-      const quando = v.assinado_em ? new Date(v.assinado_em).toLocaleString("pt-BR") : "";
+      const quando = v.assinado_em ? fmtDataHora(new Date(v.assinado_em)) : "";
       const img = String(v.imagem || "").startsWith("data:image/png")
         ? `<img src="${escapeHtml(v.imagem)}" alt="Assinatura de ${escapeHtml(v.nome || "paciente")}" class="anamnese-registro-assinatura-img">`
         : "";
@@ -1372,7 +1373,7 @@ export async function init() {
   }
 
   function renderRegistroItem(r, list) {
-    const data = r.created_at ? new Date(r.created_at).toLocaleString("pt-BR") : "";
+    const data = r.created_at ? fmtDataHora(new Date(r.created_at)) : "";
     const versao = rotuloVersaoAnamnese(mapaVersaoAnamnese(list || [])[r.id]);
     const assinada = r.ficha?.[CHAVE_ASSINATURA] ? "<span class=\"anamnese-badge-assinada\">Assinada</span>" : "";
     let body = "";
@@ -1385,7 +1386,7 @@ export async function init() {
     if (r.fotos && r.fotos.length > 0) {
       const fotosNorm = r.fotos.map((f) => typeof f === "string" ? { url: f, data: null, observacao: null } : f);
       body += "<div class=\"anamnese-registro-fotos\">" + fotosNorm.map((f, i) => {
-        const dataStr = f.data ? new Date(f.data + "T12:00:00").toLocaleDateString("pt-BR") : "";
+        const dataStr = f.data ? fmtData(new Date(f.data + "T12:00:00")) : "";
         const obsStr = f.observacao ? escapeHtml(f.observacao) : "";
         const momento = fotoMomento(f);
         const badge = momento ? `<span class="anamnese-foto-badge anamnese-foto-badge--${momento}">${momento === "depois" ? "Depois" : "Antes"}</span>` : "";
@@ -1441,7 +1442,7 @@ export async function init() {
         <h4 class="anamnese-compare-title">Comparativo antes / depois (esta área)</h4>
         <p class="anamnese-compare-hint">Selecione dois registros para ver lado a lado. Aqui aparecem apenas dados que já estão no prontuário (fotos, ficha, observações e conduta), para mostrar resultado real do que foi conquistado.</p>
         <div class="anamnese-compare-metrics">
-          <p><strong>Período analisado:</strong> ${beforeDate.toLocaleDateString("pt-BR")} → ${afterDate.toLocaleDateString("pt-BR")} (${diffDays} dia(s))</p>
+          <p><strong>Período analisado:</strong> ${fmtData(beforeDate)} → ${fmtData(afterDate)} (${diffDays} dia(s))</p>
           <p><strong>Sessões registradas nesta área no período:</strong> ${sessoesPeriodo}</p>
           <p><strong>Total de registros desta área no prontuário:</strong> ${list.length}</p>
         </div>
@@ -1512,20 +1513,20 @@ export async function init() {
   <div class=\"meta\">
     <p><span class=\"label\">Cliente:</span> ${escapeHtml(clienteNome || "—")}</p>
     <p><span class=\"label\">Área / queixa:</span> ${escapeHtml(areaNome || "—")}</p>
-    <p><span class=\"label\">Período:</span> ${beforeDate.toLocaleDateString("pt-BR")} → ${afterDate.toLocaleDateString("pt-BR")} (${diffDays} dia(s))</p>
+    <p><span class=\"label\">Período:</span> ${fmtData(beforeDate)} → ${fmtData(afterDate)} (${diffDays} dia(s))</p>
     <p><span class=\"label\">Sessões registradas na área no período:</span> ${sessoesPeriodo}</p>
   </div>
   <div class=\"grid\">
     <div class=\"col\">
       <h2>Antes</h2>
-      <p><span class=\"label\">Data:</span> ${beforeDate.toLocaleString("pt-BR")}</p>
+      <p><span class=\"label\">Data:</span> ${fmtDataHora(beforeDate)}</p>
       ${before.conteudo ? `<p><span class=\"label\">Observações:</span> ${escapeHtml(before.conteudo)}</p>` : ""}
       ${before.conduta_tratamento ? `<p><span class=\"label\">Conduta planejada na época:</span> ${escapeHtml(before.conduta_tratamento)}</p>` : ""}
       ${fotosAntes.length ? `<div class=\"fotos\">${fotosAntes.map((url) => `<img src=\"${escapeHtml(url)}\" alt=\"Antes\">`).join("")}</div>` : ""}
     </div>
     <div class=\"col\">
       <h2>Depois</h2>
-      <p><span class=\"label\">Data:</span> ${afterDate.toLocaleString("pt-BR")}</p>
+      <p><span class=\"label\">Data:</span> ${fmtDataHora(afterDate)}</p>
       ${after.conteudo ? `<p><span class=\"label\">Observações:</span> ${escapeHtml(after.conteudo)}</p>` : ""}
       ${after.conduta_tratamento ? `<p><span class=\"label\">Conduta nesta sessão:</span> ${escapeHtml(after.conduta_tratamento)}</p>` : ""}
       ${fotosDepois.length ? `<div class=\"fotos\">${fotosDepois.map((url) => `<img src=\"${escapeHtml(url)}\" alt=\"Depois\">`).join("")}</div>` : ""}
@@ -1568,7 +1569,7 @@ export async function init() {
   }
 
   function renderCompareColumn(label, r) {
-    const data = r.created_at ? new Date(r.created_at).toLocaleString("pt-BR") : "";
+    const data = r.created_at ? fmtDataHora(new Date(r.created_at)) : "";
     let body = "";
     if (r.ficha && Object.keys(r.ficha).length > 0) {
       body += "<div class=\"anamnese-registro-ficha\">" + Object.entries(r.ficha).map(([k, v]) => fichaEntryToHtml(k, v)).join("") + "</div>";
@@ -1706,7 +1707,7 @@ export async function init() {
       renderFotosPreview();
       setFichaInForm(slug, {});
       fecharAssinatura();
-      const dataStr = new Date().toLocaleDateString("pt-BR");
+      const dataStr = fmtData(new Date());
       toast("Versão " + (atuais.length + 1) + " salva no prontuário (" + dataStr + "). As anteriores continuam lá.");
       await loadRegistros();
     } catch (e) {

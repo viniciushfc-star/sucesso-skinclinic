@@ -22,6 +22,7 @@ import { getOrganizationProfile } from "../services/organization-profile.service
 import { fileFromClipboardEvent } from "../utils/cliente-cadastro.js"
 import { bindGestaoAbas } from "../utils/gestao-abas.js"
 import { normalizePosse, labelPosse, eRepresentacao } from "../utils/produto-posse.js"
+import { data as fmtData } from "../utils/formato.js"
 
 let posseFiltro = "todos"
 
@@ -187,7 +188,7 @@ async function renderCatalogo() {
       const posse = normalizePosse(p.posse)
       const posseBadge = `<span class="estoque-posse-badge estoque-posse-badge--${posse}">${escapeHtml(labelPosse(posse))}${eRepresentacao(posse) && p.marca_representada ? " · " + escapeHtml(p.marca_representada) : ""}</span>`
       const validade = p.validade_referencia
-        ? new Date(p.validade_referencia + "T12:00:00").toLocaleDateString("pt-BR")
+        ? fmtData(new Date(p.validade_referencia + "T12:00:00"))
         : "—"
       const precoPro = canalVenda.vende_para_profissional
         ? `<span>Profissional: ${fmtBrl(p.preco_profissional)}</span>`
@@ -332,7 +333,7 @@ async function renderList() {
     if (emptyEl) emptyEl.classList.add("hidden")
     const byNome = catalogoPorNome(catalogo)
     listEl.innerHTML = items.map((e) => {
-      const data = e.data_entrada ? new Date(e.data_entrada).toLocaleDateString("pt-BR") : "—"
+      const data = e.data_entrada ? fmtData(new Date(e.data_entrada)) : "—"
       const total = e.valor_total != null ? `R$ ${Number(e.valor_total).toFixed(2)}` : "—"
       const origem = e.origem === "ocr" ? "Nota fiscal" : e.origem === "xml" ? "XML" : "Manual"
       const posse = posseDoCatalogo(byNome, e.produto_nome)
@@ -374,7 +375,7 @@ async function renderProximosVencer() {
     const html = await Promise.all(
       itens.map(async (r) => {
         const alerta = alertaValidade(r.data_validade)
-        const dataFormatada = r.data_validade ? new Date(r.data_validade + "T12:00:00").toLocaleDateString("pt-BR") : "—"
+        const dataFormatada = r.data_validade ? fmtData(new Date(r.data_validade + "T12:00:00")) : "—"
         const procs = await getProcedimentosQueUsamProduto(r.produto_nome)
         const procsText = procs.length > 0
           ? `Procedimentos que usam: ${procs.map((p) => p.procedure_name).join(", ")}. <span class="estoque-proximos-vencer-campanha">Use para campanhas.</span>`
@@ -497,7 +498,7 @@ async function renderLotes() {
     }
     listEl.innerHTML = comSaldo
       .map((l) => {
-        const validade = l.data_validade ? new Date(l.data_validade + "T12:00:00").toLocaleDateString("pt-BR") : "sem validade"
+        const validade = l.data_validade ? fmtData(new Date(l.data_validade + "T12:00:00")) : "sem validade"
         const loteLabel = l.lote === "sem_lote" ? "sem lote" : `lote ${l.lote}`
         const posse = posseDoCatalogo(byNome, l.produto_nome)
         return `<div class="estoque-resumo-card" data-estoque-nome="${escapeAttr(String(l.produto_nome || "").toLowerCase())}" data-estoque-posse="${escapeAttr(posse)}">

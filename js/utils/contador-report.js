@@ -1,3 +1,4 @@
+import { data as fmtData, hora as fmtHora } from "./formato.js"
 /**
  * Gera relatório mastigado para o contador: uma linha por cliente + totais.
  */
@@ -18,9 +19,9 @@ function fmtMoney(v) {
  * @param {string} nomeClinica - opcional
  */
 export function relatorioContadorToReadable(rel, nomeClinica = "") {
-  const dataRef = new Date().toLocaleDateString("pt-BR") + " " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
-  const de = rel.periodo?.dataInicio ? new Date(rel.periodo.dataInicio + "T12:00:00").toLocaleDateString("pt-BR") : "";
-  const ate = rel.periodo?.dataFim ? new Date(rel.periodo.dataFim + "T12:00:00").toLocaleDateString("pt-BR") : "";
+  const dataRef = fmtData(new Date()) + " " + fmtHora(new Date(), { hour: "2-digit", minute: "2-digit" });
+  const de = rel.periodo?.dataInicio ? fmtData(new Date(rel.periodo.dataInicio + "T12:00:00")) : "";
+  const ate = rel.periodo?.dataFim ? fmtData(new Date(rel.periodo.dataFim + "T12:00:00")) : "";
 
   const lines = [];
   lines.push("Relatório para contador");

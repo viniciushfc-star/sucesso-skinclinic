@@ -1,3 +1,4 @@
+import { data as fmtData, hora as fmtHora } from "./formato.js"
 /**
  * Gera relatório legível do backup para leigos (sem aspas, JSON ou termos técnicos).
  * Usado para exportar em PDF e Word.
@@ -16,7 +17,7 @@ function escapeHtml(s) {
 function fmtDate(s) {
   if (!s) return "—";
   const d = new Date(s);
-  return isNaN(d.getTime()) ? String(s) : d.toLocaleDateString("pt-BR");
+  return isNaN(d.getTime()) ? String(s) : fmtData(d);
 }
 
 /**
@@ -24,7 +25,7 @@ function fmtDate(s) {
  */
 export function backupToReadableReport(backup) {
   const lines = [];
-  const dataRef = new Date().toLocaleDateString("pt-BR") + " " + new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+  const dataRef = fmtData(new Date()) + " " + fmtHora(new Date(), { hour: "2-digit", minute: "2-digit" });
 
   lines.push("BACKUP – Cópia dos dados da clínica");
   lines.push("Gerado em: " + dataRef);

@@ -14,6 +14,7 @@ import { toast } from "../ui/toast.js";
 import { navigate } from "../core/spa.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { extractAnalisePeleObjectPath } from "../utils/analise-pele-storage.js";
+import { dataHora as fmtDataHora } from "../utils/formato.js";
 
 const listaEl = document.getElementById("analisePeleLista");
 const detalheEl = document.getElementById("analisePeleDetalhe");
@@ -44,7 +45,7 @@ export async function init() {
             (a) => `
           <li class="analise-pele-card" data-id="${a.id}">
             <strong>${escapeHtml(a.clients?.name || "Cliente")}</strong>
-            <small>${new Date(a.created_at).toLocaleString("pt-BR")}</small>
+            <small>${fmtDataHora(new Date(a.created_at))}</small>
             <button type="button" class="btn-small btn-ver-analise">Ver e validar</button>
           </li>
         `
@@ -109,7 +110,7 @@ async function openDetalhe(id) {
     detalheEl.innerHTML = `
       <div class="analise-pele-detalhe-header">
         <h3>${escapeHtml(clienteNome)}</h3>
-        <small>${new Date(a.created_at).toLocaleString("pt-BR")}</small>
+        <small>${fmtDataHora(new Date(a.created_at))}</small>
         <button type="button" id="btnFecharDetalhe" class="btn-secondary">Fechar</button>
       </div>
       <div class="analise-pele-detalhe-imagens">

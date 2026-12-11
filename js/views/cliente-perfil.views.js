@@ -73,6 +73,8 @@ import {
 import { MAPAS, PRODUTOS_APLICACAO, pontoStatus, svgDoMapa, vistasDoMapa, vistaPadraoDoMapa, vistaDoPonto, labelVista } from "../utils/injetaveis-mapas.js";
 import { bindMapa3d, htmlToolbarMapa3d } from "../utils/mapa-3d.js";
 import { mountMapaAnatomicoEstatico } from "../utils/mapa-anatomico-estatico.js";
+import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, simboloMoeda } from "../utils/formato.js";
+import { recursoDisponivel } from "../core/regiao.js";
 
 let orcamentoTaxasCtx = {};
 
@@ -234,7 +236,7 @@ export async function init() {
 function formatDateTime(iso) {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+    return fmtDataHora(new Date(iso), { dateStyle: "short", timeStyle: "short" });
   } catch {
     return "—";
   }
@@ -247,7 +249,7 @@ function stateLabel(state) {
 function formatDate(iso) {
   if (!iso) return "—";
   try {
-    return new Date(iso).toLocaleDateString("pt-BR");
+    return fmtData(new Date(iso));
   } catch {
     return "—";
   }
@@ -310,7 +312,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
               ${client.phone ? ` · ${escapeHtml(client.phone)}` : ""}
               ${client.email ? ` · ${escapeHtml(client.email)}` : ""}
             </p>
-            ${registrosAnamnese.length ? `<p class="cliente-perfil-anamnese-meta">Anamnese salva · Última: ${escapeHtml((registrosAnamnese[0].created_at ? new Date(registrosAnamnese[0].created_at).toLocaleDateString("pt-BR") : "—"))}</p>` : ""}
+            ${registrosAnamnese.length ? `<p class="cliente-perfil-anamnese-meta">Anamnese salva · Última: ${escapeHtml((registrosAnamnese[0].created_at ? fmtData(new Date(registrosAnamnese[0].created_at)) : "—"))}</p>` : ""}
             ${renderCicloLinhaCabecalho(cachedPlanosCliente, protocolos, protocolosAplicados, cachedCicloFicha)}
           </div>
         </div>
@@ -613,7 +615,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
                 <span class="cliente-pacote-sessoes">${p.sessoes_utilizadas ?? 0} / ${p.total_sessoes ?? 0} sessões</span>
                 ${restantes > 0 && valido ? `<span class="cliente-pacote-restantes">${restantes} restantes</span>` : ""}
                 ${p.valido_ate ? `<span class="cliente-pacote-valido">Válido até ${formatDate(p.valido_ate)}</span>` : ""}
-                ${p.valor_pago != null ? `<span class="cliente-pacote-valor">R$ ${Number(p.valor_pago).toFixed(2).replace(".", ",")}</span>` : ""}
+                ${p.valor_pago != null ? `<span class="cliente-pacote-valor">${dinheiroSemMilhar(p.valor_pago)}</span>` : ""}
                 <span class="cliente-pacote-economia${ecoCls}">${escapeHtml(textoEconomiaSessao(eco))}</span>
               </li>`;
             }).join("") : "<li class=\"cliente-pacotes-empty\">Nenhum pacote. Clique em \"Vender pacote\" para registrar.</li>"}
@@ -677,7 +679,7 @@ function renderProntuarioPorData(registrosAnamnese, protocolosAplicados, evoluti
   }
   return dates.map((key) => {
     const d = byDate[key];
-    const dataBr = new Date(key + "T12:00:00").toLocaleDateString("pt-BR");
+    const dataBr = fmtData(new Date(key + "T12:00:00"));
     const anamneseItems = (d.anamnese || []).slice(0, 3).map((r) => {
       const nome = r.anamnesis_funcoes?.nome || "Anamnese";
       const resumo = (r.conteudo || "").trim().slice(0, 80) + ((r.conteudo || "").length > 80 ? "…" : "");
@@ -966,7 +968,7 @@ function renderEvolucaoCards(registros) {
   const cards = Object.entries(byFuncao).map(([slug, list]) => {
     const nome = list[0].anamnesis_funcoes?.nome || slug;
     const ultimo = list[0];
-    const data = ultimo.created_at ? new Date(ultimo.created_at).toLocaleDateString("pt-BR") : "—";
+    const data = ultimo.created_at ? fmtData(new Date(ultimo.created_at)) : "—";
     const versaoTxt = rotuloVersaoAnamnese({ n: list.length, total: list.length });
     const resumo = ultimo.conteudo && ultimo.conteudo.trim()
       ? escapeHtml(ultimo.conteudo.trim().slice(0, 120)) + (ultimo.conteudo.length > 120 ? "…" : "")
@@ -1009,7 +1011,7 @@ function renderMapaInjetaveisSection(registrosAnamnese) {
   cachedRegistrosInjetaveis = lista;
   if (lista.length === 0) return "";
   const cards = lista.map((r) => {
-    const dataStr = r.created_at ? new Date(r.created_at).toLocaleDateString("pt-BR") : "—";
+    const dataStr = r.created_at ? fmtData(new Date(r.created_at)) : "—";
     const pts = r.ficha.pontos_aplicacao || [];
     const byMapa = { rosto: 0, barriga: 0, gluteos: 0 };
     pts.forEach((p) => {
@@ -1049,7 +1051,7 @@ function openMapaInjetaveisModal(registroId) {
     toast("Registro não encontrado ou sem pontos de aplicação.");
     return;
   }
-  const dataStr = registro.created_at ? new Date(registro.created_at).toLocaleDateString("pt-BR") : "";
+  const dataStr = registro.created_at ? fmtData(new Date(registro.created_at)) : "";
   const pts = registro.ficha.pontos_aplicacao;
   const byMapa = { rosto: [], barriga: [], gluteos: [] };
   pts.forEach((p) => {
@@ -1509,7 +1511,7 @@ async function bindOrcamentoModal(client, procs, catalogo, taxas, profile, custo
     </div>
     <label for="orcamentoQty">Quantidade</label>
     <input type="number" id="orcamentoQty" min="1" step="1" value="1">
-    <label for="orcamentoPreco">Valor unitário (R$)</label>
+    <label for="orcamentoPreco">Valor unitário (${simboloMoeda()})</label>
     <input type="number" id="orcamentoPreco" min="0" step="0.01" value="0">
     <label for="orcamentoNomeLivre">Ou descreva o item</label>
     <input type="text" id="orcamentoNomeLivre" placeholder="Ex.: Sérum clareador 30ml">
@@ -1882,7 +1884,7 @@ function openVenderPacoteModal(client, proceduresList = []) {
     <select id="pacoteVendaProc"><option value="">— Nenhum —</option>${opts}</select>
     <label for="pacoteVendaSessoes">Sessões</label>
     <input type="number" id="pacoteVendaSessoes" min="1" step="1" value="4">
-    <label for="pacoteVendaValor">Valor pago (R$)</label>
+    <label for="pacoteVendaValor">Valor pago (${simboloMoeda()})</label>
     <input type="number" id="pacoteVendaValor" min="0" step="0.01" placeholder="0,00">
     <label for="pacoteVendaValido">Válido até (opcional)</label>
     <input type="date" id="pacoteVendaValido">
@@ -2654,8 +2656,8 @@ function openEditModal(client) {
     ${htmlFotoCadastro(fotoCadastroIds, { existingUrl: client.avatar_url || "" })}
     <label>Nome completo <span class="required">*</span></label>
     <input id="editName" required value="${escapeHtml(client.name || "")}" placeholder="Nome completo">
-    <label class="field-label" for="editCpf">CPF</label>
-    <input id="editCpf" type="text" value="${escapeHtml(cpfFormatted)}" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" autocomplete="off">
+    ${recursoDisponivel("cpf") ? `<label class="field-label" for="editCpf">CPF</label>
+    <input id="editCpf" type="text" value="${escapeHtml(cpfFormatted)}" placeholder="000.000.000-00" maxlength="14" inputmode="numeric" autocomplete="off">` : ""}
     <label class="field-label" for="editPhone">Telefone</label>
     <input id="editPhone" type="tel" value="${escapeHtml(client.phone || "")}" placeholder="(00) 00000-0000" maxlength="15" inputmode="tel">
     <label>E-mail</label>
@@ -2689,7 +2691,9 @@ function openEditModal(client) {
   `,
     async () => {
       const name = document.getElementById("editName")?.value?.trim();
-      const cpf = document.getElementById("editCpf")?.value?.trim() || null;
+      // Fora do Brasil o campo CPF não aparece: mantém o que já estava gravado.
+      const cpfEl = document.getElementById("editCpf");
+      const cpf = cpfEl ? cpfEl.value?.trim() || null : client.cpf || null;
       const phone = document.getElementById("editPhone")?.value?.trim() || null;
       const email = document.getElementById("editEmail")?.value?.trim() || null;
       const birth_date = document.getElementById("editBirthDate")?.value || null;

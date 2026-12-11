@@ -6,6 +6,8 @@
 import { montarWhatsappClinica } from "./whatsapp-clinica-ficha.js";
 import { montarAssinatura } from "./assinatura-ficha.js";
 import { montarPagamentoConta } from "./pagamento-conta-ficha.js";
+import { montarRegiao } from "./regiao-ficha.js";
+import { recursoDisponivel } from "../core/regiao.js";
 import { LOGO_TAMANHO_MAXIMO, logoEhVetor, tamanhoLogo } from "../utils/logo-clinica.js";
 import { linkCadastro, textoWhatsCadastro } from "../utils/cadastro-publico.js";
 import { getOrganizationProfile, updateOrganizationProfile, uploadOrgLogo } from "../services/organization-profile.service.js";
@@ -491,10 +493,14 @@ export async function init() {
     }
   });
 
-  bindIntegracoes(orgId);
-  montarWhatsappClinica(document.getElementById("empresaWhatsappClinica"));
   montarAssinatura(document.getElementById("empresaAssinatura"));
-  montarPagamentoConta(document.getElementById("empresaPagamentoConta"));
+  montarRegiao(document.getElementById("empresaRegiao"));
+  // WhatsApp da Meta (+55), Pix e nota fiscal pelo Asaas: só para clínica no Brasil.
+  if (recursoDisponivel("whatsapp_cloud")) {
+    bindIntegracoes(orgId);
+    montarWhatsappClinica(document.getElementById("empresaWhatsappClinica"));
+  }
+  if (recursoDisponivel("asaas")) montarPagamentoConta(document.getElementById("empresaPagamentoConta"));
 }
 
 function linhaStatus(ok, sim, nao) {

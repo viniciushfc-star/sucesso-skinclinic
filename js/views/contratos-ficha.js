@@ -5,6 +5,7 @@
  */
 
 import { AVISO_ASSINATURA_CLINICA } from "../utils/avisos-legais.js";
+import { recursoDisponivel } from "../core/regiao.js";
 import {
   arquivarModelo,
   cancelarContrato,
@@ -18,6 +19,7 @@ import {
 import { createClientPortalSession } from "../services/clientes.service.js";
 import { CAMPOS_CONTRATO, camposVazios, corpoEmHtml, htmlImprimivelContrato, preencherContrato, rotuloStatusContrato } from "../utils/contrato.js";
 import { mostrarLinkPortalCadastro } from "../utils/portal-link-cadastro.js";
+import { data as fmtData, dataHora as fmtDataHora } from "../utils/formato.js";
 
 function esc(s) {
   return String(s ?? "")
@@ -28,7 +30,7 @@ function esc(s) {
 }
 
 function dataCurta(iso) {
-  return iso ? new Date(iso).toLocaleDateString("pt-BR") : "";
+  return iso ? fmtData(new Date(iso)) : "";
 }
 
 /** Abre a cópia para imprimir ou salvar em PDF. */
@@ -87,7 +89,7 @@ export async function montarContratosFicha(el, client, { canEdit = false, toast,
   el.innerHTML = `
     <h4 class="cliente-contratos-titulo">Contratos</h4>
     <p class="client-hint">A paciente lê e assina pelo portal: nome completo e assinatura com o dedo. Guardamos data, hora, IP, aparelho e o código do texto assinado.</p>
-    <p class="client-hint aviso-legal">${AVISO_ASSINATURA_CLINICA}</p>
+    ${recursoDisponivel("cfm") ? `<p class="client-hint aviso-legal">${AVISO_ASSINATURA_CLINICA}</p>` : ""}
     <ul class="cliente-contratos-lista">${linhas}</ul>
     ${canEdit ? `<div class="cliente-consent-actions">
       <button type="button" class="btn-primary btn-sm" id="btnContratoNovo">Enviar contrato</button>
@@ -205,7 +207,7 @@ async function abrirVisualizacao(id, { toast, openModal }) {
   const prova = c.status === "assinado"
     ? `<div class="contrato-prova">
         ${String(c.assinatura_img || "").startsWith("data:image/png;base64,") ? `<img src="${esc(c.assinatura_img)}" alt="Assinatura da paciente">` : ""}
-        <p><strong>${esc(c.assinado_nome)}</strong> · ${esc(new Date(c.assinado_em).toLocaleString("pt-BR"))}</p>
+        <p><strong>${esc(c.assinado_nome)}</strong> · ${esc(fmtDataHora(new Date(c.assinado_em)))}</p>
         <p class="client-hint">IP: ${esc(c.assinatura_ip || "não informado")} · Aparelho: ${esc(c.assinatura_user_agent || "—")}</p>
         <p class="client-hint contrato-hash">Código do texto (SHA-256): ${esc(c.corpo_hash)}</p>
       </div>`

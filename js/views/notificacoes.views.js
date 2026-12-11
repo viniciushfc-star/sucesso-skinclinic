@@ -15,6 +15,7 @@ import { toast } from "../ui/toast.js"
 import { navigate } from "../core/spa.js"
 import { destinoAviso } from "../utils/avisos-clinica.js"
 import { truncarPerguntaCopiloto, explicarFichaLocal, respostaLocalCopiloto } from "../utils/copiloto-coeso.js"
+import { dataHora as fmtDataHora } from "../utils/formato.js"
 
 /* =====================
    ELEMENTOS
@@ -63,7 +64,7 @@ export function initHeaderNotif() {
         panelList.innerHTML = vazioHtml({ icone: "sino", titulo: "Tudo em dia", texto: "Quando aparecer um número no sino, vale a pena abrir.", compacto: true })
       } else {
         panelList.innerHTML = items.map((n) => {
-          const time = n.created_at ? new Date(n.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : ""
+          const time = n.created_at ? fmtDataHora(new Date(n.created_at), { dateStyle: "short", timeStyle: "short" }) : ""
           const cls = (n.lida ? "notif-panel-item" : "notif-panel-item unread") + (destinoAviso(n.titulo) ? " notif-panel-item--link" : "")
           const titulo = escapeHtml(n.titulo || "Notificação")
           const msg = escapeHtml((n.mensagem || "").slice(0, 120)) + ((n.mensagem || "").length > 120 ? "…" : "")

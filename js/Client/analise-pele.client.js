@@ -9,6 +9,7 @@ import { submitAnalisePele, getAnalisesPeleByToken, getAnaliseLiberadaByToken } 
 import { toast } from "./ui/toast.client.js";
 import { carregando, vazio } from "./ui/icones.client.js";
 import { DICAS_FOTO_PELE, QUALIDADE_JPEG, avisosFotoPele, brilhoMedio, dimensoesReduzidas } from "../utils/foto-pele.js";
+import { data as fmtData } from "../utils/formato.js";
 
 /** "Etapa 2 de 3" com barra: a paciente sabe quanto falta. */
 function progresso(n, total = 3) {
@@ -394,7 +395,7 @@ async function renderListaAnalises() {
           return `
         <div class="analise-pele-item ${temDevolutiva ? "analise-pele-item--com-devolutiva" : ""}">
           <div class="analise-pele-item-header">
-            <small>${new Date(a.created_at).toLocaleDateString("pt-BR")}</small>
+            <small>${fmtData(new Date(a.created_at))}</small>
             <span class="analise-pele-status">${statusLabel}</span>
           </div>
           ${temDevolutiva ? `<div class="analise-pele-devolutiva">${devolutiva.split("\n").map((p) => `<p>${escapeHtml(p)}</p>`).join("")}</div>` : ""}

@@ -9,6 +9,7 @@ import {
 } from "./agenda-portal.service.js";
 import { buildFreeSlots } from "../utils/portal-slots.js";
 import { toast } from "./ui/toast.client.js";
+import { dataHora as fmtDataHora } from "../utils/formato.js";
 
 const app = document.getElementById("app");
 
@@ -185,7 +186,7 @@ async function mostrarSinal(agendaId, acao = "ver", cpf = null) {
     return true;
   }
   const valor = `R$ ${Number(r.valor || 0).toFixed(2).replace(".", ",")}`;
-  const prazo = r.prazo ? new Date(r.prazo).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
+  const prazo = r.prazo ? fmtDataHora(new Date(r.prazo), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
   app.innerHTML = `
     <section class="client-header">
       <h2>Sinal para garantir seu horário</h2>
