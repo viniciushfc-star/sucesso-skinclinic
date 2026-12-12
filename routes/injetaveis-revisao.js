@@ -1,4 +1,4 @@
-import { askAI, COMPLEXITY } from "../ai/core/index.js";
+import { askAI, COMPLEXITY, respostaLimiteIA } from "../ai/core/index.js";
 import { requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 import { SISTEMA_REVISAO_IA, lerRevisaoIa } from "../js/utils/revisao-injetaveis.js";
 
@@ -38,6 +38,7 @@ export default async function handler(req, res) {
     });
     res.json(lerRevisaoIa(content || "{}"));
   } catch (err) {
+    if (respostaLimiteIA(res, err)) return;
     console.error("[INJETAVEIS_REVISAO]", err?.message || err);
     const msg = /orçamento/i.test(String(err?.message)) ? err.message : "A IA não respondeu agora. As regras de segurança continuam valendo.";
     res.status(502).json({ error: msg });

@@ -8,6 +8,7 @@ import { transcribe } from "../../lib/openai-client.js";
 import { getTranscribeModel, PRICE_PER_MINUTE_AUDIO } from "../../lib/openai-config.js";
 import { hydrateMonthCostFromDb, reserveBudget, releaseBudget, logUsageCusto } from "../../lib/openai-cost.js";
 import { enforceBudget } from "./budget.js";
+import { exigirLimitesDaClinica } from "./clinica.js";
 
 /** Custo estimado (USD) de transcrever `duracaoSeg` segundos com o modelo atual. */
 export function estimarCustoTranscricao(duracaoSeg, model = getTranscribeModel()) {
@@ -27,7 +28,8 @@ export function estimarCustoTranscricao(duracaoSeg, model = getTranscribeModel()
  * @param {Function} [opts.executar] - troca a chamada real (testes)
  * @returns {Promise<{ text: string, model: string, costUsd: number }>}
  */
-export async function transcreverAudio({ audio, mime, duracaoSeg, idioma, userId, orgId, feature, executar } = {}) {
+export async function transcreverAudio({ audio, mime, duracaoSeg, idioma, userId, orgId, feature, executar, adminLimites } = {}) {
+  await exigirLimitesDaClinica(orgId, adminLimites ? { admin: adminLimites } : {});
   const model = getTranscribeModel();
   const budgetKey = userId || (orgId ? `org:${orgId}` : null);
   await hydrateMonthCostFromDb(budgetKey);

@@ -1,4 +1,4 @@
-﻿import { askAI, COMPLEXITY } from "../ai/core/index.js";
+﻿import { askAI, COMPLEXITY, respostaLimiteIA } from "../ai/core/index.js";
 import { requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 import { SISTEMA_ESTUDO_CASO, promptEstudoCasoPergunta } from "../js/utils/estudo-caso-ia.js";
 
@@ -36,6 +36,7 @@ export default async function handler(req, res) {
     res.setHeader("Content-Type", "application/json");
     res.status(200).json({ resposta_ia: resposta_ia ?? "", role: "assistant" });
   } catch (err) {
+    if (respostaLimiteIA(res, err)) return;
     console.error("[estudo-caso-pergunta]", err);
     res.status(500).json({ error: "Erro interno" });
   }

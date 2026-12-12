@@ -1,4 +1,4 @@
-﻿import { askAI, COMPLEXITY } from "../ai/core/index.js";
+﻿import { askAI, COMPLEXITY, respostaLimiteIA } from "../ai/core/index.js";
 import { requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 
 export default async function handler(req, res) {
@@ -40,6 +40,7 @@ Retorne APENAS um JSON válido, sem markdown:
     });
     res.json({ content: content || "{}", role: "assistant" });
   } catch (err) {
+    if (respostaLimiteIA(res, err)) return;
     console.error("[PROTOCOLO]", err);
     res.status(500).json({ content: "{}", role: "assistant", error: "Erro interno" });
   }
