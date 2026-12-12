@@ -32,6 +32,8 @@ const VIEW_TITLES = {
   marketing: "Marketing",
   crm: "Relacionamento",
   "calendario-conteudo": "Calendário de conteúdo",
+  campanhas: "Campanhas",
+  "vale-presente": "Vale-presente",
   estoque: "Estoque",
   ocr: "Notas fiscais",
   skincare: "Skincare",
@@ -143,6 +145,14 @@ const routes = {
   "calendario-conteudo": {
     view: "calendario-conteudo.views.js",
     permission: "ia:copilot",
+  },
+  campanhas: {
+    view: "campanhas.views.js",
+    permission: "clientes:manage",
+  },
+  "vale-presente": {
+    view: "vale-presente.views.js",
+    permission: "clientes:manage",
   },
   estoque: {
     view: "estoque.views.js",
@@ -542,12 +552,14 @@ async function initMarketingMenu() {
 
   let canMarketing = false;
   let canCalendario = false;
+  let canCampanhas = false;
   try {
     canMarketing = await checkPermission(routes.marketing?.permission || "dashboard:view");
     canCalendario = await checkPermission(routes["calendario-conteudo"]?.permission || "dashboard:view");
+    canCampanhas = await checkPermission(routes.campanhas?.permission || "clientes:manage");
   } catch (_) {}
 
-  if (!canMarketing && !canCalendario) {
+  if (!canMarketing && !canCalendario && !canCampanhas) {
     wrap.classList.add("menu-item-hidden");
     return;
   }
@@ -558,6 +570,7 @@ async function initMarketingMenu() {
   const calendarioSub = submenu.querySelector("[data-view='calendario-conteudo']")?.closest("li");
   if (marketingSub) marketingSub.classList.toggle("menu-item-hidden", !canMarketing);
   if (calendarioSub) calendarioSub.classList.toggle("menu-item-hidden", !canCalendario);
+  for (const v of ["campanhas", "vale-presente"]) submenu.querySelector(`[data-view='${v}']`)?.closest("li")?.classList.toggle("menu-item-hidden", !canCampanhas);
 
   submenu.classList.add("sidebar-submenu--collapsed");
   submenu.classList.remove("sidebar-submenu--hidden");
@@ -943,7 +956,7 @@ function setActive(view) {
   const marketingSubmenu = document.getElementById("marketingSubmenu");
   const btnMarketing = document.getElementById("btnMarketing");
   if (marketingSubmenu && btnMarketing) {
-    if (view === "marketing" || view === "calendario-conteudo") {
+    if (["marketing", "calendario-conteudo", "campanhas", "vale-presente"].includes(view)) {
       marketingSubmenu.classList.remove("sidebar-submenu--collapsed");
       btnMarketing.setAttribute("aria-expanded", "true");
       btnMarketing.classList.add("parent-active");
@@ -970,7 +983,7 @@ function setActive(view) {
   }
 
   const gestaoViews = ["procedimento", "estoque", "team", "export", "financeiro", "market-radar", "precificacao-taxas", "auditoria"];
-  const intelViews = ["copiloto", "marketing", "calendario-conteudo"];
+  const intelViews = ["copiloto", "marketing", "calendario-conteudo", "campanhas", "vale-presente"];
   const gestaoSub = document.getElementById("gestaoSubmenu");
   const btnGestao = document.getElementById("btnGestao");
   if (gestaoSub && btnGestao) {

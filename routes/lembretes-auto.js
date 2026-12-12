@@ -25,6 +25,8 @@ import { avisoLembrete, enviarParaPaciente } from "../lib/portal-push.js";
 import { conferirSinaisAtrasados } from "../lib/sinal-pix.js";
 import { conferirMensalidadesAtrasadas } from "../lib/clube-assinatura.js";
 import { enviarPesquisasPendentes } from "../lib/avaliacoes-indicacao.js";
+import { processarFilaCampanhas } from "../lib/campanhas.js";
+import { depsReais as depsCampanhas } from "./campanhas.js";
 
 /** Hoje, amanhã e hora atual em Brasília (o servidor roda em UTC). */
 export function agoraBrasilia(agora = new Date()) {
@@ -420,8 +422,19 @@ export default async function lembretesAuto(req, res) {
     }
   }
 
+  // Campanhas confirmadas pela clínica: continua o WhatsApp que passou do limite de ontem.
+  let campanhas = { whatsapp: 0, portal: 0 };
+  if (!orgFiltro) {
+    try {
+      campanhas = await processarFilaCampanhas(admin, { agora: now, baseUrl, deps: depsCampanhas(baseUrl) });
+    } catch (e) {
+      console.warn("[lembretes-auto] campanhas", e?.message || e);
+    }
+  }
+
   return res.status(200).json({
     ok: true,
+    campanhas_enviadas: (campanhas.whatsapp || 0) + (campanhas.portal || 0),
     scanned: pendentes.length,
     sent,
     sinais_atrasados: sinaisAtrasados,

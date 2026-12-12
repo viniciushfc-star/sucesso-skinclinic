@@ -68,6 +68,7 @@ import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, nomesDiasS
 import { seloDoSinal, restanteNaBaixa } from "../utils/sinal-agendamento.js"
 import { montarClubeBaixa, clubeNaBaixa, registrarClubeNaBaixa } from "./clube.views.js"
 import { montarCreditoBaixa, creditoNaBaixa, registrarCreditoNaBaixa, aposBaixaAvaliacoes, pedirAvaliacaoNoClique } from "./avaliacoes-indicacao.views.js"
+import { montarValeBaixa, valeNaBaixa, registrarValeNaBaixa } from "./vale-presente.views.js"
 import { redirect } from "../core/base-path.js"
 
 import { getEntradasByAgendaId, createLancamento } from "../services/financeiro.service.js"
@@ -2464,6 +2465,7 @@ async function openDarBaixaModal(item) {
     ${item.sinal_status === "pago" && Number(item.sinal_valor) > 0 ? `<p class="agenda-baixa-sinal">Sinal de <strong>${dinheiroSemMilhar(item.sinal_valor)}</strong> já recebido por Pix. A baixa lança só o restante.</p>` : ""}
     <div id="baixaClubeWrap" hidden></div>
     <div id="baixaCreditoWrap" hidden></div>
+    <div id="baixaValeWrap" hidden></div>
     ${blocoValor}
     <label for="baixaFormaPagamento">Forma de pagamento</label>
     <select id="baixaFormaPagamento">
@@ -2583,6 +2585,11 @@ async function openDarBaixaModal(item) {
   refreshBaixaNumeros()
   montarClubeBaixa(document.getElementById("baixaClubeWrap"), item)
   if (!document.getElementById("baixaPacoteId")?.value) montarCreditoBaixa(document.getElementById("baixaCreditoWrap"), item)
+  // Vale-presente: a recepção digita o código (só clínica no Brasil).
+  if (!document.getElementById("baixaPacoteId")?.value) {
+    montarValeBaixa(document.getElementById("baixaValeWrap"), item, () =>
+      (Number(document.getElementById("baixaValorProcedimento")?.value) || Number(document.getElementById("baixaValorTotalInput")?.value) || 0) + (Number(document.getElementById("baixaAcrescimo")?.value) || 0))
+  }
 }
 
 async function submitDarBaixa(item) {
@@ -2619,11 +2626,15 @@ async function submitDarBaixa(item) {
   const valorClube = clube?.ativo ? clube.valor : valor
   // Crédito de indicação (R$ ou %): entra depois do clube e antes do sinal.
   const credito = pacoteId ? null : creditoNaBaixa(valorClube)
-  const valorBase = credito?.ativo ? credito.valor : valorClube
+  const valorCredito = credito?.ativo ? credito.valor : valorClube
+  // Vale-presente: a venda já entrou no Financeiro; aqui só desconta (não conta duas vezes).
+  const vale = pacoteId ? null : valeNaBaixa(valorCredito)
+  const valorBase = vale?.ativo ? vale.valor : valorCredito
   const valorLancar = sinalPago > 0 ? restanteNaBaixa(valorBase, sinalPago) : valorBase
   const descricaoBase = (descEl?.value || "").trim() || `Agenda: ${item.clientes?.name || item.clients?.name || "Cliente"} – ${item.procedimento || "Procedimento"}`
   const descricaoSoClube = clube?.ativo ? `${descricaoBase} (${clube.texto})` : descricaoBase
-  const descricaoClube = credito?.ativo ? `${descricaoSoClube} (${credito.texto})` : descricaoSoClube
+  const descricaoCredito = credito?.ativo ? `${descricaoSoClube} (${credito.texto})` : descricaoSoClube
+  const descricaoClube = vale?.ativo ? `${descricaoCredito} (${vale.texto})` : descricaoCredito
   const descricao = sinalPago > 0 ? `${descricaoClube} (sinal de ${dinheiroSemMilhar(sinalPago)} já recebido)` : descricaoClube
 
   const orgId = getActiveOrg()
@@ -2651,7 +2662,7 @@ async function submitDarBaixa(item) {
     if (valorLancar > 0) {
       await createLancamento(payload)
     }
-    const extraClube = (clube?.ativo ? await registrarClubeNaBaixa(valor) : "") + (credito?.ativo ? await registrarCreditoNaBaixa(valorClube) : "")
+    const extraClube = (clube?.ativo ? await registrarClubeNaBaixa(valor) : "") + (credito?.ativo ? await registrarCreditoNaBaixa(valorClube) : "") + (vale?.ativo ? await registrarValeNaBaixa(valorCredito) : "")
 
     let extraEstoque = ""
     try {

@@ -6190,3 +6190,18 @@ body.dark .retencao-frase, body.dark .retencao-controles label { color: #cbd5e1;
 .indicacao-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
 .indicacao-credito { margin: 0.8rem 0; padding: 0.6rem 0.8rem; border-radius: 10px; background: #ecfdf5; }
 .indicacao-lista { padding-left: 1.2rem; }
+
+/* Vale-presente e campanhas */
+.vale-acoes { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; margin: 0.5rem 0 1rem; }
+.vale-botoes { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.vale-link { display: flex; gap: 0.4rem; align-items: center; margin: 0.4rem 0; }
+.vale-link input { flex: 1; min-width: 0; }
+.vale-st { display: inline-block; margin-left: 0.4rem; padding: 0.05rem 0.5rem; border-radius: 999px; font-size: 0.78rem; background: rgba(0, 0, 0, 0.06); }
+.vale-st--ativo { background: #dcfce7; color: #166534; }
+.vale-st--vencido { background: #fee2e2; color: #991b1b; }
+.vale-st--aguardando_pagamento { background: #fef3c7; color: #92400e; }
+.agenda-baixa-vale #baixaValeCodigo { text-transform: uppercase; letter-spacing: 0.06em; }
+.cp-filtros label { min-width: 160px; }
+.cp-pessoas { max-height: 22rem; overflow: auto; }
+.cp-custo { padding: 0.6rem 0.8rem; border-radius: 10px; background: #fef3c7; color: #78350f; }
+.cp-feito { opacity: 0.55; }
