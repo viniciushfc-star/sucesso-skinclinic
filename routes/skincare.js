@@ -1,4 +1,4 @@
-﻿import { askAI, COMPLEXITY } from "../ai/core/index.js";
+﻿import { askAI, COMPLEXITY, respostaLimiteIA } from "../ai/core/index.js";
 import { requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 import { payloadMarcasParaIa } from "../js/utils/marcas-casa.js";
 import { fraseIaDestaque, payloadDestaquesParaIa } from "../js/utils/skincare-mercado.js";
@@ -56,6 +56,7 @@ Retorne APENAS um JSON válido, sem markdown:
     });
     res.json({ content: content || "{}", role: "assistant" });
   } catch (err) {
+    if (respostaLimiteIA(res, err)) return;
     console.error("[SKINCARE]", err);
     res.status(500).json({ content: "{}", role: "assistant", error: "Erro interno" });
   }

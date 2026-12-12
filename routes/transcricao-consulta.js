@@ -27,6 +27,7 @@ async function minutosDaClinica(admin, orgId) {
 }
 
 function responderErro(res, e) {
+  if (e?.limiteIA) return res.status(e.status).json({ error: e.message, motivo: e.motivo });
   if (e instanceof TranscricaoErro) return res.status(e.status).json({ error: e.message, motivo: e.motivo });
   if (e instanceof ApiAuthError || e?.status === 401 || e?.status === 403 || e?.status === 400) return sendAuthError(res, e);
   console.error("[transcricao-consulta]", e?.message || e);

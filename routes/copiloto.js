@@ -132,6 +132,7 @@ ${ctxNotif}`
       modo: audit.ok ? "consultora_ia" : "consultora",
     })
   } catch (err) {
+    if (err?.limiteIA) return res.status(200).json({ resposta: err.message })
     if (err?.message?.includes("OPENAI_KEY")) {
       return res.status(200).json({
         resposta: "O assistente de IA não está ligado nesta clínica. Fale com o suporte para ativar."

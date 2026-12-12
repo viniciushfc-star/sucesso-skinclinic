@@ -1,4 +1,4 @@
-﻿import { askAI, summarizeGenericContext, COMPLEXITY } from "../ai/core/index.js";
+﻿import { askAI, summarizeGenericContext, COMPLEXITY, respostaLimiteIA } from "../ai/core/index.js";
 import { requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 
 export default async function handler(req, res) {
@@ -47,6 +47,7 @@ Retorne APENAS um JSON válido, sem markdown:
     });
     res.json({ content: content || "{}", role: "assistant" });
   } catch (err) {
+    if (respostaLimiteIA(res, err)) return;
     console.error("[ESTOQUE]", err);
     res.status(500).json({ content: "{}", role: "assistant", error: "Erro interno" });
   }

@@ -1,5 +1,5 @@
 ﻿import { createClient } from "@supabase/supabase-js";
-import { askAI, COMPLEXITY } from "../ai/core/index.js";
+import { askAI, COMPLEXITY, respostaLimiteIA } from "../ai/core/index.js";
 import { requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 
 const supabase = createClient(
@@ -79,6 +79,7 @@ Mantenha útil e curto. Não decida nada pelo gestor.
     });
     res.json({ content: content || "", role: "assistant" });
   } catch (err) {
+    if (respostaLimiteIA(res, err)) return;
     console.error("[MARKETING]", err);
     res.status(500).json({ error: "Erro ao gerar sugestões de marketing.", content: "" });
   }

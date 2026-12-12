@@ -1,4 +1,4 @@
-﻿import { askAI, COMPLEXITY } from "../ai/core/index.js";
+﻿import { askAI, COMPLEXITY, respostaLimiteIA } from "../ai/core/index.js";
 import { requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 
 export default async function handler(req, res) {
@@ -48,6 +48,7 @@ ${JSON.stringify(dados || {})}
     });
     res.json({ content: reply || "{}", role: "assistant" });
   } catch (err) {
+    if (respostaLimiteIA(res, err)) return;
     console.error("[PELE]", err);
     res.status(500).json({ content: "{}", role: "assistant", error: "Erro interno" });
   }

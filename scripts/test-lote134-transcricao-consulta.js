@@ -558,3 +558,68 @@ describe("Transcrição — telas e entrega", () => {
     assert.match(JSON.parse(src("package.json")).scripts.test, /scripts\/test-lote134-transcricao-consulta\.js/);
   });
 });
+
+/* ---------- Travas da clínica para todas as IAs ---------- */
+import { exigirLimitesDaClinica, IaLimiteErro, respostaLimiteIA } from "../ai/core/clinica.js";
+import { checkOrgBudget, logUsageCusto } from "../lib/openai-cost.js";
+import { BUDGET_USD_PER_ORG_PER_MONTH } from "../lib/openai-config.js";
+
+describe("IA — travas da clínica (todas as IAs)", () => {
+  const mes = new Date().toISOString();
+
+  it("teto por clínica é US$ 5 e soma o gasto de todas as pessoas da clínica", () => {
+    assert.equal(BUDGET_USD_PER_ORG_PER_MONTH, 5);
+    const org = `org_teto_${Date.now()}`;
+    assert.equal(checkOrgBudget(org).over, false);
+    logUsageCusto({ userId: "pessoa_a", orgId: org, feature: "copiloto", model: "gpt-4o-mini", costUsd: 3 });
+    logUsageCusto({ userId: "pessoa_b", orgId: org, feature: "copiloto", model: "gpt-4o-mini", costUsd: 2 });
+    const t = checkOrgBudget(org);
+    assert.equal(t.currentUsd, 5);
+    assert.equal(t.over, true);
+    // uso já marcado como "org:<id>" não conta duas vezes
+    const org2 = `org_dobro_${Date.now()}`;
+    logUsageCusto({ userId: `org:${org2}`, orgId: org2, feature: "x", model: "m", costUsd: 1 });
+    assert.equal(checkOrgBudget(org2).currentUsd, 1);
+  });
+
+  it("passou do teto: barra com mensagem clara", async () => {
+    const org = `org_teto2_${Date.now()}`;
+    logUsageCusto({ userId: "p", orgId: org, feature: "copiloto", model: "m", costUsd: 6 });
+    await assert.rejects(exigirLimitesDaClinica(org, { admin: cenario() }), (e) => e instanceof IaLimiteErro && e.motivo === "teto" && e.status === 429);
+  });
+
+  it("300 usos valem para qualquer IA; plano Essencial barra; dentro do limite libera", async () => {
+    const usos = Array.from({ length: 300 }, (_, i) => ({ id: `c${i}`, org_id: ORG, feature: i % 2 ? "copiloto" : "marketing", created_at: mes }));
+    await assert.rejects(exigirLimitesDaClinica(ORG, { admin: cenario({ ai_usage_events: usos }) }), (e) => e.motivo === "limite" && /300/.test(e.message));
+    await assert.rejects(
+      exigirLimitesDaClinica(ORG, { admin: cenario({ assinaturas_clinica: [{ org_id: ORG, plano: "essencial", status: "ativa" }] }) }),
+      (e) => e.motivo === "plano" && e.status === 403
+    );
+    const ok = await exigirLimitesDaClinica(ORG, { admin: cenario({ ai_usage_events: usos.slice(0, 10) }) });
+    assert.equal(ok.usados, 10);
+    assert.equal(ok.limite, 300);
+  });
+
+  it("transcrição pela camada oficial também respeita as travas", async () => {
+    const usos = Array.from({ length: 300 }, (_, i) => ({ id: `d${i}`, org_id: ORG, feature: "copiloto", created_at: mes }));
+    let chamou = false;
+    await assert.rejects(
+      transcreverAudio({ audio: Buffer.from("x"), duracaoSeg: 60, orgId: ORG, feature: FEATURE_AUDIO, adminLimites: cenario({ ai_usage_events: usos }), executar: async () => { chamou = true; return { text: "x" }; } }),
+      (e) => e.motivo === "limite"
+    );
+    assert.equal(chamou, false);
+  });
+
+  it("rotas respondem o limite com mensagem, não 'Erro interno'", () => {
+    const res = resFalso();
+    assert.equal(respostaLimiteIA(res, new IaLimiteErro("Acabou", "limite")), true);
+    assert.equal(res.statusCode, 429);
+    assert.deepEqual(res.body, { error: "Acabou", motivo: "limite" });
+    assert.equal(respostaLimiteIA(resFalso(), new Error("outro")), false);
+    assert.match(src("ai/core/index.js"), /await exigirLimitesDaClinica\(orgId\)/);
+    for (const r of ["discussao-caso", "estoque", "estudo-caso-esclarecer", "estudo-caso-pergunta", "injetaveis-revisao", "marketing", "pele", "preco", "protocolo", "skincare"]) {
+      assert.match(src(`routes/${r}.js`), /if \(respostaLimiteIA\(res, err\)\) return;/, r);
+    }
+    assert.match(src("routes/copiloto.js"), /err\?\.limiteIA/);
+  });
+});

@@ -15,6 +15,7 @@ import { enforceBudget, getUserBudgetStatus } from "./budget.js";
 import { cacheOrExecute } from "./cache.js";
 import { logAICost } from "./cost.js";
 import { hydrateMonthCostFromDb, reserveBudget, releaseBudget } from "../../lib/openai-cost.js";
+import { exigirLimitesDaClinica } from "./clinica.js";
 
 export { canCallAI, tryDeterministicAnswer } from "./decision.js";
 export { summarizeContext, summarizeTransactionsContext, summarizeClientsContext, summarizeAgendaContext, summarizeGenericContext } from "./summarizer.js";
@@ -71,6 +72,9 @@ export async function askAI(opts) {
   if (!canCallAI(checks)) {
     throw new Error("IA não necessária: resolver via backend (SQL, regra, estatística ou template).");
   }
+
+  // 1b) Travas da clínica: usos do plano (300 no Com IA) e teto de gasto do mês
+  await exigirLimitesDaClinica(orgId);
 
   // 2) Redução de contexto
   const summarized = Object.keys(rawContext).length > 0
@@ -155,3 +159,4 @@ export async function askAI(opts) {
 
 
 export { transcreverAudio, estimarCustoTranscricao } from "./transcribe.js";
+export { exigirLimitesDaClinica, respostaLimiteIA, IaLimiteErro, usosIaNoMes, limiteIaDoPlano, FEATURE_AUDIO } from "./clinica.js";

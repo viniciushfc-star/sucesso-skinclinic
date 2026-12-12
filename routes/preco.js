@@ -1,4 +1,4 @@
-import { askAI, summarizeGenericContext, COMPLEXITY } from "../ai/core/index.js";
+import { askAI, summarizeGenericContext, COMPLEXITY, respostaLimiteIA } from "../ai/core/index.js";
 import { requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 import { mercadoParaIa } from "../js/utils/preco-nao-perder.js";
 
@@ -59,6 +59,7 @@ Retorne APENAS um JSON válido, sem markdown:
     const message = { content: content || "{}", role: "assistant" };
     res.json(message);
   } catch (err) {
+    if (respostaLimiteIA(res, err)) return;
     console.error("[PRECO]", err);
     res.status(500).json({ content: "", role: "assistant", error: "Erro interno" });
   }
