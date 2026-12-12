@@ -133,6 +133,11 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/clube", () => import("./routes/clube.js"));
   await useApi("post", "/api/clube", () => import("./routes/clube.js"));
   await useApi("post", "/api/clube-portal", () => import("./routes/clube-portal.js"));
+  await useApi("get", "/api/avaliacoes", () => import("./routes/avaliacoes.js"));
+  await useApi("post", "/api/avaliacoes", () => import("./routes/avaliacoes.js"));
+  await useApi("post", "/api/avaliacao-publica", () => import("./routes/avaliacao-publica.js"));
+  await useApi("post", "/api/indicacao-publica", () => import("./routes/indicacao-publica.js"));
+  await useApi("post", "/api/indicacao-portal", () => import("./routes/indicacao-portal.js"));
   await useApi("get", "/api/transcricao-consulta", () => import("./routes/transcricao-consulta.js"));
   await useApi("post", "/api/transcricao-consulta", () => import("./routes/transcricao-consulta.js"));
   await useApi("post", "/api/transcricao-consulta-audio", () => import("./routes/transcricao-consulta-audio.js"));

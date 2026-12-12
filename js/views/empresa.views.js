@@ -19,6 +19,7 @@ import { apiFetch } from "../core/api-fetch.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { TIPOS_PROCEDIMENTO } from "../constants/tipos-procedimento.js";
 import { montarClube } from "./clube.views.js";
+import { montarAvaliacoesIndicacao } from "./avaliacoes-indicacao.views.js";
 
 export async function init() {
   const orgId = getActiveOrg();
@@ -504,6 +505,8 @@ export async function init() {
   if (recursoDisponivel("asaas")) montarPagamentoConta(document.getElementById("empresaPagamentoConta"));
   // Clube de assinatura cobra pelo Asaas: só para clínica no Brasil.
   if (recursoDisponivel("asaas")) montarClube(document.getElementById("empresaClube"));
+  // Avaliação no Google e indicação valem em qualquer país.
+  montarAvaliacoesIndicacao(document.getElementById("empresaAvaliacoes"));
 }
 
 function linhaStatus(ok, sim, nao) {
