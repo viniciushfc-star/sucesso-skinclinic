@@ -53,6 +53,7 @@ import { audit } from "../services/audit.service.js";
 import { exportTitularJson, eraseTitular } from "../services/lgpd.service.js";
 import { montarClubeFicha } from "./clube.views.js";
 import { montarIndicacaoFicha } from "./avaliacoes-indicacao.views.js";
+import { montarCampanhasFicha } from "./campanhas.views.js";
 import { abrirGravacaoConsulta, botaoGravarConsulta } from "./transcricao-consulta.views.js";
 import { abrirCameraGuiada, abrirMontagem, htmlComparacaoDeslizante, htmlSelectAngulo, ligarComparacaoDeslizante, montarConsentimentoImagemFicha, rotuloAnguloTela } from "./fotos-padronizadas.views.js";
 import { isLgpdClientId } from "../utils/lgpd-titular.js";
@@ -215,6 +216,7 @@ export async function init() {
     montarClubeFicha(document.getElementById("clienteClubeBox"), currentClient);
     montarIndicacaoFicha(document.getElementById("clienteIndicacaoBox"), currentClient);
     montarConsentimentoImagemFicha(document.getElementById("clienteImagemConsentBox"), currentClient, { canEdit: canEditClient });
+    montarCampanhasFicha(document.getElementById("clienteCampanhasBox"), currentClient);
     if (sessionStorage.getItem("clientePerfilOpenEdit") === "1") {
       sessionStorage.removeItem("clientePerfilOpenEdit");
       if (canEditClient) setTimeout(() => openEditModal(currentClient), 100);
@@ -609,6 +611,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
       <div id="tabPacotes" class="tab-pane hidden">
         <div id="clienteClubeBox" class="clube-ficha-box"></div>
         <div id="clienteIndicacaoBox"></div>
+        <div id="clienteCampanhasBox" class="cliente-campanhas-box"></div>
         <div class="cliente-pacotes">
           <p class="client-hint">Pacotes de sessões vendidos a este cliente. Dê baixa ao concluir cada atendimento (na Agenda, ao dar baixa no agendamento, ou manualmente aqui). Custo e margem da sessão são estimativa; o preço do catálogo não muda.</p>
           ${canEdit ? `<button type="button" class="btn-primary" id="btnVenderPacote">+ Vender pacote</button>` : ""}

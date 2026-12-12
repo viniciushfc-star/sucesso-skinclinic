@@ -267,3 +267,36 @@ async function abrirDetalhe(el, id) {
     }
   });
 }
+
+/* =========================================================
+   Ficha da paciente: recebe campanhas? (LGPD)
+========================================================= */
+
+export async function montarCampanhasFicha(el, cliente) {
+  if (!el || !cliente?.id) return;
+  let p;
+  try {
+    p = await campanhasApi("preferencia", { client_id: cliente.id });
+  } catch (_) {
+    return; // sem o SQL novo: não mostra nada
+  }
+  const desenhar = (receber, saiuEm) => {
+    el.innerHTML = `<label class="pg-sinal-liga"><input type="checkbox" id="fichaCampanhasReceber"${receber ? " checked" : ""}> ${esc(t("Recebe campanhas e novidades da clínica"))}</label>
+      <p class="view-hint">${receber ? esc(t("Desmarque se a paciente pediu para não receber. Lembretes de horário continuam.")) : esc(t("Pediu para não receber campanhas{quando}. Lembretes de horário continuam.", { quando: saiuEm ? ` (${fmtData(saiuEm)})` : "" }))}</p>`;
+    el.querySelector("#fichaCampanhasReceber").addEventListener("change", async (e) => {
+      const cb = e.currentTarget;
+      cb.disabled = true;
+      try {
+        await campanhasApi("optout", { client_id: cliente.id, sair: !cb.checked });
+        const r = await campanhasApi("preferencia", { client_id: cliente.id });
+        desenhar(r.receber, r.saiu_em);
+        toast(r.receber ? t("A paciente volta a receber campanhas.") : t("Pronto: esta paciente não recebe mais campanhas."));
+      } catch (err) {
+        cb.checked = !cb.checked;
+        cb.disabled = false;
+        toast(err.message);
+      }
+    });
+  };
+  desenhar(p.receber, p.saiu_em);
+}

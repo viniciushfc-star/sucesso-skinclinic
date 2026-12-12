@@ -7,6 +7,7 @@
  *   detalhe         { campanha_id }                lista do clique e situação de cada envio
  *   clique_enviado  { envio_id }                   a recepção mandou pelo WhatsApp dela
  *   optout          { client_id, sair }            paciente pediu para não receber (LGPD)
+ *   preferencia     { client_id }                  recebe campanhas? (ficha)
  *   cancelar        { campanha_id }                para o que ainda não saiu
  *   salvar_config   { config }                     (financeiro) limite por dia e custo estimado
  */
@@ -21,6 +22,7 @@ import {
   marcarOptout,
   mensagemCampanhas,
   painelCampanhas,
+  preferenciaCampanhas,
   previaCampanha,
   salvarConfigCampanhas,
 } from "../lib/campanhas.js";
@@ -66,6 +68,7 @@ export default async function campanhas(req, res) {
     if (acao === "detalhe") return responder(await detalheCampanha(admin, { orgId, campanhaId: String(b.campanha_id || "") }));
     if (acao === "clique_enviado") return responder(await marcarCliqueEnviado(admin, { orgId, envioId: String(b.envio_id || "") }));
     if (acao === "optout") return responder(await marcarOptout(admin, { orgId, clientId: String(b.client_id || ""), sair: b.sair !== false }));
+    if (acao === "preferencia") return responder(await preferenciaCampanhas(admin, { orgId, clientId: String(b.client_id || "") }));
     if (acao === "cancelar") return responder(await cancelarCampanha(admin, { orgId, campanhaId: String(b.campanha_id || "") }));
     if (acao === "salvar_config") return responder(await salvarConfigCampanhas(admin, orgId, b.config || {}));
     return res.status(400).json({ error: "Ação inválida." });

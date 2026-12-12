@@ -99,6 +99,7 @@ export async function init(){
   import("./indicacao.client.js").then((m) => m.botaoIndicacaoNoPainel()).catch(() => {});
   import("./imagem.client.js").then((m) => m.botaoImagemNoPainel()).catch(() => {});
   montarAvisosCelular(document.getElementById("portalAvisosCelular")).catch(() => {});
+  import("./novidades.client.js").then((m) => m.montarNovidades(document.getElementById("portalNovidades"))).catch(() => {});
 
  }catch(err){
 
@@ -178,6 +179,7 @@ function renderDashboard(
   </nav>
 
   <section class="portal-avisos" id="portalAvisosCelular" aria-live="polite" hidden></section>
+  <section class="portal-avisos" id="portalNovidades" aria-live="polite" hidden></section>
 
   <div class="portal-acoes-principais">
    <button type="button" class="btn-secondary" id="btnEvolucao">Ver evolução</button>
