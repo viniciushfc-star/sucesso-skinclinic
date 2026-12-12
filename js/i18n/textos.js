@@ -861,4 +861,12 @@ export default [
   ["WhatsApp (clique)", "WhatsApp (clic)", "WhatsApp (click)"],
   ["Portal / site", "Portal / sitio", "Portal / website"],
   ["Oi, {nome}! Sentimos sua falta aqui na {nome_clinica}. Que tal marcar um horário neste mês? Responda esta mensagem que a gente encontra o melhor dia para você.", "¡Hola, {nome}! Te extrañamos en {nome_clinica}. ¿Qué tal agendar una cita este mes? Responde este mensaje y buscamos el mejor día para ti.", "Hi, {nome}! We miss you at {nome_clinica}. How about booking a visit this month? Reply to this message and we'll find the best day for you."],
+  ["Recebe campanhas e novidades da clínica", "Recibe campañas y novedades de la clínica", "Receives the clinic's campaigns and news"],
+  ["Desmarque se a paciente pediu para não receber. Lembretes de horário continuam.", "Desmarque si la paciente pidió no recibir. Los recordatorios de citas continúan.", "Uncheck if the patient asked not to receive them. Appointment reminders continue."],
+  ["Pediu para não receber campanhas{quando}. Lembretes de horário continuam.", "Pidió no recibir campañas{quando}. Los recordatorios de citas continúan.", "Opted out of campaigns{quando}. Appointment reminders continue."],
+  ["A paciente volta a receber campanhas.", "La paciente vuelve a recibir campañas.", "The patient will receive campaigns again."],
+  ["Novidades da clínica", "Novedades de la clínica", "News from the clinic"],
+  ["Quero receber novidades e promoções da clínica", "Quiero recibir novedades y promociones de la clínica", "I want to receive news and offers from the clinic"],
+  ["Os lembretes dos seus horários continuam, mesmo desligando.", "Los recordatorios de sus citas continúan, aunque lo desactive.", "Your appointment reminders continue even if you turn this off."],
+  ["Não foi possível agora.", "No fue posible ahora.", "Couldn't do it right now."],
 ];

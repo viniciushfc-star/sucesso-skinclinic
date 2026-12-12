@@ -43,6 +43,7 @@ import {
   marcarOptout,
   optoutPorTelefone,
   painelCampanhas,
+  preferenciaCampanhas,
   previaCampanha,
   processarFilaCampanhas,
 } from "../lib/campanhas.js";
@@ -53,6 +54,7 @@ import { processarAvisoMeta } from "../lib/robo-atendimento.js";
 import { lerAvisoAsaas } from "../lib/asaas.js";
 import { cifrar } from "../lib/cifra.js";
 import textos from "../js/i18n/textos.js";
+import campanhasPortal from "../routes/campanhas-portal.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const src = (p) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
@@ -661,6 +663,59 @@ describe("Campanhas: prévia, confirmação e envio", () => {
   });
 });
 
+describe("Campanhas: a paciente sai ou volta pelo portal e pela ficha (LGPD)", () => {
+  const resFalsa = () => {
+    const r = { status: 0, corpo: null, headers: {} };
+    r.status = (c) => ((r.code = c), r);
+    r.json = (j) => ((r.corpo = j), r);
+    r.setHeader = (k, v) => (r.headers[k] = v);
+    return r;
+  };
+  const comSessao = () => {
+    const admin = cenarioCampanha();
+    admin.rpc = async (nome, { p_token }) => (nome === "get_client_session_by_token" && p_token === "tok-ana" ? { data: [{ client_id: "ana", org_id: ORG }], error: null } : { data: [], error: null });
+    return admin;
+  };
+
+  it("portal: vê, desliga e liga de novo; sem sessão não entra", async () => {
+    const admin = comSessao();
+    let res = resFalsa();
+    await campanhasPortal({ method: "POST", body: { token: "tok-ana", acao: "ver" } }, res, { admin });
+    assert.deepEqual([res.code, res.corpo.receber], [200, true]);
+    res = resFalsa();
+    await campanhasPortal({ method: "POST", body: { token: "tok-ana", acao: "salvar", receber: false } }, res, { admin });
+    assert.equal(res.corpo.receber, false);
+    assert.equal(admin.db.clients.find((c) => c.id === "ana").campanhas_optout, true);
+    const p = await previaCampanha(admin, { orgId: ORG, input: ENTRADA, agora: AGORA });
+    assert.ok(!p.pessoas.some((x) => x.client_id === "ana"), "saiu do grupo");
+    res = resFalsa();
+    await campanhasPortal({ method: "POST", body: { token: "tok-ana", acao: "salvar", receber: true } }, res, { admin });
+    assert.equal(res.corpo.receber, true);
+    res = resFalsa();
+    await campanhasPortal({ method: "POST", body: { token: "outro", acao: "salvar", receber: false } }, res, { admin });
+    assert.equal(res.code, 401);
+    assert.equal(admin.db.clients.find((c) => c.id === "ana").campanhas_optout, false);
+  });
+
+  it("ficha: mostra quando saiu; a equipe marca e desmarca; outra clínica não vê", async () => {
+    const admin = cenarioCampanha();
+    await marcarOptout(admin, { orgId: ORG, clientId: "bia", sair: true, agora: AGORA });
+    const r = await preferenciaCampanhas(admin, { orgId: ORG, clientId: "bia" });
+    assert.deepEqual([r.receber, r.saiu_em], [false, AGORA.toISOString()]);
+    await marcarOptout(admin, { orgId: ORG, clientId: "bia", sair: false });
+    assert.equal((await preferenciaCampanhas(admin, { orgId: ORG, clientId: "bia" })).receber, true);
+    assert.equal((await preferenciaCampanhas(admin, { orgId: "outra", clientId: "bia" })).motivo, "nao_encontrada");
+  });
+
+  it("ligação: portal e ficha mostram a escolha; rota registrada", () => {
+    assert.match(src("server.js"), /"post", "\/api\/campanhas-portal"/);
+    assert.match(src("js/Client/dashboard.client.js"), /id="portalNovidades"/);
+    assert.match(src("js/Client/dashboard.client.js"), /montarNovidades\(document\.getElementById\("portalNovidades"\)\)/);
+    assert.match(src("js/views/cliente-perfil.views.js"), /montarCampanhasFicha\(document\.getElementById\("clienteCampanhasBox"\), currentClient\)/);
+    assert.match(src("js/views/cliente-perfil.views.js"), /<div id="clienteCampanhasBox"/);
+  });
+});
+
 describe("Campanhas: WhatsApp oficial (modelo e aviso da Meta)", () => {
   it("modelo de campanha: MARKETING, com botão para sair", () => {
     const m = definicoesModelos("https://app.x").find((x) => x.name === MODELOS.campanha);
@@ -740,7 +795,7 @@ describe("Ligação no app e no banco", () => {
 
   it("textos das telas novas têm espanhol e inglês", () => {
     const chaves = new Set(textos.map((l) => l[0]));
-    for (const p of ["js/views/vale-presente.views.js", "js/views/campanhas.views.js", "js/public/vale.js"]) {
+    for (const p of ["js/views/vale-presente.views.js", "js/views/campanhas.views.js", "js/public/vale.js", "js/Client/novidades.client.js"]) {
       for (const m of src(p).matchAll(/\bt\(\s*"((?:[^"\\]|\\.)*)"/g)) {
         const k = JSON.parse(`"${m[1]}"`);
         assert.ok(chaves.has(k), `${p}: falta tradução de "${k}"`);
