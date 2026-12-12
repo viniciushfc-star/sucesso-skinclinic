@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-avaliacoes-indicacao-colar.sql (entrou no projeto em 2026-12-11).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode o colar no SQL Editor.
+-- Aplicado no banco em 2026-12-12 (rodado no SQL Editor).
 -- ============================================================
 -- Avaliações no Google e indicação com recompensa.
 --   avaliacao_indicacao_config  o que a clínica escolheu: pesquisa ligada ou não,

@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-vale-presente-campanhas-colar.sql (entrou no projeto em 2026-12-12).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode o colar no SQL Editor.
+-- Aplicado no banco em 2026-12-12 (rodado no SQL Editor).
 -- ============================================================
 -- Vale-presente e campanhas de mensagem.
 --   vale_config            o que a clínica escolheu: venda pelo link ligada ou não,
