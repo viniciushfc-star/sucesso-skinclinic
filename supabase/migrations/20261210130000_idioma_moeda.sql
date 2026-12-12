@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-idioma-moeda-colar.sql (entrou no projeto em 2026-12-10).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode o script colar no SQL Editor.
+-- Aplicado no banco em 2026-12-12 (rodado no SQL Editor).
 -- ============================================================
 -- Idioma, país, moeda e fuso da clínica (base para vender fora do Brasil).
 --   organizations.idioma   pt-BR (padrão), es ou en

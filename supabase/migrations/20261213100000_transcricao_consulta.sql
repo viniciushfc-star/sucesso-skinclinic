@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-transcricao-consulta-colar.sql (entrou no projeto em 2026-12-10).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode o colar no SQL Editor.
+-- Aplicado no banco em 2026-12-12 (rodado no SQL Editor).
 -- ============================================================
 -- Transcrição da consulta por IA.
 --   consulta_transcricoes  uma linha por gravação pedida:
