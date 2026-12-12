@@ -54,6 +54,7 @@ import { exportTitularJson, eraseTitular } from "../services/lgpd.service.js";
 import { montarClubeFicha } from "./clube.views.js";
 import { montarIndicacaoFicha } from "./avaliacoes-indicacao.views.js";
 import { abrirGravacaoConsulta, botaoGravarConsulta } from "./transcricao-consulta.views.js";
+import { abrirSimulacaoResultado, botaoSimularResultado } from "./simulacao-resultado.views.js";
 import { abrirCameraGuiada, abrirMontagem, htmlComparacaoDeslizante, htmlSelectAngulo, ligarComparacaoDeslizante, montarConsentimentoImagemFicha, rotuloAnguloTela } from "./fotos-padronizadas.views.js";
 import { isLgpdClientId } from "../utils/lgpd-titular.js";
 import { checkPermission } from "../core/permissions.js";
@@ -402,6 +403,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
           <button type="button" class="btn-primary" id="btnRegistrarEvento">Registrar evento</button>
           <button type="button" class="btn-secondary" id="btnRegistrarCombinado">Combinado da consulta</button>
           ${cachedCanIaAssist ? botaoGravarConsulta() : ""}
+          ${cachedCanIaAssist ? `<button type="button" class="btn-secondary" id="btnSimularResultado">Simular resultado</button>` : ""}
           <div class="timeline-filtros" role="tablist" aria-label="Origem da linha do tempo">
             <button type="button" class="timeline-filtro is-active" data-filtro="todos">Todos</button>
             <button type="button" class="timeline-filtro" data-filtro="interno">Interno</button>
@@ -916,6 +918,7 @@ function renderParesAntesDepois(photos, proceduresList = []) {
             ${htmlFotoEvolucao(par.antes, "Antes")}
             <figcaption>Antes · ${escapeHtml(formatDate(par.antes.taken_at))}</figcaption>
             <button type="button" class="btn-evolution-photo-delete btn-sm" data-id="${escapeHtml(par.antes.id)}" title="Excluir foto">Excluir antes</button>
+            ${cachedCanIaAssist ? botaoSimularResultado(par.antes) : ""}
           </figure>
           <figure class="antes-depois-lado">
             ${htmlFotoEvolucao(par.depois, "Depois")}
@@ -964,6 +967,7 @@ function renderEvolutionPhotosGrid(photos, proceduresList = []) {
           ${procName ? `<span class="cliente-evolucao-foto-proc">${escapeHtml(procName)}</span>` : ""}
           ${ph.notes ? `<span class="cliente-evolucao-foto-notes">${escapeHtml(ph.notes)}</span>` : ""}
           <button type="button" class="btn-evolution-photo-delete btn-sm" data-id="${ph.id}" title="Excluir foto">Excluir</button>
+          ${cachedCanIaAssist ? botaoSimularResultado(ph) : ""}
         </div>
       </div>
     `;
@@ -1222,6 +1226,13 @@ function dataUrlToBlob(dataUrl) {
 }
 
 function bindEvolutionPhotoDeletes(clientId) {
+  // Simulação de resultado a partir da foto padronizada (fica fora da montagem antes/depois).
+  document.querySelectorAll(".btn-simular-resultado").forEach((btn) => {
+    btn.onclick = () => {
+      const foto = (cachedEvolutionPhotos || []).find((p) => String(p.id) === btn.dataset.fotoId) || null;
+      abrirSimulacaoResultado({ client: currentClient, photos: cachedEvolutionPhotos, foto });
+    };
+  });
   document.querySelectorAll(".btn-evolution-photo-delete").forEach((btn) => {
     btn.onclick = async () => {
       const id = btn.dataset.id;
@@ -2611,6 +2622,9 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
 
   document.getElementById("btnRegistrarEvento")?.addEventListener("click", () => openEventModal(client));
   document.getElementById("btnRegistrarCombinado")?.addEventListener("click", () => openCombinadoModal(client));
+  document.getElementById("btnSimularResultado")?.addEventListener("click", () =>
+    abrirSimulacaoResultado({ client, photos: cachedEvolutionPhotos })
+  );
   document.getElementById("btnGravarConsulta")?.addEventListener("click", () =>
     abrirGravacaoConsulta({
       client,

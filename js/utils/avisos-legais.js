@@ -46,3 +46,18 @@ export const CONSENTIMENTO_IA_GRAVACAO =
 export const AVISO_IA_GRAVACAO_CLINICA =
   "Rascunho feito por IA a partir da conversa. Confira cada campo com a transcrição: o que não foi dito deve ficar em branco. " +
   "A decisão e o texto final são seus. Só vai para o prontuário depois que você aprovar.";
+
+/**
+ * Simulação de resultado por IA: o que a profissional lê para a paciente antes de gerar.
+ * Versão do texto: VERSAO_CONSENTIMENTO_SIMULACAO em js/utils/simulacao-resultado.js.
+ */
+export const CONSENTIMENTO_IA_SIMULACAO =
+  "Posso usar um serviço de inteligência artificial para mostrar, sobre a sua foto, uma ideia do que o procedimento pode mudar? " +
+  "É só uma ilustração para a nossa conversa: não é promessa de resultado, e o resultado real varia de pessoa para pessoa. " +
+  "Vai só o recorte da área, sem seu nome, para um serviço contratado (pode ficar fora do Brasil), com contrato de proteção de dados e sem uso para treinar a IA. " +
+  "A imagem não é divulgada. Você pode recusar, e a consulta segue igual.";
+
+/** Equipe: lembrete na tela da simulação. */
+export const AVISO_IA_SIMULACAO_CLINICA =
+  "Imagem gerada por IA para conversar com a paciente. Não mostra o resultado que ela vai ter e não pode ser usada em divulgação. " +
+  "A indicação e a decisão são suas.";

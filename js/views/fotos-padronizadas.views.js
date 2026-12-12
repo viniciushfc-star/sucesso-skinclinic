@@ -175,20 +175,30 @@ export function abrirCameraGuiada({ clientId, photos = [], procedures = [], addP
    Comparação com controle deslizante
 ========================================================= */
 
-export function htmlComparacaoDeslizante(antes, depois) {
+/**
+ * @param {object} antes  { photo_url, taken_at }
+ * @param {object} depois { photo_url, taken_at }
+ * @param {{ rotuloAntes?: string, rotuloDepois?: string, dica?: string, extra?: string, classe?: string }} [opts]
+ *   rótulos prontos (sem data) e HTML extra por cima das fotos (ex.: aviso fixo da simulação)
+ */
+export function htmlComparacaoDeslizante(antes, depois, opts = {}) {
   if (!antes?.photo_url || !depois?.photo_url) return "";
+  const rotA = opts.rotuloAntes ?? `${t("Antes")} · ${dataBr(antes.taken_at)}`;
+  const rotD = opts.rotuloDepois ?? `${t("Depois")} · ${dataBr(depois.taken_at)}`;
+  const dica = opts.dica ?? t("Arraste para comparar antes e depois");
   return `
-    <div class="comparar-deslizante" data-pos="50">
-      <img class="comparar-deslizante-depois" src="${esc(depois.photo_url)}" alt="${esc(t("Depois"))}">
+    <div class="comparar-deslizante${opts.classe ? ` ${esc(opts.classe)}` : ""}" data-pos="50">
+      <img class="comparar-deslizante-depois" src="${esc(depois.photo_url)}" alt="${esc(rotD)}" draggable="false">
       <div class="comparar-deslizante-antes-wrap" style="clip-path: inset(0 50% 0 0)">
-        <img class="comparar-deslizante-antes" src="${esc(antes.photo_url)}" alt="${esc(t("Antes"))}">
+        <img class="comparar-deslizante-antes" src="${esc(antes.photo_url)}" alt="${esc(rotA)}" draggable="false">
       </div>
       <div class="comparar-deslizante-linha" style="left:50%"></div>
-      <span class="comparar-deslizante-rotulo comparar-deslizante-rotulo--antes">${esc(t("Antes"))} · ${esc(dataBr(antes.taken_at))}</span>
-      <span class="comparar-deslizante-rotulo comparar-deslizante-rotulo--depois">${esc(t("Depois"))} · ${esc(dataBr(depois.taken_at))}</span>
+      <span class="comparar-deslizante-rotulo comparar-deslizante-rotulo--antes">${esc(rotA)}</span>
+      <span class="comparar-deslizante-rotulo comparar-deslizante-rotulo--depois">${esc(rotD)}</span>
+      ${opts.extra || ""}
     </div>
-    <input type="range" class="comparar-deslizante-controle" min="0" max="100" value="50" aria-label="${esc(t("Arraste para comparar antes e depois"))}">
-    <p class="client-hint">${esc(t("Arraste para comparar antes e depois"))}</p>`;
+    <input type="range" class="comparar-deslizante-controle" min="0" max="100" value="50" aria-label="${esc(dica)}">
+    <p class="client-hint">${esc(dica)}</p>`;
 }
 
 export function ligarComparacaoDeslizante(raiz) {
@@ -227,7 +237,7 @@ export function ligarComparacaoDeslizante(raiz) {
    Montagem (logo, datas, sessões) para baixar
 ========================================================= */
 
-async function carregarImagem(url) {
+export async function carregarImagem(url) {
   if (!url) return null;
   try {
     // Baixa como arquivo para o canvas poder exportar (imagem de outro endereço).

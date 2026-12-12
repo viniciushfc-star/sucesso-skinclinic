@@ -146,6 +146,8 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/transcricao-consulta", () => import("./routes/transcricao-consulta.js"));
   await useApi("post", "/api/transcricao-consulta", () => import("./routes/transcricao-consulta.js"));
   await useApi("post", "/api/transcricao-consulta-audio", () => import("./routes/transcricao-consulta-audio.js"));
+  await useApi("get", "/api/simulacao-resultado", () => import("./routes/simulacao-resultado.js"));
+  await useApi("post", "/api/simulacao-resultado", () => import("./routes/simulacao-resultado.js"));
   await useApi("get", "/api/whatsapp-webhook", () => import("./routes/whatsapp-webhook.js"));
   await useApi("post", "/api/whatsapp-webhook", () => import("./routes/whatsapp-webhook.js"));
   await useApi("get", "/api/robo-atendimento", () => import("./routes/robo-atendimento.js"));

@@ -160,3 +160,4 @@ export async function askAI(opts) {
 
 export { transcreverAudio, estimarCustoTranscricao } from "./transcribe.js";
 export { exigirLimitesDaClinica, respostaLimiteIA, IaLimiteErro, usosIaNoMes, limiteIaDoPlano, FEATURE_AUDIO } from "./clinica.js";
+export { simularImagem, estimarCustoImagem } from "./imagem.js";
