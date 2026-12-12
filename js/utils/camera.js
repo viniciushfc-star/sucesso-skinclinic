@@ -4,6 +4,8 @@
  */
 let currentStream = null;
 
+const escTexto = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
 function stopStream() {
   if (currentStream) {
     currentStream.getTracks().forEach((t) => t.stop());
@@ -89,6 +91,42 @@ export function startCameraCapture(previewIdOrEl, onBlob, toast = (msg) => conso
     video.setAttribute("playsinline", "true");
     video.srcObject = stream;
     video.className = "clientes-camera-video";
+    // Foto guiada: foto anterior transparente por cima ("fantasma"), grade e dica de luz.
+    // Só a tela mostra o fantasma; a foto gravada é a câmera pura (sem filtro nem retoque).
+    const palco = document.createElement("div");
+    const guiada = !!(opts.guiaUrl || opts.grade != null || opts.dica);
+    palco.className = guiada ? "camera-guiada-palco" : "camera-palco";
+    palco.appendChild(video);
+    let controlesGuia = null;
+    if (guiada) {
+      if (opts.guiaUrl) {
+        const fantasma = document.createElement("img");
+        fantasma.className = "camera-guiada-fantasma";
+        fantasma.alt = "";
+        fantasma.src = opts.guiaUrl;
+        fantasma.style.opacity = String(opts.opacidade ?? 0.4);
+        palco.appendChild(fantasma);
+      }
+      const grade = document.createElement("div");
+      grade.className = "camera-guiada-grade";
+      grade.hidden = !opts.grade;
+      palco.appendChild(grade);
+      controlesGuia = document.createElement("div");
+      controlesGuia.className = "camera-guiada-controles";
+      const txt = opts.textos || {};
+      controlesGuia.innerHTML = `
+        ${opts.guiaUrl ? `<label class="camera-guiada-opacidade">${escTexto(txt.opacidade || "Transparência da foto anterior")}
+          <input type="range" min="0.1" max="0.9" step="0.05" value="${Number(opts.opacidade ?? 0.4)}" data-guia="opacidade"></label>` : `<p class="camera-guiada-sem-guia">${escTexto(txt.semGuia || "Primeira foto deste ângulo: ela vira a guia das próximas.")}</p>`}
+        <label class="camera-guiada-grade-opcao"><input type="checkbox" data-guia="grade" ${opts.grade ? "checked" : ""}> ${escTexto(txt.grade || "Grade de linhas")}</label>
+        ${opts.dica ? `<p class="camera-guiada-dica">${escTexto(opts.dica)}</p>` : ""}`;
+      controlesGuia.querySelector('[data-guia="opacidade"]')?.addEventListener("input", (e) => {
+        const f = palco.querySelector(".camera-guiada-fantasma");
+        if (f) f.style.opacity = String(e.target.value);
+      });
+      controlesGuia.querySelector('[data-guia="grade"]')?.addEventListener("change", (e) => {
+        grade.hidden = !e.target.checked;
+      });
+    }
     const actions = document.createElement("div");
     actions.className = "clientes-foto-buttons";
     const btn = document.createElement("button");
@@ -101,7 +139,8 @@ export function startCameraCapture(previewIdOrEl, onBlob, toast = (msg) => conso
     flip.textContent = facing === "user" ? "Usar traseira" : "Usar frontal";
     actions.appendChild(btn);
     actions.appendChild(flip);
-    wrapper.appendChild(video);
+    wrapper.appendChild(palco);
+    if (controlesGuia) wrapper.appendChild(controlesGuia);
     wrapper.appendChild(actions);
     previewEl.innerHTML = "";
     previewEl.classList.add("clientes-camera-active");

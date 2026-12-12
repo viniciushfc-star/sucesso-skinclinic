@@ -6190,3 +6190,48 @@ body.dark .retencao-frase, body.dark .retencao-controles label { color: #cbd5e1;
 .indicacao-acoes { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.8rem 0; }
 .indicacao-credito { margin: 0.8rem 0; padding: 0.6rem 0.8rem; border-radius: 10px; background: #ecfdf5; }
 .indicacao-lista { padding-left: 1.2rem; }
+
+/* ---------- Fotos padronizadas: câmera guiada, deslizante, montagem, uso da imagem ---------- */
+.camera-guiada-campos{ display:grid; gap:0.4rem; margin-bottom:0.75rem; }
+.camera-guiada-dica-topo{ font-size:0.85rem; color:#57534e; margin:0 0 0.5rem; }
+.camera-guiada-palco{ position:relative; width:100%; overflow:hidden; border-radius:10px; background:#000; }
+.camera-guiada-palco{ max-width:560px; margin:0 auto; }
+.camera-guiada-palco .clientes-camera-video{ display:block; width:100%; height:auto; max-width:none; max-height:none; }
+.camera-guiada-fantasma{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.camera-guiada-grade{ position:absolute; inset:0; pointer-events:none;
+  background-image:linear-gradient(to right, rgba(255,255,255,0.55) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.55) 1px, transparent 1px);
+  background-size:33.333% 33.333%; background-position:-1px -1px; }
+.camera-guiada-grade::after{ content:""; position:absolute; left:50%; top:0; bottom:0; border-left:1px dashed rgba(255,255,255,0.75); }
+.camera-guiada-grade[hidden]{ display:none; }
+.camera-guiada-controles{ display:grid; gap:0.4rem; margin:0.6rem 0; font-size:0.9rem; }
+.camera-guiada-controles input[type="range"]{ width:100%; }
+.camera-guiada-dica,.camera-guiada-sem-guia{ margin:0; color:#57534e; font-size:0.85rem; }
+
+.comparar-fotos-modos{ display:flex; gap:0.4rem; margin:0.5rem 0; }
+.comparar-fotos-preview--deslizar{ display:block; }
+.comparar-fotos-acoes{ margin-top:0.75rem; }
+.comparar-deslizante{ position:relative; width:100%; max-width:520px; margin:0 auto; aspect-ratio:4/5; overflow:hidden; border-radius:10px; touch-action:none; cursor:ew-resize; user-select:none; background:#f5f5f4; }
+.comparar-deslizante img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; pointer-events:none; }
+.comparar-deslizante-antes-wrap{ position:absolute; inset:0; }
+.comparar-deslizante-linha{ position:absolute; top:0; bottom:0; width:3px; margin-left:-1.5px; background:#fff; box-shadow:0 0 4px rgba(0,0,0,0.5); pointer-events:none; }
+.comparar-deslizante-rotulo{ position:absolute; top:8px; padding:2px 8px; border-radius:6px; background:rgba(255,255,255,0.85); color:#1c1917; font-size:0.8rem; pointer-events:none; }
+.comparar-deslizante-rotulo--antes{ left:8px; }
+.comparar-deslizante-rotulo--depois{ right:8px; }
+.comparar-deslizante-controle{ display:block; width:100%; max-width:520px; margin:0.5rem auto 0; }
+
+.montagem-finalidade{ display:grid; gap:0.35rem; border:0; padding:0; margin:0 0 0.5rem; }
+.montagem-aviso-cfm{ font-size:0.85rem; background:#fef3c7; color:#78350f; padding:0.5rem 0.65rem; border-radius:8px; }
+.montagem-preview{ margin-top:0.75rem; }
+.montagem-canvas{ display:block; width:100%; height:auto; border:1px solid #e7e5e4; border-radius:8px; }
+
+.cliente-evolucao-foto-angulo{ font-size:0.75rem; color:#57534e; }
+.cliente-imagem-consent-box{ margin:0.75rem 0; }
+.imagem-consent-atual{ margin:0.4rem 0; }
+.imagem-consent-atual--prontuario strong{ color:#57534e; }
+.imagem-consent-atual--publicar_rosto strong,.imagem-consent-atual--publicar_sem_rosto strong{ color:#15803d; }
+.imagem-consent-acoes{ display:flex; gap:0.5rem; flex-wrap:wrap; margin:0.4rem 0; }
+.imagem-consent-niveis{ display:grid; gap:0.5rem; border:0; padding:0; margin:0 0 0.75rem; }
+.imagem-consent-nivel{ display:grid; grid-template-columns:auto 1fr; gap:0.15rem 0.5rem; padding:0.6rem; border:1px solid #e7e5e4; border-radius:8px; cursor:pointer; }
+.imagem-consent-nivel input{ grid-row:span 2; margin-top:0.2rem; }
+.imagem-consent-nivel span{ font-size:0.85rem; color:#57534e; }
+.imagem-consent-historico ul{ margin:0.4rem 0 0; padding-left:1.1rem; font-size:0.85rem; }
