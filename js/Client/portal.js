@@ -40,6 +40,9 @@ const routes = {
   },
   clube: {
     view: () => import("./clube.client.js")
+  },
+  indicacao: {
+    view: () => import("./indicacao.client.js")
   }
 };
 

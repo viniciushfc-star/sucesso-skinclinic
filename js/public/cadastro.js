@@ -4,6 +4,22 @@ import { getApiBase } from "../core/api-base.js";
 
 const app = document.getElementById("cadastroApp");
 const orgId = new URLSearchParams(window.location.search).get("org") || "";
+// Link de indicação de uma paciente: cadastro.html?org=…&ind=CÓDIGO
+const codigoIndicacao = (new URLSearchParams(window.location.search).get("ind") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+
+async function indicacaoApi(acao, corpo = {}) {
+  if (!codigoIndicacao) return { ok: false };
+  try {
+    const res = await fetch(`${getApiBase()}/api/indicacao-publica`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ ...corpo, org: orgId, ind: codigoIndicacao, acao }),
+    });
+    return await res.json().catch(() => ({ ok: false }));
+  } catch (_) {
+    return { ok: false };
+  }
+}
 
 function esc(s) {
   return String(s ?? "")
@@ -28,12 +44,14 @@ async function boot() {
     return;
   }
   const nomeClinica = clinica.name || "a clínica";
-  const opcoes = COMO_CONHECEU.map((o) => `<option value="${esc(o.id)}">${esc(o.label)}</option>`).join("");
+  const indicacao = await indicacaoApi("ver");
+  const opcoes = COMO_CONHECEU.map((o) => `<option value="${esc(o.id)}"${indicacao.ok && o.id === "indicacao" ? " selected" : ""}>${esc(o.label)}</option>`).join("");
 
   app.innerHTML = `
     ${clinica.logo_url ? `<img class="cad-logo" src="${esc(clinica.logo_url)}" alt="">` : ""}
     <h1>Cadastro — ${esc(nomeClinica)}</h1>
     <p class="cad-hint">Preencha seus dados para agilizar o atendimento. Leva menos de 2 minutos.</p>
+    ${indicacao.ok ? `<p class="cad-indicacao">Você foi indicada por <strong>${esc(indicacao.indicada_por)}</strong>.${indicacao.beneficio_amiga ? ` Ganha ${esc(indicacao.beneficio_amiga)} no primeiro atendimento.` : ""}</p>` : ""}
     <form id="cadForm" novalidate>
       <div class="cad-foto">
         <label class="cad-foto-circulo" id="cadFotoCirculo" for="cad_foto" aria-label="Escolher foto do rosto">Sua foto</label>
@@ -190,6 +208,8 @@ async function enviar(nomeClinica) {
       : texto || "Não foi possível enviar. Tente de novo.";
     return;
   }
+  // Veio pelo link de indicação: liga a ficha nova a quem indicou (não atrasa a tela).
+  if (codigoIndicacao) await indicacaoApi("registrar", { telefone: dados.telefone, email: dados.email });
   app.innerHTML = `<div class="cad-ok"><h1>Cadastro enviado</h1>
     <p>Tudo certo, ${esc(dados.nome.split(" ")[0])}! ${esc(nomeClinica)} recebeu seus dados e vai confirmar pelo WhatsApp.</p></div>`;
 }

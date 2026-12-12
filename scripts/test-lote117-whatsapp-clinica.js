@@ -125,11 +125,11 @@ describe("Lote 117 mensagens e Meta", () => {
     assert.equal((await conferirNumero({ phoneNumberId: "1", token: "x", fetchImpl: f })).ok, false);
 
     f = fetchFalso([{ json: { status: "PENDING" } }, { ok: false, json: { error: { message: "Message template already exists" } } }]);
-    assert.deepEqual(await criarModelos({ wabaId: "9", token: "t", baseUrl: "https://a.b", fetchImpl: f }), { [MODELOS.vespera]: "PENDING", [MODELOS.dia]: "EXISTE" });
+    assert.deepEqual(await criarModelos({ wabaId: "9", token: "t", baseUrl: "https://a.b", fetchImpl: f }), { [MODELOS.vespera]: "PENDING", [MODELOS.dia]: "EXISTE", [MODELOS.pesquisa]: "PENDING" });
     assert.match(f.chamadas[0].url, /\/9\/message_templates$/);
 
     f = fetchFalso([{ json: { data: [{ name: MODELOS.vespera, status: "APPROVED" }] } }]);
-    assert.deepEqual((await statusModelos({ wabaId: "9", token: "t", fetchImpl: f })).status, { vespera: "APPROVED", dia: "AUSENTE" });
+    assert.deepEqual((await statusModelos({ wabaId: "9", token: "t", fetchImpl: f })).status, { vespera: "APPROVED", dia: "AUSENTE", pesquisa: "AUSENTE" });
 
     f = fetchFalso([{ json: { messages: [{ id: "wamid.1" }] } }]);
     assert.deepEqual(await enviarMensagem({ phoneNumberId: "1", token: "t", corpo: { a: 1 }, fetchImpl: f }), { sent: true, channel: "whatsapp", id: "wamid.1" });

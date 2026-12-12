@@ -122,7 +122,7 @@ function painelConectado(s) {
     const [rot, tipo] = rotuloModelo(st);
     return `<li><span>${esc(nome)}</span><span class="wa-selo wa-selo--${tipo}">${esc(rot)}</span></li>`;
   };
-  const faltaModelo = ["AUSENTE", "REJECTED", undefined].includes(s.modelos?.vespera) || ["AUSENTE", "REJECTED", undefined].includes(s.modelos?.dia);
+  const faltaModelo = ["vespera", "dia", "pesquisa"].some((k) => ["AUSENTE", "REJECTED", undefined].includes(s.modelos?.[k]));
   const pronto = s.ativo && s.modelos?.vespera === "APPROVED" && s.modelos?.dia === "APPROVED";
   const pct = Math.min(100, Math.round(((s.usadas_no_mes || 0) / (s.limite_mensal || 1)) * 100));
   return `
@@ -132,6 +132,7 @@ function painelConectado(s) {
     <ul class="wa-modelos">
       ${linhaModelo("Véspera: lembrete com botão Confirmar presença", s.modelos?.vespera)}
       ${linhaModelo("No dia: lembrete com botão Confirmar presença", s.modelos?.dia)}
+      ${linhaModelo("Depois do atendimento: pesquisa de satisfação (nota de 1 a 5)", s.modelos?.pesquisa)}
     </ul>
     <p class="wa-sub">Uso do mês</p>
     <div class="wa-uso" role="meter" aria-valuemin="0" aria-valuemax="${esc(s.limite_mensal)}" aria-valuenow="${esc(s.usadas_no_mes)}"><span style="width:${pct}%"></span></div>

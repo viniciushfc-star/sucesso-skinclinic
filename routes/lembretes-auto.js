@@ -18,11 +18,13 @@ import {
   enviarMensagem,
   inicioDoMes,
   mensagemLembrete,
+  mensagemPesquisa,
   tipoLembrete,
 } from "../lib/whatsapp-clinica.js";
 import { avisoLembrete, enviarParaPaciente } from "../lib/portal-push.js";
 import { conferirSinaisAtrasados } from "../lib/sinal-pix.js";
 import { conferirMensalidadesAtrasadas } from "../lib/clube-assinatura.js";
+import { enviarPesquisasPendentes } from "../lib/avaliacoes-indicacao.js";
 
 /** Hoje, amanhã e hora atual em Brasília (o servidor roda em UTC). */
 export function agoraBrasilia(agora = new Date()) {
@@ -398,12 +400,33 @@ export default async function lembretesAuto(req, res) {
     }
   }
 
+  // Pesquisa de satisfação: sai horas depois da baixa, pelo aviso do portal ou pelo WhatsApp oficial da clínica.
+  let pesquisas = { enviadas: 0, sem_canal: 0 };
+  if (!orgFiltro) {
+    try {
+      pesquisas = await enviarPesquisasPendentes(admin, {
+        agora: now,
+        baseUrl,
+        enviarPush: enviarParaPaciente,
+        conexaoDaClinica,
+        decisaoWhats: decisaoWhatsappClinica,
+        enviarWhats: async ({ conexao, para, nome, clinica, token }) => {
+          const chave = decifrarToken(conexao.token_cifrado);
+          return enviarMensagem({ phoneNumberId: conexao.phone_number_id, token: chave, corpo: mensagemPesquisa({ para, nome, clinica, token }) });
+        },
+      });
+    } catch (e) {
+      console.warn("[lembretes-auto] pesquisas", e?.message || e);
+    }
+  }
+
   return res.status(200).json({
     ok: true,
     scanned: pendentes.length,
     sent,
     sinais_atrasados: sinaisAtrasados,
     clube_atrasadas: clubeAtrasadas,
+    pesquisas_enviadas: pesquisas.enviadas || 0,
     resultados
   });
 }

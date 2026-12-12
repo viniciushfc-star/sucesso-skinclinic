@@ -67,6 +67,7 @@ import { recursoDisponivel } from "../core/regiao.js"
 import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, nomesDiasSemana, nomesMeses, simboloMoeda } from "../utils/formato.js"
 import { seloDoSinal, restanteNaBaixa } from "../utils/sinal-agendamento.js"
 import { montarClubeBaixa, clubeNaBaixa, registrarClubeNaBaixa } from "./clube.views.js"
+import { montarCreditoBaixa, creditoNaBaixa, registrarCreditoNaBaixa, aposBaixaAvaliacoes, pedirAvaliacaoNoClique } from "./avaliacoes-indicacao.views.js"
 import { redirect } from "../core/base-path.js"
 
 import { getEntradasByAgendaId, createLancamento } from "../services/financeiro.service.js"
@@ -1851,7 +1852,8 @@ async function openSlotPanel(id){
   const btnReview = document.getElementById("agendaPanelBtnReview")
   if (btnReview && !isEvent) {
     btnReview.onclick = async () => {
-      await pedirAvaliacaoGoogle(item)
+      // Link da pesquisa (estrelas). Sem o SQL novo, manda o link do Google direto.
+      if (!(await pedirAvaliacaoNoClique(item))) await pedirAvaliacaoGoogle(item)
     }
   }
 
@@ -2461,6 +2463,7 @@ async function openDarBaixaModal(item) {
     <input type="text" id="baixaDesc" value="${descricaoSugerida}" placeholder="Ex.: Agenda: Cliente – Procedimento">
     ${item.sinal_status === "pago" && Number(item.sinal_valor) > 0 ? `<p class="agenda-baixa-sinal">Sinal de <strong>${dinheiroSemMilhar(item.sinal_valor)}</strong> já recebido por Pix. A baixa lança só o restante.</p>` : ""}
     <div id="baixaClubeWrap" hidden></div>
+    <div id="baixaCreditoWrap" hidden></div>
     ${blocoValor}
     <label for="baixaFormaPagamento">Forma de pagamento</label>
     <select id="baixaFormaPagamento">
@@ -2579,6 +2582,7 @@ async function openDarBaixaModal(item) {
   document.getElementById("baixaReceitaList")?.addEventListener("change", refreshBaixaNumeros)
   refreshBaixaNumeros()
   montarClubeBaixa(document.getElementById("baixaClubeWrap"), item)
+  if (!document.getElementById("baixaPacoteId")?.value) montarCreditoBaixa(document.getElementById("baixaCreditoWrap"), item)
 }
 
 async function submitDarBaixa(item) {
@@ -2612,10 +2616,14 @@ async function submitDarBaixa(item) {
   const sinalPago = item.sinal_status === "pago" ? Number(item.sinal_valor) || 0 : 0
   // Assinante do clube: a sessão do mês zera o valor, ou entra o desconto do plano.
   const clube = pacoteId ? null : clubeNaBaixa(valor)
-  const valorBase = clube?.ativo ? clube.valor : valor
+  const valorClube = clube?.ativo ? clube.valor : valor
+  // Crédito de indicação (R$ ou %): entra depois do clube e antes do sinal.
+  const credito = pacoteId ? null : creditoNaBaixa(valorClube)
+  const valorBase = credito?.ativo ? credito.valor : valorClube
   const valorLancar = sinalPago > 0 ? restanteNaBaixa(valorBase, sinalPago) : valorBase
   const descricaoBase = (descEl?.value || "").trim() || `Agenda: ${item.clientes?.name || item.clients?.name || "Cliente"} – ${item.procedimento || "Procedimento"}`
-  const descricaoClube = clube?.ativo ? `${descricaoBase} (${clube.texto})` : descricaoBase
+  const descricaoSoClube = clube?.ativo ? `${descricaoBase} (${clube.texto})` : descricaoBase
+  const descricaoClube = credito?.ativo ? `${descricaoSoClube} (${credito.texto})` : descricaoSoClube
   const descricao = sinalPago > 0 ? `${descricaoClube} (sinal de ${dinheiroSemMilhar(sinalPago)} já recebido)` : descricaoClube
 
   const orgId = getActiveOrg()
@@ -2643,7 +2651,7 @@ async function submitDarBaixa(item) {
     if (valorLancar > 0) {
       await createLancamento(payload)
     }
-    const extraClube = clube?.ativo ? await registrarClubeNaBaixa(valor) : ""
+    const extraClube = (clube?.ativo ? await registrarClubeNaBaixa(valor) : "") + (credito?.ativo ? await registrarCreditoNaBaixa(valorClube) : "")
 
     let extraEstoque = ""
     try {
@@ -2734,7 +2742,10 @@ async function submitDarBaixa(item) {
 
     closeModal()
     renderAgenda()
-    await pedirAvaliacaoGoogle(item, { silenciosoSeVazio: true })
+    // Pesquisa de satisfação agendada (sai sozinha) e indicação convertida. Sem o SQL novo, segue o jeito antigo.
+    const aval = await aposBaixaAvaliacoes(item)
+    if (aval.texto) toast(aval.texto.trim())
+    if (!aval.disponivel) await pedirAvaliacaoGoogle(item, { silenciosoSeVazio: true })
     oferecerCombinadoAposBaixa(item, sessoesRestantes)
   } catch (err) {
     console.error("[AGENDA] submitDarBaixa", err)
