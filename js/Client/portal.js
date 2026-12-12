@@ -43,6 +43,9 @@ const routes = {
   },
   indicacao: {
     view: () => import("./indicacao.client.js")
+  },
+  imagem: {
+    view: () => import("./imagem.client.js")
   }
 };
 

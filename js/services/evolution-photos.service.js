@@ -27,12 +27,18 @@ function getOrgOrThrow() {
 export async function listEvolutionPhotosByClient(clientId) {
   if (!clientId) return [];
   const orgId = getOrgOrThrow();
-  const { data, error } = await supabase
-    .from("client_evolution_photos")
-    .select("id, taken_at, photo_url, type, procedure_id, notes, created_at")
-    .eq("org_id", orgId)
-    .eq("client_id", clientId)
-    .order("taken_at", { ascending: false });
+  const consulta = (campos) =>
+    supabase
+      .from("client_evolution_photos")
+      .select(campos)
+      .eq("org_id", orgId)
+      .eq("client_id", clientId)
+      .order("taken_at", { ascending: false });
+  let { data, error } = await consulta("id, taken_at, photo_url, type, procedure_id, notes, angulo, created_at");
+  // Banco ainda sem o SQL das fotos padronizadas: segue sem o ângulo.
+  if (error && /angulo/i.test(String(error?.message || ""))) {
+    ({ data, error } = await consulta("id, taken_at, photo_url, type, procedure_id, notes, created_at"));
+  }
   if (error) {
     if (missingEvolutionTable(error)) return [];
     throw error;
@@ -54,21 +60,22 @@ export async function listEvolutionPhotosByClient(clientId) {
  * @param {File} file
  * @param {string} [procedureId]
  * @param {string} [notes]
+ * @param {{ angulo?: string|null }} [extra] ângulo padronizado (frente, 45_direita…)
  */
-export async function addEvolutionPhoto(clientId, takenAt, type, file, procedureId = null, notes = null) {
+export async function addEvolutionPhoto(clientId, takenAt, type, file, procedureId = null, notes = null, extra = {}) {
   const orgId = getOrgOrThrow();
   if (!clientId || !takenAt || !type || !file) throw new Error("Dados obrigatórios: cliente, data, tipo e arquivo.");
   const dateStr = typeof takenAt === "string" ? takenAt.slice(0, 10) : new Date(takenAt).toISOString().slice(0, 10);
-  const ext = (file.name.split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "jpg");
+  const ext = (String(file.name || "foto.jpg").split(".").pop() || "jpg").toLowerCase().replace(/[^a-z0-9]/g, "jpg");
   const id = crypto.randomUUID();
   const path = `${orgId}/${clientId}/evolution/${id}.${ext}`;
 
   const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, file, { upsert: true });
   if (uploadError) throw uploadError;
-  return addEvolutionPhotoRecord(orgId, clientId, dateStr, type, path, procedureId, notes);
+  return addEvolutionPhotoRecord(orgId, clientId, dateStr, type, path, procedureId, notes, extra?.angulo || null);
 }
 
-async function addEvolutionPhotoRecord(orgId, clientId, dateStr, type, path, procedureId, notes) {
+async function addEvolutionPhotoRecord(orgId, clientId, dateStr, type, path, procedureId, notes, angulo = null) {
   const { data, error } = await retryUnknownColumns(
     {
       org_id: orgId,
@@ -78,6 +85,7 @@ async function addEvolutionPhotoRecord(orgId, clientId, dateStr, type, path, pro
       type: type === "depois" ? "depois" : "antes",
       procedure_id: procedureId || null,
       notes: notes || null,
+      angulo: angulo || null,
     },
     (row) => supabase.from("client_evolution_photos").insert(row).select().single(),
     { immutable: ["org_id", "client_id", "taken_at", "photo_url"] }

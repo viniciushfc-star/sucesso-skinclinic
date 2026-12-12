@@ -97,6 +97,7 @@ export async function init(){
   mostrarContratosPendentes();
   import("./clube.client.js").then((m) => m.botaoClubeNoPainel()).catch(() => {});
   import("./indicacao.client.js").then((m) => m.botaoIndicacaoNoPainel()).catch(() => {});
+  import("./imagem.client.js").then((m) => m.botaoImagemNoPainel()).catch(() => {});
   montarAvisosCelular(document.getElementById("portalAvisosCelular")).catch(() => {});
 
  }catch(err){

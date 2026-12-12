@@ -3,6 +3,8 @@
  * Casa pelo procedimento (ou nota) e pela data. Não publica em rede.
  */
 
+import { rotuloAngulo } from "./fotos-padronizadas.js";
+
 function isoDay(v) {
   return String(v || "").slice(0, 10);
 }
@@ -19,11 +21,14 @@ function diasEntre(a, b) {
 }
 
 export function chaveParFoto(ph) {
+  // Com ângulo padronizado, o par só junta fotos do mesmo ângulo (frente com frente).
+  const ang = String(ph?.angulo || "").trim();
+  const sufixo = ang ? `|a:${ang}` : "";
   const proc = String(ph?.procedure_id || "").trim();
-  if (proc) return `p:${proc}`;
+  if (proc) return `p:${proc}${sufixo}`;
   const n = String(ph?.notes || "").trim().toLowerCase();
-  if (n) return `n:${n}`;
-  return "geral";
+  if (n) return `n:${n}${sufixo}`;
+  return `geral${sufixo}`;
 }
 
 export function ehDepois(ph) {
@@ -88,6 +93,8 @@ export function rotuloParEvolucao(par, procMap = {}) {
   const bits = [];
   if (proc) bits.push(proc);
   if (notes) bits.push(notes);
+  const ang = rotuloAngulo(par?.antes?.angulo || par?.depois?.angulo);
+  if (ang) bits.push(ang);
   if (dias != null && dias >= 0) bits.push(dias === 1 ? "1 dia entre as fotos" : `${dias} dias entre as fotos`);
   return bits.join(" · ") || "Par de evolução";
 }

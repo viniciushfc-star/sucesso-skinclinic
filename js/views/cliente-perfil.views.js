@@ -54,6 +54,7 @@ import { exportTitularJson, eraseTitular } from "../services/lgpd.service.js";
 import { montarClubeFicha } from "./clube.views.js";
 import { montarIndicacaoFicha } from "./avaliacoes-indicacao.views.js";
 import { abrirGravacaoConsulta, botaoGravarConsulta } from "./transcricao-consulta.views.js";
+import { abrirCameraGuiada, abrirMontagem, htmlComparacaoDeslizante, htmlSelectAngulo, ligarComparacaoDeslizante, montarConsentimentoImagemFicha, rotuloAnguloTela } from "./fotos-padronizadas.views.js";
 import { isLgpdClientId } from "../utils/lgpd-titular.js";
 import { checkPermission } from "../core/permissions.js";
 import { getActiveOrg, getOrgMembers } from "../core/org.js";
@@ -213,6 +214,7 @@ export async function init() {
     renderPerfil(currentClient, events, canEditClient, skincareRotina, protocolos, protocolosAplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther, pacotes, orcamentos, taxasOrg);
     montarClubeFicha(document.getElementById("clienteClubeBox"), currentClient);
     montarIndicacaoFicha(document.getElementById("clienteIndicacaoBox"), currentClient);
+    montarConsentimentoImagemFicha(document.getElementById("clienteImagemConsentBox"), currentClient, { canEdit: canEditClient });
     if (sessionStorage.getItem("clientePerfilOpenEdit") === "1") {
       sessionStorage.removeItem("clientePerfilOpenEdit");
       if (canEditClient) setTimeout(() => openEditModal(currentClient), 100);
@@ -447,11 +449,15 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
                 <option value="">— Nenhum —</option>
                 ${(proceduresList || []).map((p) => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join("")}
               </select>
+              <label>Ângulo (para repetir o mesmo enquadramento)</label>
+              ${htmlSelectAngulo("evolutionPhotoAngulo", "")}
               <label>Foto</label>
               <input type="file" id="evolutionPhotoFile" accept="image/jpeg,image/png,image/webp" required>
               <label>Observação (opcional)</label>
               <input type="text" id="evolutionPhotoNotes" placeholder="Ex.: área, sessão 3">
               <button type="submit" class="btn-primary">Adicionar foto</button>
+              <button type="button" class="btn-secondary" id="btnFotoGuiada">Foto guiada pela câmera</button>
+              <p class="client-hint">Foto guiada: a foto anterior do mesmo ângulo aparece transparente sobre a câmera para repetir o enquadramento.</p>
             </form>
             ` : ""}
           </div>
@@ -567,6 +573,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
             <button type="button" class="btn-secondary" id="btnRelatorioEvolucao">Relatório antes/depois</button>
             <button type="button" class="btn-link" id="btnIrFotosHistorico">Adicionar foto no Histórico</button>
           </div>
+          <div id="clienteImagemConsentBox" class="cliente-imagem-consent-box"></div>
           <div class="cliente-evolucao-aba-galeria">
             <h4 class="cliente-evolucao-title">Pares na ficha</h4>
             <div id="clienteEvolutionPhotosParesEvolucao" class="antes-depois-pares">${renderParesAntesDepois(evolutionPhotos, proceduresList)}</div>
@@ -953,6 +960,7 @@ function renderEvolutionPhotosGrid(photos, proceduresList = []) {
         <div class="cliente-evolucao-foto-meta">
           <span class="cliente-evolucao-foto-date">${formatDate(ph.taken_at)}</span>
           <span class="cliente-evolucao-foto-type">${ph.type === "depois" ? "Depois" : "Antes"}</span>
+          ${ph.angulo ? `<span class="cliente-evolucao-foto-angulo">${escapeHtml(rotuloAnguloTela(ph.angulo))}</span>` : ""}
           ${procName ? `<span class="cliente-evolucao-foto-proc">${escapeHtml(procName)}</span>` : ""}
           ${ph.notes ? `<span class="cliente-evolucao-foto-notes">${escapeHtml(ph.notes)}</span>` : ""}
           <button type="button" class="btn-evolution-photo-delete btn-sm" data-id="${ph.id}" title="Excluir foto">Excluir</button>
@@ -1280,7 +1288,14 @@ function openCompararFotosModal(clientId, parIdx = null) {
       <label>Segunda foto</label>
       <select id="comparePhoto2">${options}</select>
     </div>
+    <div class="comparar-fotos-modos" role="tablist" aria-label="Modo de comparação">
+      <button type="button" class="timeline-filtro is-active" data-modo="lado">Lado a lado</button>
+      <button type="button" class="timeline-filtro" data-modo="deslizar">Deslizar</button>
+    </div>
     <div id="comparePhotosPreview" class="comparar-fotos-preview" aria-live="polite"></div>
+    <div class="comparar-fotos-acoes">
+      <button type="button" class="btn-secondary" id="btnMontagemAntesDepois">Montagem para baixar</button>
+    </div>
     `,
     () => closeModal(),
     null,
@@ -1289,12 +1304,22 @@ function openCompararFotosModal(clientId, parIdx = null) {
   const sel1 = document.getElementById("comparePhoto1");
   const sel2 = document.getElementById("comparePhoto2");
   const preview = document.getElementById("comparePhotosPreview");
+  let modo = "lado";
   function renderPreview() {
     const i1 = parseInt(sel1?.value, 10);
     const i2 = parseInt(sel2?.value, 10);
     if (isNaN(i1) || isNaN(i2) || !preview || !photos[i1] || !photos[i2]) return;
     const p1 = photos[i1];
     const p2 = photos[i2];
+    if (modo === "deslizar") {
+      // Mais antiga embaixo do "antes", mais nova no "depois".
+      const [a, d] = String(p1.taken_at || "") <= String(p2.taken_at || "") ? [p1, p2] : [p2, p1];
+      preview.classList.add("comparar-fotos-preview--deslizar");
+      preview.innerHTML = htmlComparacaoDeslizante(a, d);
+      ligarComparacaoDeslizante(preview);
+      return;
+    }
+    preview.classList.remove("comparar-fotos-preview--deslizar");
     preview.innerHTML = `
       <div class="comparar-fotos-lado">
         <img src="${escapeHtml(p1.photo_url)}" alt="Foto 1" class="comparar-fotos-img">
@@ -1308,6 +1333,26 @@ function openCompararFotosModal(clientId, parIdx = null) {
   }
   sel1?.addEventListener("change", renderPreview);
   sel2?.addEventListener("change", renderPreview);
+  document.querySelectorAll(".comparar-fotos-modos [data-modo]").forEach((b) => {
+    b.addEventListener("click", () => {
+      modo = b.dataset.modo;
+      document.querySelectorAll(".comparar-fotos-modos [data-modo]").forEach((x) => x.classList.toggle("is-active", x === b));
+      renderPreview();
+    });
+  });
+  document.getElementById("btnMontagemAntesDepois")?.addEventListener("click", () => {
+    const i1 = parseInt(sel1?.value, 10);
+    const i2 = parseInt(sel2?.value, 10);
+    const p1 = photos[i1];
+    const p2 = photos[i2];
+    if (!p1 || !p2 || p1 === p2) {
+      toast("Escolha duas fotos diferentes.");
+      return;
+    }
+    const [antes, depois] = String(p1.taken_at || "") <= String(p2.taken_at || "") ? [p1, p2] : [p2, p1];
+    const procMap = (cachedProceduresList || []).reduce((acc, p) => { acc[p.id] = p.name; return acc; }, {});
+    abrirMontagem({ par: { antes, depois }, client: currentClient, procMap, aplicados: cachedAplicadosFicha });
+  });
   if (sel1) sel1.value = String(def.i1);
   if (sel2) sel2.value = String(def.i2);
   renderPreview();
@@ -2056,6 +2101,18 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
   });
 
   const evolutionForm = document.getElementById("clienteEvolutionPhotosForm");
+  const btnFotoGuiada = document.getElementById("btnFotoGuiada");
+  if (btnFotoGuiada && canEdit) {
+    btnFotoGuiada.addEventListener("click", () =>
+      abrirCameraGuiada({
+        clientId: client.id,
+        photos: cachedEvolutionPhotos,
+        procedures: cachedProceduresList,
+        addPhoto: addEvolutionPhoto,
+        onSalvo: () => refreshEvolutionPhotosUi(client.id),
+      })
+    );
+  }
   if (evolutionForm && canEdit) {
     evolutionForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -2077,7 +2134,8 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
           typeEl?.value || "antes",
           fileEl.files[0],
           procedureEl?.value || null,
-          notesEl?.value?.trim() || null
+          notesEl?.value?.trim() || null,
+          { angulo: document.getElementById("evolutionPhotoAngulo")?.value || null }
         );
         fileEl.value = "";
         notesEl.value = "";

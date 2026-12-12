@@ -345,6 +345,43 @@ export async function assinarContratoByToken({ id, nome, assinatura, hash }) {
   return data;
 }
 
+/* =========================
+   USO DA IMAGEM (separado do prontuário)
+========================= */
+
+function erroImagem(error) {
+  const msg = String(error?.message || "");
+  if (/[áéíóúãõçÁÉÍÓÚ]|Informe|Desenhe|Escolha|Sessão/.test(msg)) return new Error(msg);
+  if (/consentimento_imagem|schema cache|does not exist/i.test(msg)) {
+    return new Error("Esta opção ainda não está disponível. Fale com a clínica.");
+  }
+  return new Error("Não foi possível concluir agora. Tente de novo em instantes.");
+}
+
+export async function listConsentimentoImagemByToken() {
+  const token = getToken();
+  if (!token) throw new Error("Sessão inválida. Acesse pelo link enviado.");
+  const { data, error } = await supabase.rpc("list_consentimento_imagem_by_token", { p_token: token });
+  if (error) throw erroImagem(error);
+  return data ?? [];
+}
+
+export async function setConsentimentoImagemByToken({ nivel, nome, assinatura = null, versao, hash }) {
+  const token = getToken();
+  if (!token) throw new Error("Sessão inválida. Acesse pelo link enviado.");
+  const { data, error } = await supabase.rpc("set_consentimento_imagem_by_token", {
+    p_token: token,
+    p_nivel: nivel,
+    p_nome: nome,
+    p_assinatura: assinatura,
+    p_texto_versao: versao,
+    p_texto_hash: hash,
+    p_user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "",
+  });
+  if (error) throw erroImagem(error);
+  return data;
+}
+
 /**
  * Confirma horário pelo token do link (enviado por WhatsApp ou e-mail).
  * Não exige sessão do portal; qualquer pessoa com o link pode confirmar.
