@@ -442,9 +442,9 @@ describe("Clube — peças no lugar", () => {
     assert.match(p, /aceite !== true/, "portal exige aceite");
     assert.match(p, /por: "paciente", clientId: client_id/, "paciente só cancela a própria");
     const ag = src("js/views/agenda.views.js");
-    assert.match(ag, /montarClubeBaixa\(document\.getElementById\("baixaClubeWrap"\), item\)/);
-    assert.match(ag, /const clube = pacoteId \? null : clubeNaBaixa\(valor\)/);
-    assert.match(ag, /registrarClubeNaBaixa\(valor\)/);
+    assert.match(ag, /id="finClubeCredito"/);
+    assert.match(src("js/utils/finalizar-atendimento.js"), /valorComBeneficio\(/);
+    assert.match(src("lib/finalizar-atendimento.js"), /registrarUso\(admin, \{/);
     assert.match(src("dashboard.html"), /id="empresaClube"/);
     assert.match(src("js/views/empresa.views.js"), /montarClube\(document\.getElementById\("empresaClube"\)\)/);
     assert.match(src("js/views/cliente-perfil.views.js"), /montarClubeFicha\(document\.getElementById\("clienteClubeBox"\), currentClient\)/);

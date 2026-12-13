@@ -130,6 +130,7 @@ async function registerRoutesOnce() {
   await useApi("post", "/api/pagamento-app", () => import("./routes/pagamento-app.js"));
   await useApi("post", "/api/pagamento-webhook", () => import("./routes/pagamento-webhook.js"));
   await useApi("post", "/api/sinal-portal", () => import("./routes/sinal-portal.js"));
+  await useApi("post", "/api/finalizar-atendimento", () => import("./routes/finalizar-atendimento.js"));
   await useApi("get", "/api/clube", () => import("./routes/clube.js"));
   await useApi("post", "/api/clube", () => import("./routes/clube.js"));
   await useApi("post", "/api/clube-portal", () => import("./routes/clube-portal.js"));

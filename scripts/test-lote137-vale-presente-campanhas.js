@@ -776,10 +776,11 @@ describe("Ligação no app e no banco", () => {
   });
 
   it("baixa da agenda: vale depois do crédito e antes do sinal", () => {
-    const a = src("js/views/agenda.views.js");
-    assert.match(a, /const vale = pacoteId \? null : valeNaBaixa\(valorCredito\)/);
-    assert.ok(a.indexOf("valeNaBaixa(valorCredito)") < a.indexOf("restanteNaBaixa(valorBase, sinalPago)"));
-    assert.match(a, /registrarValeNaBaixa\(valorCredito\)/);
+    const a = src("js/utils/finalizar-atendimento.js");
+    assert.ok(a.indexOf("aplicarCreditosNaBaixa(depoisClube") < a.indexOf("descontos.vale ="));
+    assert.ok(a.indexOf("descontos.vale =") < a.indexOf("restanteNaBaixa(depoisVale, sinal)"));
+    assert.match(src("lib/finalizar-atendimento.js"), /usarVale\(admin, \{ orgId, codigo: esc\.vale_codigo/);
+    assert.match(src("js/views/agenda.views.js"), /id="finValeCodigo"/);
   });
 
   it("menu: Campanhas e Vale-presente (este só no Brasil)", () => {

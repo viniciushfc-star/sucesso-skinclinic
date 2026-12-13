@@ -128,8 +128,9 @@ describe("Lote 139 — itens 2 e 3: Tutorial e textos de cobrança", () => {
     const corpo = TUTORIAL_STEPS.map((s) => s.body).join(" ");
     assert.match(corpo, /Importar pacientes/);
     assert.doesNotMatch(corpo, /Importar em lote/);
-    assert.match(corpo, /Dar baixa/);
-    assert.match(corpo, /Cobrar por Pix/);
+    // Item 15: a baixa virou "Finalizar atendimento", com o Pix ali mesmo.
+    assert.match(corpo, /Finalizar atendimento/);
+    assert.match(corpo, /Pix/);
   });
 
   it("nenhuma tela diz que o app ainda não cobra", () => {
@@ -199,7 +200,9 @@ describe("Lote 139 — itens 8 a 12: rótulos da ficha, fotos, portal, guia e ba
     const ficha = src("js/views/cliente-perfil.views.js");
     assert.match(ficha, /data-tab="evolucao">Prontuário e fotos</);
     const agenda = src("js/views/agenda.views.js");
-    assert.match(agenda, />Anotar o que foi feito</);
+    // Item 15: um botão só no painel do horário.
+    assert.match(agenda, /t\("Finalizar atendimento"\)/);
+    assert.doesNotMatch(agenda, /Dar baixa \(registrar pagamento\)/);
     for (const f of jsDe("js/views")) assert.doesNotMatch(src(f), /Registrar o que foi aplicado/, f);
   });
 
@@ -245,11 +248,14 @@ describe("Lote 139 — itens 8 a 12: rótulos da ficha, fotos, portal, guia e ba
 
   it("baixa: simulador fechado e intercorrência em Mais opções", () => {
     const ag = src("js/views/agenda.views.js");
-    const baixa = ag.slice(ag.indexOf('"Dar baixa — Registrar pagamento"'), ag.indexOf("() => submitDarBaixa(item)"));
-    assert.match(baixa, /<details class="agenda-baixa-simulacao">\s*<summary>Ver simulação de desconto e parcelas<\/summary>/);
-    const mais = baixa.slice(baixa.indexOf('<details class="agenda-baixa-mais">'));
-    assert.match(mais, /^<details class="agenda-baixa-mais">\s*<summary>Mais opções<\/summary>[\s\S]*id="baixaIntercorrencia"[\s\S]*<\/details>/);
-    assert.equal(baixa.indexOf("baixaIntercorrencia"), baixa.indexOf('<details class="agenda-baixa-mais">') + baixa.slice(baixa.indexOf('<details class="agenda-baixa-mais">')).indexOf("baixaIntercorrencia"));
+    // Pagamento (passo 2): simulação fechada dentro de "Mais opções".
+    const pag = ag.slice(ag.indexOf("async function openPassoPagamento("), ag.indexOf("() => enviarPassoPagamento()"));
+    const maisPag = pag.slice(pag.indexOf('<details class="agenda-baixa-mais">'));
+    assert.match(maisPag, /^<details class="agenda-baixa-mais">\s*<summary>\$\{escapeHtml\(t\("Mais opções"\)\)\}<\/summary>[\s\S]*<details class="agenda-baixa-simulacao">\s*<summary>\$\{escapeHtml\(t\("Ver simulação de desconto e parcelas"\)\)\}<\/summary>/);
+    // O que foi feito (passo 1): reação ou efeito adverso só em "Mais opções".
+    const feito = ag.slice(ag.indexOf("async function openPassoFeito("), ag.indexOf("() => salvarPassoFeito(item"));
+    const maisFeito = feito.indexOf('<details class="agenda-baixa-mais"');
+    assert.ok(maisFeito > 0 && feito.indexOf("finIntercorrencia") > maisFeito);
   });
 });
 

@@ -142,9 +142,10 @@ describe("Lote 118 banco, rotas e tela", () => {
     assert.match(src("server.js"), /\/api\/pagamento-webhook/);
   });
 
-  it("agenda: botão só com Pix ligado no servidor; mensagem pronta para a paciente", () => {
+  it("agenda: Pix só com Pix ligado no servidor, dentro do Finalizar atendimento; mensagem pronta para a paciente", () => {
     const a = src("js/views/agenda.views.js");
-    assert.match(a, /\$\{pix\.pix_ativo \? `<button type="button" class="btn-secondary" id="agendaPanelBtnPix">Cobrar por Pix<\/button>` : ""\}/);
+    assert.match(a, /const pixAtivo = !!pix\?\.pix_ativo && recursoDisponivel\("pix"\)/);
+    assert.doesNotMatch(a, /agendaPanelBtnPix/, "a agenda cobra pelo Finalizar atendimento, com os descontos");
     assert.match(src("js/core/feature-flags.js"), /PAGAMENTO_APP_ENABLED = false/, "maquininha segue desligada");
     const t = textoPixParaPaciente({ nome: "Ana Silva", clinica: "Clínica Bella", valor: 150, copiaECola: "000201..." });
     assert.match(t, /^Olá, Ana! Segue o Pix de R\$ 150,00 da Clínica Bella\./);

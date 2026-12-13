@@ -2484,7 +2484,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         toast("Registro salvo no prontuário do paciente.");
       }
       if (agendaId) {
-        toast("Pagamento não é lançado sozinho. Na agenda desta sessão, use Dar baixa.", "info");
+        toast("Pagamento não é lançado sozinho. Na agenda desta sessão, use Finalizar atendimento.", "info");
       }
       const [events, skincareRotina, protocolos, aplicados, registrosAnamnese, evolutionPhotos, proceduresList, resumoEstoque, cpfOther] = await Promise.all([
         getEventsByClient(client.id),

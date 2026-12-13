@@ -26,7 +26,7 @@ export const TUTORIAL_STEPS = [
   {
     view: "agenda",
     title: "Dar baixa e cobrar por Pix",
-    body: "Toque no horário: o painel mostra a próxima ação. No fim do atendimento, «Dar baixa» registra o pagamento; «Cobrar por Pix» gera o código para a paciente pagar. O pagamento entra sozinho no Financeiro.",
+    body: "Toque no horário: o painel mostra a próxima ação. No fim, «Finalizar atendimento» anota o que foi feito e mostra o total já com os descontos; com Pix, o código sai ali mesmo e a baixa entra sozinha no Financeiro.",
   },
   {
     view: "procedimento",

@@ -88,10 +88,10 @@ describe("Lote 115 app", () => {
     assert.match(s, /grupoProduto\(grupos, r\.produto_nome/);
   });
 
-  it("agenda: segunda baixa não tira o mesmo material de novo", () => {
+  it("agenda: o material sai do estoque por um caminho só (prontuário do passo 1)", () => {
     const a = src("js/views/agenda.views.js");
-    assert.match(a, /const jaSaiu = await chavesJaBaixadasNoAtendimento\(item\.id\)/);
-    assert.match(a, /if \(k && jaSaiu\.has\(k\)\) \{ repetidos\+\+; continue \}/);
+    assert.match(a, /await createProtocoloAplicado\(\{/);
+    assert.doesNotMatch(a, /registrarConsumoEstimado/);
   });
 
   it("protocolo: pula o que já saiu pela agenda e produto repetido na lista", () => {

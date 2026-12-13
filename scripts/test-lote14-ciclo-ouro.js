@@ -71,11 +71,12 @@ describe("ciclo ouro orçamento → pacote → baixa", () => {
     assert.match(perfil, /oferecerAgendaAposAceite/);
     assert.match(perfil, /createAgendaSlots/);
     assert.doesNotMatch(perfil, /sendWhatsapp\(.*aceite/);
-    assert.match(agenda, /valorFinanceiroNaBaixa/);
-    assert.match(agenda, /consumirSessao/);
+    // A conta e a baixa do Finalizar atendimento ficam na regra comum e no servidor.
+    assert.match(readFileSync(join(ROOT, "js/utils/finalizar-atendimento.js"), "utf8"), /valorFinanceiroNaBaixa/);
+    assert.match(readFileSync(join(ROOT, "lib/finalizar-atendimento.js"), "utf8"), /consumirSessaoServidor/);
     assert.match(agenda, /oferecerProximaSessaoAposBaixa/);
     assert.match(agenda, /createProtocoloAplicado/);
-    assert.match(agenda, /openDarBaixaModal\(item\)/);
+    assert.match(agenda, /openFinalizarAtendimento\(item/);
     assert.doesNotMatch(agenda, /auto.?pric/i);
     assert.match(sql, /orcamento_id/);
     assert.match(sql, /idx_package_consumptions_agenda_unica/);
