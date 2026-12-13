@@ -80,13 +80,13 @@ export async function cancelPortalAppointment(agendaId) {
   if (error) throw error;
 }
 
-/** Sinal por Pix do agendamento. acao: "gerar" (logo após agendar) | "ver" | "status" | "lista". */
-export async function sinalPortal(acao, { agendaId = null, cpf = null } = {}) {
+/** Sinal por Pix do agendamento. acao: "previa" (antes de marcar) | "gerar" (logo após agendar) | "ver" | "status" | "lista". */
+export async function sinalPortal(acao, { agendaId = null, cpf = null, procedureId = null } = {}) {
   const { getApiBase } = await import("../core/api-base.js");
   const res = await fetch(`${getApiBase()}/api/sinal-portal`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ token: tokenOrThrow(), acao, agenda_id: agendaId, cpf }),
+    body: JSON.stringify({ token: tokenOrThrow(), acao, agenda_id: agendaId, cpf, procedure_id: procedureId }),
   });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) {

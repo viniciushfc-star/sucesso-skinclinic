@@ -9,7 +9,9 @@ import {
 } from "./agenda-portal.service.js";
 import { buildFreeSlots } from "../utils/portal-slots.js";
 import { toast } from "./ui/toast.client.js";
-import { dataHora as fmtDataHora, data as fmtDataCurta } from "../utils/formato.js";
+import { dataHora as fmtDataHora, data as fmtDataCurta, dinheiro } from "../utils/formato.js";
+import { perguntar } from "../ui/pergunta.js";
+import { t } from "../i18n/index.js";
 
 /** "terça-feira, 16/12, às 14:00" para a confirmação do horário. */
 function quandoLegivel(data, hora) {
@@ -105,7 +107,17 @@ async function render(remarcarId = null) {
   });
   app.querySelectorAll(".btn-portal-cancelar").forEach((btn) => {
     btn.onclick = async () => {
-      if (!confirm("Cancelar este horário?")) return;
+      const ag = mine.find((a) => String(a.id) === String(btn.dataset.id));
+      const q = ag ? quandoLegivel(String(ag.data).slice(0, 10), ag.hora) : null;
+      const ok = await perguntar({
+        titulo: t("Cancelar este horário?"),
+        texto: q ? `${ag.procedure_name || ag.procedimento || t("Atendimento")} · ${q.dia} · ${q.hora}` : "",
+        opcoes: [
+          { valor: true, rotulo: t("Sim, cancelar"), principal: true },
+          { valor: false, rotulo: t("Manter o horário") },
+        ],
+      });
+      if (!ok) return;
       try {
         await cancelPortalAppointment(btn.dataset.id);
         toast("Horário cancelado.");
@@ -135,7 +147,7 @@ async function refreshSlots({ procedures = [], mine = [], remarcarId = null } = 
       .map((h) => `<button type="button" class="portal-slot" data-hora="${h}">${h}</button>`)
       .join("");
     wrap.querySelectorAll(".portal-slot").forEach((btn) => {
-      btn.onclick = () => onPickSlot(dateYmd, btn.dataset.hora);
+      btn.onclick = () => onPickSlot(dateYmd, btn.dataset.hora, { procedures, mine });
     });
   } catch (e) {
     hint.textContent = e?.message || "Erro ao carregar horários.";
@@ -143,28 +155,65 @@ async function refreshSlots({ procedures = [], mine = [], remarcarId = null } = 
   }
 }
 
-async function onPickSlot(data, hora) {
+/** Resumo do horário antes de gravar: "Limpeza de pele · terça-feira, 16/12 · 14:00 · R$ 180,00". */
+async function confirmarHorario({ data, hora, procedures = [], mine = [], remarcarId = null }) {
+  const novo = quandoLegivel(data, hora);
+  const opcoes = [
+    { valor: true, rotulo: t("Confirmar"), principal: true },
+    { valor: false, rotulo: t("Escolher outro horário") },
+  ];
+  if (remarcarId) {
+    const ag = mine.find((a) => String(a.id) === String(remarcarId));
+    const antes = ag ? quandoLegivel(String(ag.data).slice(0, 10), ag.hora) : null;
+    const depois = `${novo.dia}, ${novo.hora}`;
+    return perguntar({
+      titulo: t("Mudar o horário?"),
+      texto: antes
+        ? t("Mudar de {antes} para {depois}?", { antes: `${antes.dia}, ${antes.hora}`, depois })
+        : t("Mudar para {depois}?", { depois }),
+      opcoes,
+    });
+  }
+  const procId = document.getElementById("portalProc")?.value;
+  const proc = procedures.find((p) => String(p.id) === String(procId));
+  const partes = [proc?.name || t("Atendimento"), novo.dia, novo.hora];
+  if (Number(proc?.valor_cobrado) > 0) partes.push(dinheiro(proc.valor_cobrado));
+  let texto = partes.join(" · ");
+  // O servidor diz antes se a clínica cobra sinal e de quanto (nada é gravado aqui).
+  const previa = await sinalPortal("previa", { procedureId: procId }).catch(() => null);
+  if (previa?.tem_sinal) {
+    texto += ". " + (previa.valor > 0
+      ? t("Sinal de {valor} por Pix para garantir o horário.", { valor: dinheiro(previa.valor) })
+      : t("Pode ser pedido um sinal por Pix para garantir o horário."));
+  }
+  return perguntar({ titulo: t("Confirmar horário?"), texto, opcoes });
+}
+
+async function onPickSlot(data, hora, { procedures = [], mine = [] } = {}) {
   const remarcarId = document.getElementById("portalRemarcarId")?.value;
+  if (!remarcarId && !document.getElementById("portalProc")?.value) {
+    toast(t("Selecione um procedimento."));
+    return;
+  }
+  if (!(await confirmarHorario({ data, hora, procedures, mine, remarcarId }))) return;
+  const q = quandoLegivel(data, hora);
+  const horaSql = hora.length === 5 ? `${hora}:00` : hora;
   try {
     if (remarcarId) {
-      await reschedulePortalAppointment({ agendaId: remarcarId, data, hora: hora.length === 5 ? `${hora}:00` : hora });
-      toast(`Pronto! Seu horário mudou para ${quandoLegivel(data, hora).dia}, às ${quandoLegivel(data, hora).hora}.`);
+      await reschedulePortalAppointment({ agendaId: remarcarId, data, hora: horaSql });
+      toast(t("Pronto! Seu horário mudou para {dia}, às {hora}.", q));
     } else {
-      const procedureId = document.getElementById("portalProc")?.value;
-      if (!procedureId) {
-        toast("Selecione um procedimento.");
-        return;
-      }
-      const agendaId = await createPortalAppointment({ data, hora: hora.length === 5 ? `${hora}:00` : hora, procedureId });
-      toast(`Pronto! Seu horário está marcado para ${quandoLegivel(data, hora).dia}, às ${quandoLegivel(data, hora).hora}.`);
+      const procedureId = document.getElementById("portalProc").value;
+      const agendaId = await createPortalAppointment({ data, hora: horaSql, procedureId });
+      toast(t("Pronto! Seu horário está marcado para {dia}, às {hora}.", q));
+      // Se a clínica cobra sinal, a tela do Pix vem em seguida.
       if (agendaId && (await mostrarSinal(agendaId, "gerar"))) return;
     }
     await render();
   } catch (e) {
-    toast(e?.message || "Não foi possível agendar.");
+    toast(e?.message || t("Não foi possível agendar."));
   }
 }
-
 
 let timerSinal = null;
 
