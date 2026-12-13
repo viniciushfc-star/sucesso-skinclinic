@@ -3635,6 +3635,12 @@ body.mapa-print-active .mapa-print-sheet{ display: block; }
 }
 .agenda-link-google:hover{ text-decoration:underline; }
 .agenda-modal-availability{ margin:0.75rem 0; }
+/* Janela Novo/Editar agendamento: blocos na ordem da recepção. */
+.agenda-form-bloco{ margin:0 0 1rem; }
+.agenda-form-titulo{ display:block; margin:0 0 0.35rem; font-weight:700; font-size:1rem; color:#0f172a; }
+.agenda-form-linha{ display:grid; grid-template-columns:1fr 1fr; gap:0.5rem; }
+.agenda-form-linha > div{ min-width:0; }
+.agenda-form-linha input{ width:100%; box-sizing:border-box; }
 .agenda-espera-encaixe{ margin:0.75rem 0; }
 .agenda-espera-match{ margin:0.4rem 0 0; padding-left:1.1rem; }
 .agenda-espera-match li{ margin:0.35rem 0; }
@@ -6052,6 +6058,10 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
   body:has(.app-wrapper) #modalForm > .btn-primary,
   body:has(.app-wrapper) #modalForm > .btn-secondary { min-height: 44px; }
   .modal-card .agenda-modal-mais summary { min-height: 44px; display: flex; align-items: center; }
+  .modal-card #modalFields .agenda-prof-disponivel-btn,
+  .modal-card #modalFields .agenda-espera-encaixar,
+  .modal-card #modalFields .busca-select-lista li { min-height: 44px; }
+  .modal-card #modalFields .agenda-prof-disponivel-btn { padding: 0.5rem 0.8rem; font-size: 1rem; }
 }
 
 /* Agenda: bloqueio manual de horário (Bluma, Poche, HLife…) */

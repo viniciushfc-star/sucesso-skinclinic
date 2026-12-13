@@ -55,7 +55,9 @@ describe("Lote 108 busca de paciente", () => {
     assert.match(src("js/views/anamnese.views.js"), /tornarSelectBuscavel\(clienteSelect/);
     const ag = src("js/views/agenda.views.js");
     assert.match(ag, /tornarSelectBuscavel\(clienteSelect,/);
-    assert.match(ag, /tornarSelectBuscavel\(clienteSelectEdit,/);
+    // Novo e Editar usam o mesmo formulário (ligarFormAgendamento).
+    assert.match(ag, /"Editar agendamento",\s*htmlFormAgendamento\(/);
+    assert.match(ag, /await ligarFormAgendamento\(\{\s*modo: "editar"/);
     assert.match(ag, /data-busca=/);
     const ui = src("js/ui/busca-select.js");
     assert.match(ui, /e\.key === "Escape"\) \{ e\.preventDefault\(\)/, "Esc não apaga o nome");
