@@ -91,3 +91,12 @@ auditoria e transparência.
 
 **Para o dono do SkinClinic:** revisar com advogado o texto `CONSENTIMENTO_IA_GRAVACAO`
 e, ao mudar, trocar a versão.
+
+## 5. Simulação de resultado sobre a foto (consulta)
+
+- **Para que serve:** mostrar à paciente, durante a consulta, uma ideia do que o procedimento pode mudar. É conversa, não promessa nem publicidade.
+- **Aviso fixo:** "Simulação ilustrativa — não é promessa de resultado" aparece em toda a tela e é gravado nos pixels de qualquer imagem salva. Vale em qualquer país; os avisos do CFM (2.336/2023 e 2.454/2026) só aparecem no Brasil.
+- **CFM 2.336/2023:** sem botão de baixar; a simulação fica numa tabela própria (`simulacoes_resultado`), fora das fotos de evolução, da montagem antes/depois e da divulgação. Pode ser salva só no prontuário, marcada como simulação, ou mostrada sem salvar.
+- **CFM 2.454/2026:** a paciente aceita ou recusa antes de a IA tocar na foto (texto `CONSENTIMENTO_IA_SIMULACAO`, versão `ia-simulacao-2026-12`). Fica registrado quem gerou, quando, o modelo e o custo. A decisão é da profissional.
+- **LGPD:** vai para a IA só o recorte quadrado da área escolhida, sem nome. A resposta volta para a tela e não é guardada no servidor; o recorte é zerado na memória. A API da OpenAI não usa os dados para treino; para retenção zero (nem os 30 dias de monitoramento de abuso), é preciso contratar "Zero Data Retention" com a OpenAI. Imagem salva: bucket `client-photos`, caminho `<org_id>/<client_id>/simulacao/<id>.jpg`, aberta só por URL assinada de 1 hora.
+- **Plano e custo:** só no plano Com IA. Modelo padrão `gpt-image-1-mini` (qualidade média), cerca de US$ 0,01 por simulação. Cada simulação conta como um uso dos 300 do mês e entra no teto de US$ 5 da clínica.
