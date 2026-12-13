@@ -10,7 +10,7 @@ from "../ui/modal.js"
 import { supabase }
 from "../core/supabase.js"
 
-import { tornarSelectBuscavel } from "../ui/busca-select.js"
+import { tornarSelectBuscavel, normalizarBusca } from "../ui/busca-select.js"
 import { toast }
 from "../ui/toast.js"
 
@@ -1154,8 +1154,7 @@ async function preencherEsperaEncaixeNoModal() {
       } else if (!btn.dataset.clientId) {
         toast("Essa pessoa ainda não está no cadastro. Escolha o cliente no campo acima.")
       }
-      const procEl = document.getElementById("proc")
-      if (btn.dataset.proc && procEl) procEl.value = btn.dataset.proc
+      if (btn.dataset.proc) definirProcedimentoNoForm({ nome: btn.dataset.proc })
       const waitEl = document.getElementById("agendaWaitlistId")
       if (waitEl) waitEl.value = btn.dataset.waitlistId || ""
       toast("Encaixe no formulário. Confira e salve. Nada foi enviado no WhatsApp.")
@@ -1163,254 +1162,470 @@ async function preencherEsperaEncaixeNoModal() {
   })
 }
 
-async function openCreateModal(opts = {}){
- try {
-  if (opts.date) selectedDate = opts.date
-  const horaPrefill = opts.hora || "09:00"
+/* =====================
+   JANELA "NOVO / EDITAR AGENDAMENTO"
+   Ordem da recepção: Paciente → Procedimento → Dia e hora → Profissional e sala → Mais opções.
+   A janela abre na hora; as listas carregam dentro dela.
+===================== */
 
- let clientes = []
- try {
-  clientes = await listClientesForSelect()
- } catch (_) {
-  clientes = []
+/** Valor da opção "Outro (escrever)" do procedimento: não é id do catálogo. */
+const PROC_OUTRO = "__outro__"
+
+const AGENDA_CONFIG_PADRAO = { sala_obrigatoria: true, profissional_obrigatorio: true, respiro_sala_minutos: 10, respiro_profissional_minutos: 5 }
+
+/** Id do procedimento do catálogo escolhido na janela (null para "Outro" ou nada). */
+function lerProcedureIdDoForm() {
+ const v = (document.getElementById("procCatalog")?.value || "").trim()
+ return v && v !== PROC_OUTRO ? v : null
+}
+
+/** true enquanto as listas da janela ainda estão carregando (não deixa salvar sem elas). */
+function agendaFormCarregando() {
+ return document.getElementById("agendaForm")?.dataset.carregando === "1"
+}
+
+/**
+ * Escolhe o procedimento na janela: pelo id do catálogo, pelo nome igual a um do catálogo
+ * ou, se não achar, em "Outro (escrever)" com o nome digitado.
+ * `texto` e `duracao` mantêm o que já estava salvo (editar).
+ */
+function definirProcedimentoNoForm({ procedureId = "", nome = "", texto = null, duracao = null, casarNome = true } = {}) {
+ const sel = document.getElementById("procCatalog")
+ const procEl = document.getElementById("proc")
+ if (!sel) return
+ const opcoes = [...sel.options]
+ let alvo = ""
+ if (procedureId && opcoes.some((o) => o.value === procedureId)) alvo = procedureId
+ else if (nome) {
+  const n = normalizarBusca(nome)
+  const achou = casarNome && opcoes.find((o) => o.dataset.name && normalizarBusca(o.dataset.name) === n)
+  alvo = achou ? achou.value : PROC_OUTRO
  }
- const prefillClient = opts.clientId || sessionStorage.getItem("agendaPrefillClientId") || ""
- if (sessionStorage.getItem("agendaPrefillClientId")) sessionStorage.removeItem("agendaPrefillClientId")
- const prefillPlano = opts.planoId || sessionStorage.getItem("agendaPrefillPlanoId") || ""
- if (sessionStorage.getItem("agendaPrefillPlanoId")) sessionStorage.removeItem("agendaPrefillPlanoId")
- const prefillWaitlist = opts.waitlistId || sessionStorage.getItem("agendaPrefillWaitlistId") || ""
- if (sessionStorage.getItem("agendaPrefillWaitlistId")) sessionStorage.removeItem("agendaPrefillWaitlistId")
+ if (!alvo) return
+ sel.value = alvo
+ sel.dispatchEvent(new Event("change"))
+ // A parte síncrona do "change" já rodou: agora vale o que estava salvo.
+ if (alvo === PROC_OUTRO && procEl) procEl.value = nome
+ if (texto && procEl) procEl.value = texto
+ const durEl = document.getElementById("procDuration")
+ if (duracao && durEl) {
+  durEl.value = duracao
+  durEl.dispatchEvent(new Event("change"))
+ }
+}
 
- const members = await getOrgMembers()
- const uid = await agendaUserId()
- const profOptions = (members || []).map((m, i) => {
-  const label = memberLabel(m, i, uid)
-  return `<option value="${m.user_id}">${label}</option>`
- }).join("")
- const profHint = (members || []).length < 2
-  ? `<p class="form-hint">Se a profissional já aceitou o convite e não aparece, fale com o suporte.</p>`
-  : ""
+function htmlFormAgendamento({ modo, data, hora, duracao = 60, procTexto = "", waitlistId = "", retorno = false, modeloMarcado = true, modeloPct = "" }) {
+ const novo = modo === "novo"
+ const suf = novo ? "" : "Edit"
+ return `
+  <div id="agendaForm" class="agenda-form" data-carregando="1">
+   <div class="agenda-form-bloco">
+    <label for="cliente" class="agenda-form-titulo">Paciente</label>
+    <select id="cliente">
+     <option value="">Carregando pacientes…</option>
+    </select>
+    <p id="agendaModeloAviso" class="form-hint hidden"></p>
+    <button type="button" class="btn-link" id="btnAgendaNovoPaciente" aria-expanded="false" aria-controls="agendaNovoPacienteWrap">Cadastrar paciente agora</button>
+    <div id="agendaNovoPacienteWrap" class="hidden agenda-novo-paciente">
+     <label for="agendaNovoNome">Nome</label>
+     <input type="text" id="agendaNovoNome" autocomplete="name">
+     <label class="field-label" for="agendaNovoPhone">WhatsApp</label>
+     <input type="tel" id="agendaNovoPhone" inputmode="tel" placeholder="(00) 00000-0000" maxlength="15">
+     <button type="button" class="btn-secondary" id="btnAgendaSalvarPaciente">Salvar paciente</button>
+    </div>
+   </div>
 
- // Carregar salas
- let salas = []
- try { salas = await listSalas() } catch (_) {}
- const salaOptions = (salas || []).map(s => `<option value="${s.id}">${(s.nome || "").replace(/</g, "&lt;")}</option>`).join("")
+   <div class="agenda-form-bloco">
+    <label for="procCatalog" class="agenda-form-titulo">Procedimento</label>
+    <select id="procCatalog">
+     <option value="">Carregando procedimentos…</option>
+    </select>
+    <div id="agendaProcOutroWrap" class="hidden">
+     <label for="proc">Nome do procedimento</label>
+     <input id="proc" placeholder="Ex.: Limpeza de pele" value="${escapeAttr(procTexto || "")}">
+    </div>
+    <p id="agendaProcInfo" class="form-hint" aria-live="polite"></p>
+    ${novo ? `<input type="hidden" id="agendaWaitlistId" value="${escapeAttr(waitlistId)}">
+    <div id="agendaEsperaEncaixe" class="agenda-espera-encaixe" aria-live="polite"></div>` : ""}
+   </div>
 
- // Carregar config de respiro
- let config = { sala_obrigatoria: true, profissional_obrigatorio: true, respiro_sala_minutos: 10, respiro_profissional_minutos: 5 }
- try { config = await getAgendaConfig() } catch (_) {}
+   <div class="agenda-form-bloco">
+    <p class="agenda-form-titulo">Dia e hora</p>
+    <div class="agenda-form-linha">
+     <div>
+      <label for="data">Dia</label>
+      <input type="date" id="data" value="${escapeAttr(data || "")}" required>
+     </div>
+     <div>
+      <label for="hora">Hora</label>
+      <input type="time" id="hora" value="${escapeAttr(hora || "")}" required>
+     </div>
+    </div>
+   </div>
 
- let procedures = []
- try { procedures = await listProcedures(true) } catch (_) {}
- const procCatalogOptions = "<option value=\"\">Texto livre</option>" + (procedures || []).map((p) => `<option value="${p.id}" data-name="${(p.name || "").replace(/"/g, "&quot;")}" data-duration="${p.duration_minutes || 60}">${(p.name || "").replace(/</g, "&lt;")}</option>`).join("")
-
- let planos = []
- try { planos = await listPlanosTerapeuticos() } catch (_) { planos = [] }
- const planoOptions = "<option value=\"\">Nenhum — só este horário</option>" + (planos || []).map((pl) =>
-  `<option value="${pl.id}">${(pl.nome || "Plano").replace(/</g, "&lt;")}</option>`
- ).join("")
- const proceduresById = new Map((procedures || []).map((p) => [p.id, p]))
-
- openModal(
-  "Novo agendamento",
-
-  `
-   <label for="data">Data</label>
-   <input type="date" id="data" value="${selectedDate || getTodayStr()}" required>
-
-   <label for="hora">Hora</label>
-   <input type="time" id="hora" value="${horaPrefill}" required>
-
-   <label for="procDuration">Duração (min)</label>
-   <input type="number" id="procDuration" min="5" step="5" value="60" title="Preenchido ao escolher procedimento do catálogo">
-
-   <div class="agenda-modal-availability">
-    <button type="button" id="btnVerDisponiveis" class="btn-secondary">Ver disponibilidade (profissional + sala)</button>
+   <div class="agenda-form-bloco">
+    <p class="agenda-form-titulo">Profissional e sala</p>
     <p id="agendaDisponiveis" class="agenda-disponiveis-msg" aria-live="polite"></p>
+    <label for="profissional">Profissional<span id="agendaProfObrig"></span></label>
+    <select id="profissional">
+     <option value="">Carregando…</option>
+    </select>
+    <div id="agendaProfHint"></div>
+    <p id="agendaProfStatus" class="agenda-prof-status" aria-live="polite"></p>
+    <label for="sala">Sala ou cabine<span id="agendaSalaObrig"></span></label>
+    <select id="sala">
+     <option value="">Carregando…</option>
+    </select>
+    <p id="agendaSalaStatus" class="agenda-sala-status" aria-live="polite"></p>
    </div>
-
-   <label for="sala">Sala/Cabine${config.sala_obrigatoria && (salas || []).length ? " *" : ""}</label>
-   <select id="sala">
-    <option value="">Selecione a sala…</option>
-    ${salaOptions}
-   </select>
-   <p id="agendaSalaStatus" class="agenda-sala-status" aria-live="polite"></p>
-
-   <label for="profissional">Profissional${config.profissional_obrigatorio && (members || []).length ? " *" : ""}</label>
-   <select id="profissional">
-    <option value="">Selecione o profissional…</option>
-    ${profOptions}
-   </select>
-   ${profHint}
-   <p id="agendaProfStatus" class="agenda-prof-status" aria-live="polite"></p>
-   ${htmlQuemVendeuSelect(members, uid, opts.soldByUserId || "")}
-
-   <label for="cliente">Paciente</label>
-   <select id="cliente">
-    <option value="">Selecione o paciente…</option>
-    ${(clientes || []).map(c=>`
-     <option value="${c.id}" ${c.id === prefillClient ? "selected" : ""} data-busca="${[c.phone, c.cpf].filter(Boolean).join(" ").replace(/"/g, "")}" data-modelo="${c.is_paciente_modelo ? "1" : "0"}" data-discount="${c.model_discount_pct != null ? c.model_discount_pct : ""}">${(c.nome || c.name || "").replace(/</g, "&lt;")}${c.is_paciente_modelo ? " (modelo)" : ""}</option>
-    `).join("")}
-   </select>
-   <button type="button" class="btn-link" id="btnAgendaNovoPaciente">Cadastrar paciente agora</button>
-   <div id="agendaNovoPacienteWrap" class="hidden agenda-novo-paciente">
-    <label for="agendaNovoNome">Nome</label>
-    <input type="text" id="agendaNovoNome" autocomplete="name">
-    <label class="field-label" for="agendaNovoPhone">WhatsApp</label>
-    <input type="tel" id="agendaNovoPhone" inputmode="tel" placeholder="(00) 00000-0000" maxlength="15">
-    <button type="button" class="btn-secondary" id="btnAgendaSalvarPaciente">Salvar paciente</button>
-   </div>
-   <div id="agendaModeloWrap" class="agenda-modelo-wrap hidden">
-    <p class="agenda-modelo-title">Paciente modelo</p>
-    <label><input type="checkbox" id="agendaAplicarDescontoModelo" checked> Aplicar desconto modelo neste agendamento</label>
-    <label for="agendaDescontoModeloPct">Desconto neste agendamento (%)</label>
-    <input type="number" id="agendaDescontoModeloPct" min="0" max="100" step="0.5" placeholder="Ex.: 30">
-   </div>
-
-   <label for="procCatalog">Procedimento (catálogo)</label>
-   <select id="procCatalog">${procCatalogOptions}</select>
-
-   <label for="proc">Procedimento (nome ou texto livre)</label>
-   <input id="proc" placeholder="Ex.: Limpeza de pele">
-   <input type="hidden" id="agendaWaitlistId" value="${escapeAttr(prefillWaitlist)}">
-   <div id="agendaEsperaEncaixe" class="agenda-espera-encaixe" aria-live="polite"></div>
 
    <details class="agenda-modal-mais">
-   <summary>Plano, retorno e outras opções</summary>
-   <label for="agendaPlano">Plano terapêutico (opcional)</label>
-   <select id="agendaPlano">${planoOptions}</select>
-   <p id="agendaPlanoPreview" class="agenda-plano-preview"></p>
-   <label class="agenda-plano-sessoes hidden" id="agendaPlanoSessoesWrap">
-    <input type="checkbox" id="agendaPlanoSessoes" checked>
-    Agendar as demais sessões a cada 7 dias (mesmo horário). Conflito pula a sessão.
-   </label>
+    <summary>Mais opções</summary>
+    <label for="procDuration">Duração (minutos)</label>
+    <input type="number" id="procDuration" min="5" step="5" value="${Number(duracao) || 60}">
+    <p class="form-hint">Vem do procedimento. Mude só se este horário for mais curto ou mais longo.</p>
 
-   <div class="agenda-retorno-option">
-    <label><input type="checkbox" id="agendaIsRetorno"> Retorno (não gera receita)</label>
-    <p class="agenda-retorno-hint">Marque para consultas de retorno (ex.: pós-botox). O horário ocupa a agenda, mas não entra no faturamento previsto.</p>
-   </div>
+    <div id="agendaSoldByWrap"></div>
 
-    <p class="agenda-modal-respiro-hint">
-     <strong>Respiro automático:</strong> ${config.respiro_sala_minutos} min para sala, ${config.respiro_profissional_minutos} min para profissional.
-     <br><small>Profissional esporádico com Google: a clínica vê só ocupado/livre (sem o conteúdo da agenda pessoal). Ao salvar, o horário entra no Google dele como “Atendimento na clínica”, com folga para chegar e para o próximo compromisso.</small>
-     <br><small>Selecione o procedimento primeiro para ver só salas e profissionais compatíveis.</small>
-    </p>
-   <div class="agenda-external-block">
-    <label>
+    ${novo ? `<label for="agendaPlano">Plano terapêutico (opcional)</label>
+    <select id="agendaPlano"><option value="">Nenhum — só este horário</option></select>
+    <p id="agendaPlanoPreview" class="agenda-plano-preview"></p>
+    <label class="agenda-plano-sessoes hidden" id="agendaPlanoSessoesWrap">
+     <input type="checkbox" id="agendaPlanoSessoes" checked>
+     Agendar as demais sessões a cada 7 dias (mesmo horário). Conflito pula a sessão.
+    </label>` : ""}
+
+    <div class="agenda-retorno-option">
+     <label><input type="checkbox" id="agendaIsRetorno" ${retorno ? "checked" : ""}> Retorno (não gera receita)</label>
+     <p class="agenda-retorno-hint">Marque para consultas de retorno (ex.: pós-botox). O horário ocupa a agenda, mas não entra no faturamento previsto.</p>
+    </div>
+
+    <div id="agendaModeloWrap${suf}" class="agenda-modelo-wrap hidden">
+     <p class="agenda-modelo-title">Paciente modelo</p>
+     <label><input type="checkbox" id="agendaAplicarDescontoModelo${suf}" ${modeloMarcado ? "checked" : ""}> Aplicar desconto modelo neste agendamento</label>
+     <label for="agendaDescontoModeloPct${suf}">Desconto neste agendamento (%)</label>
+     <input type="number" id="agendaDescontoModeloPct${suf}" min="0" max="100" step="0.5" value="${modeloPct != null ? escapeAttr(String(modeloPct)) : ""}" placeholder="Ex.: 30">
+    </div>
+
+    <p class="agenda-modal-respiro-hint" id="agendaRespiroHint"></p>
+
+    ${novo ? `<div class="agenda-external-block">
+     <label>
       <input type="checkbox" id="onlyExternalBlock">
       Marcar apenas como indisponível (compromisso externo do profissional, sem cliente)
-    </label>
-    <p class="agenda-external-block-hint">
+     </label>
+     <p class="agenda-external-block-hint">
       O horário aparecerá como ocupado na disponibilidade do profissional, mas não criará atendimento na agenda da clínica.
-    </p>
-   </div>
+     </p>
+    </div>` : ""}
    </details>
-  `,
+  </div>
+ `
+}
 
-  createAgenda
- )
+/**
+ * Carrega as listas dentro da janela já aberta e liga o comportamento:
+ * procedimento único com "Outro (escrever)", disponibilidade automática e sugestão
+ * de profissional e sala livres.
+ */
+async function ligarFormAgendamento(ctx = {}) {
+ const { modo, excludeId = null } = ctx
+ const novo = modo === "novo"
+ const suf = novo ? "" : "Edit"
+ const form = document.getElementById("agendaForm")
+ if (!form) return
 
+ const [clientes, members, uid, salas, config, procedures, planos] = await Promise.all([
+  listClientesForSelect().catch(() => []),
+  getOrgMembers().catch(() => []),
+  agendaUserId().catch(() => ""),
+  listSalas().catch(() => []),
+  getAgendaConfig().catch(() => AGENDA_CONFIG_PADRAO),
+  listProcedures(true).catch(() => []),
+  novo ? listPlanosTerapeuticos().catch(() => []) : Promise.resolve([]),
+ ])
+ // Fechou a janela (ou abriu outra) enquanto carregava.
+ if (!form.isConnected) return
+ const cfg = config || AGENDA_CONFIG_PADRAO
+
+ const clienteSelect = document.getElementById("cliente")
+ const procSel = document.getElementById("procCatalog")
+ const procEl = document.getElementById("proc")
+ const outroWrap = document.getElementById("agendaProcOutroWrap")
+ const procInfo = document.getElementById("agendaProcInfo")
  const dataEl = document.getElementById("data")
  const horaEl = document.getElementById("hora")
  const profEl = document.getElementById("profissional")
  const salaEl = document.getElementById("sala")
- const procCatalogEl = document.getElementById("procCatalog")
- const procEl = document.getElementById("proc")
- const procDurationEl = document.getElementById("procDuration")
- const clienteSelect = document.getElementById("cliente")
- const modeloWrap = document.getElementById("agendaModeloWrap")
- const descontoModeloPctEl = document.getElementById("agendaDescontoModeloPct")
+ const durEl = document.getElementById("procDuration")
 
+ // Paciente
+ const opcaoCliente = (c) => `<option value="${escapeAttr(c.id)}" ${c.id === ctx.clienteId ? "selected" : ""} data-busca="${escapeAttr([c.phone, c.cpf].filter(Boolean).join(" ").replace(/"/g, ""))}" data-modelo="${c.is_paciente_modelo ? "1" : "0"}" data-discount="${c.model_discount_pct != null ? escapeAttr(String(c.model_discount_pct)) : ""}">${escapeHtml(c.nome || c.name || "")}${c.is_paciente_modelo ? " (modelo)" : ""}</option>`
+ // Editar não tem opção vazia (o horário sempre tem paciente).
+ clienteSelect.innerHTML = (novo ? `<option value="">Escolha a paciente…</option>` : "") + (clientes || []).map(opcaoCliente).join("")
+
+ const modeloWrap = document.getElementById(`agendaModeloWrap${suf}`)
+ const descontoModeloPctEl = document.getElementById(`agendaDescontoModeloPct${suf}`)
+ const modeloAviso = document.getElementById("agendaModeloAviso")
  function updateModeloWrap() {
   const opt = clienteSelect?.selectedOptions?.[0]
   const isModelo = opt?.dataset?.modelo === "1"
   if (modeloWrap) modeloWrap.classList.toggle("hidden", !isModelo)
+  if (modeloAviso) {
+   modeloAviso.classList.toggle("hidden", !isModelo)
+   modeloAviso.textContent = isModelo ? "Paciente modelo: o desconto dela está em “Mais opções”." : ""
+  }
   if (isModelo && descontoModeloPctEl && opt?.dataset?.discount !== undefined && opt.dataset.discount !== "") {
    descontoModeloPctEl.value = opt.dataset.discount
   }
  }
- if (clienteSelect) {
-  tornarSelectBuscavel(clienteSelect, { placeholder: "Digite o nome ou telefone…" })
-  clienteSelect.addEventListener("change", updateModeloWrap)
-  updateModeloWrap()
-  bindAgendaCadastroRapido(clienteSelect)
- }
+ tornarSelectBuscavel(clienteSelect, { placeholder: "Digite o nome ou telefone…" })
+ clienteSelect.addEventListener("change", updateModeloWrap)
+ updateModeloWrap()
+ bindAgendaCadastroRapido(clienteSelect)
 
- const planoEl = document.getElementById("agendaPlano")
- const planoPreviewEl = document.getElementById("agendaPlanoPreview")
- const planoSessoesWrap = document.getElementById("agendaPlanoSessoesWrap")
- function refreshPlanoPreview() {
-  const plano = (planos || []).find((p) => p.id === planoEl?.value)
-  if (!plano) {
-   if (planoPreviewEl) planoPreviewEl.textContent = ""
-   if (planoSessoesWrap) planoSessoesWrap.classList.add("hidden")
+ // Procedimento: um campo só (catálogo com busca + "Outro (escrever)")
+ const opcaoProc = (p) => `<option value="${escapeAttr(p.id)}" data-name="${escapeAttr(p.name || "")}" data-duration="${Number(p.duration_minutes) || 60}">${escapeHtml(p.name || "")}</option>`
+ procSel.innerHTML = `<option value="">Escolha o procedimento…</option>`
+  + `<option value="${PROC_OUTRO}" data-busca="outro escrever texto livre">Outro (escrever)</option>`
+  + (procedures || []).map(opcaoProc).join("")
+ tornarSelectBuscavel(procSel, { placeholder: "Digite o procedimento…", vazio: "Nenhum procedimento com esse nome. Escolha “Outro (escrever)”." })
+
+ function atualizarInfoProc() {
+  if (!procInfo) return
+  const v = procSel.value
+  const min = Number(durEl?.value) || 60
+  procInfo.textContent = v ? `Duração: ${min} min. Para mudar, abra “Mais opções”.` : ""
+ }
+ // Editar: ao abrir, não refiltra (não some com a profissional/sala já salvas).
+ let montando = true
+ procSel.addEventListener("change", async () => {
+  const v = procSel.value
+  const outro = v === PROC_OUTRO
+  outroWrap?.classList.toggle("hidden", !outro)
+  if (outro) {
+   if (procEl?.dataset.doCatalogo === "1") procEl.value = ""
+   if (procEl) procEl.dataset.doCatalogo = ""
+   if (!montando && procEl) procEl.focus()
+  } else if (v) {
+   const opt = procSel.selectedOptions[0]
+   if (procEl) {
+    procEl.value = opt?.dataset.name || opt?.textContent || ""
+    procEl.dataset.doCatalogo = "1"
+   }
+   if (durEl) durEl.value = opt?.dataset.duration || 60
+  } else {
+   if (procEl) procEl.value = ""
+   if (durEl) durEl.value = 60
+  }
+  atualizarInfoProc()
+  agendarDisponibilidade()
+  if (novo || !montando) {
+   await filterSalasAndProfsByProcedure(lerProcedureIdDoForm() || "", salaEl, profEl, salas, members)
+   agendarDisponibilidade()
+  }
+  if (novo) await preencherEsperaEncaixeNoModal()
+ })
+ if (procEl) procEl.addEventListener("change", () => { if (novo) preencherEsperaEncaixeNoModal() })
+
+ // Profissional e sala
+ const profObrig = cfg.profissional_obrigatorio && (members || []).length
+ const salaObrig = cfg.sala_obrigatoria && (salas || []).length
+ document.getElementById("agendaProfObrig").textContent = profObrig ? " *" : ""
+ document.getElementById("agendaSalaObrig").textContent = salaObrig ? " *" : ""
+ profEl.innerHTML = `<option value="">Escolha a profissional…</option>` + (members || []).map((m, i) => `<option value="${escapeAttr(m.user_id)}">${escapeHtml(memberLabel(m, i, uid))}</option>`).join("")
+ salaEl.innerHTML = (salas || []).length
+  ? `<option value="">Escolha a sala…</option>` + salas.map((s) => `<option value="${escapeAttr(s.id)}">${escapeHtml(s.nome || "")}</option>`).join("")
+  : `<option value="">Nenhuma sala cadastrada</option>`
+ if ((members || []).length < 2) {
+  document.getElementById("agendaProfHint").innerHTML = `<p class="form-hint">Se a profissional já aceitou o convite e não aparece, fale com o suporte.</p>`
+ }
+ if (ctx.professionalId && [...profEl.options].some((o) => o.value === ctx.professionalId)) profEl.value = ctx.professionalId
+ if (ctx.salaId && [...salaEl.options].some((o) => o.value === ctx.salaId)) salaEl.value = ctx.salaId
+
+ // "Mais opções"
+ document.getElementById("agendaSoldByWrap").innerHTML = htmlQuemVendeuSelect(members, uid, ctx.soldByUserId || "")
+ document.getElementById("agendaRespiroHint").innerHTML = `<strong>Respiro automático:</strong> ${Number(cfg.respiro_sala_minutos) || 0} min para sala, ${Number(cfg.respiro_profissional_minutos) || 0} min para profissional.`
+  + (novo
+   ? `<br><small>Profissional esporádico com Google: a clínica vê só ocupado/livre (sem o conteúdo da agenda pessoal). Ao salvar, o horário entra no Google dele como “Atendimento na clínica”, com folga para chegar e para o próximo compromisso.</small>`
+   : `<br><small>Agenda pessoal (Google): só aparece ocupado, sem detalhes. O horário da clínica também ocupa o Google dele, com tempo de deslocamento.</small>`)
+
+ // Disponibilidade automática: muda procedimento, dia, hora ou duração → confere sozinha.
+ let profSugerido = false
+ let salaSugerida = false
+ let seqDisp = 0
+ let timerDisp = null
+ function agendarDisponibilidade() {
+  clearTimeout(timerDisp)
+  timerDisp = setTimeout(() => { atualizarDisponibilidade() }, 250)
+ }
+ async function atualizarDisponibilidade() {
+  const meu = ++seqDisp
+  const msg = document.getElementById("agendaDisponiveis")
+  if (!msg || !form.isConnected) return
+  const date = dataEl?.value
+  const time = horaEl?.value
+  if (!date || !time) {
+   msg.textContent = "Escolha o dia e a hora para ver quem está livre."
+   msg.className = "agenda-disponiveis-msg"
    return
   }
-  const sessoes = expandPlanoSessoes(plano.procedimentos, proceduresById)
-  if (planoPreviewEl) {
-   const nomes = sessoes.map((s, i) => `${i + 1}. ${s.procedimento || "procedimento"}`).join(" · ")
-   planoPreviewEl.textContent = sessoes.length
-    ? `${sessoes.length} sessão(ões): ${nomes}`
-    : "Este plano ainda não tem procedimentos."
-  }
-  if (planoSessoesWrap) planoSessoesWrap.classList.toggle("hidden", sessoes.length < 2)
-  const first = sessoes[0]
-  if (first?.procedure_id && procCatalogEl) {
-   procCatalogEl.value = first.procedure_id
-   procCatalogEl.dispatchEvent(new Event("change"))
-  }
- }
- if (planoEl) planoEl.addEventListener("change", refreshPlanoPreview)
-
- if (procCatalogEl) {
-  procCatalogEl.onchange = async () => {
-   const opt = procCatalogEl.options[procCatalogEl.selectedIndex]
-   if (opt && opt.value) {
-    if (procEl) procEl.value = (opt.dataset.name || opt.textContent || "").replace(/&quot;/g, '"')
-    if (procDurationEl) procDurationEl.value = opt.dataset.duration || 60
-   } else {
-    if (procEl) procEl.value = ""
-    if (procDurationEl) procDurationEl.value = 60
+  const duration = Number(durEl?.value) || 60
+  const procedureId = lerProcedureIdDoForm()
+  msg.textContent = "Vendo quem está livre nesse horário…"
+  msg.className = "agenda-disponiveis-msg"
+  let profIds = []
+  let salasLivres = []
+  try {
+   ;[profIds, salasLivres] = await Promise.all([
+    getAvailableProfessionals(date, time, duration, procedureId),
+    (salas || []).length ? getAvailableSalas(date, time, duration, excludeId, procedureId) : Promise.resolve([]),
+   ])
+  } catch (_) {
+   if (meu === seqDisp && form.isConnected) {
+    msg.textContent = "Não deu para ver quem está livre agora. Pode escolher e salvar: a agenda confere antes de gravar."
+    msg.className = "agenda-disponiveis-msg"
    }
-   refreshDisponiveis(dataEl, horaEl, profEl, salaEl, procDurationEl)
-   await filterSalasAndProfsByProcedure(procCatalogEl.value, salaEl, profEl, salas, members)
-   await preencherEsperaEncaixeNoModal()
+   return
   }
- }
- const btnDisp = document.getElementById("btnVerDisponiveis")
- if (btnDisp) btnDisp.onclick = () => refreshDisponiveis(dataEl, horaEl, profEl, salaEl, procDurationEl)
- if (profEl) profEl.onchange = () => refreshProfStatus(profEl, dataEl, horaEl, procDurationEl)
- if (salaEl) salaEl.onchange = () => refreshSalaStatus(salaEl, dataEl, horaEl, procDurationEl)
- if (dataEl) dataEl.addEventListener("change", () => {
-  refreshDisponiveis(dataEl, horaEl, profEl, salaEl, procDurationEl)
-  preencherEsperaEncaixeNoModal()
- })
- if (horaEl) horaEl.addEventListener("change", () => {
-  refreshDisponiveis(dataEl, horaEl, profEl, salaEl, procDurationEl)
-  preencherEsperaEncaixeNoModal()
- })
- if (procEl) procEl.addEventListener("change", () => preencherEsperaEncaixeNoModal())
+  if (meu !== seqDisp || !form.isConnected) return
 
- if (prefillPlano && planoEl) {
-  const hasPlano = [...planoEl.options].some((o) => o.value === prefillPlano)
-  if (hasPlano) {
-   planoEl.value = prefillPlano
-   const mais = document.querySelector(".agenda-modal-mais")
+  const profOpcoes = [...profEl.options].map((o) => o.value).filter(Boolean)
+  const salaOpcoes = [...salaEl.options].map((o) => o.value).filter(Boolean)
+  const profsLivres = (profIds || []).filter((id) => profOpcoes.includes(id))
+  const salasL = (salasLivres || []).filter((s) => salaOpcoes.includes(s.id))
+  const salaIdsLivres = salasL.map((s) => s.id)
+
+  // Sugere quem está livre, sem passar por cima do que a recepção escolheu.
+  if ((!profEl.value || (profSugerido && !profsLivres.includes(profEl.value))) && profsLivres.length) {
+   profEl.value = profsLivres[0]
+   profSugerido = true
+  }
+  if ((!salaEl.value || (salaSugerida && !salaIdsLivres.includes(salaEl.value))) && salaIdsLivres.length) {
+   salaEl.value = salaIdsLivres[0]
+   salaSugerida = true
+  }
+
+  const nomeOpcao = (sel, v) => [...sel.options].find((o) => o.value === v)?.textContent?.trim() || ""
+  const partes = []
+  if (profOpcoes.length) {
+   partes.push(profsLivres.length
+    ? `Profissionais livres: ${escapeHtml(profsLivres.map((id) => nomeOpcao(profEl, id)).join(", "))}.`
+    : "Nenhuma profissional livre nesse horário.")
+  }
+  if (salaOpcoes.length) {
+   partes.push(salasL.length
+    ? `Salas livres: ${escapeHtml(salasL.map((s) => s.nome).join(", "))}.`
+    : "Nenhuma sala livre nesse horário.")
+  }
+  const faltaAlgo = (profOpcoes.length && !profsLivres.length) || (salaOpcoes.length && !salasL.length)
+  if (faltaAlgo) partes.push("Tente outra hora ou outro dia.")
+  else if (profSugerido || salaSugerida) partes.push("Já deixamos escolhido quem está livre. Pode trocar.")
+  msg.innerHTML = partes.join(" ")
+  msg.className = "agenda-disponiveis-msg " + (faltaAlgo ? "agenda-disponiveis-empty" : "agenda-disponiveis-ok")
+
+  refreshProfStatus(profEl, dataEl, horaEl, durEl, excludeId)
+  refreshSalaStatus(salaEl, dataEl, horaEl, durEl, excludeId)
+ }
+
+ profEl.addEventListener("change", () => {
+  profSugerido = false
+  refreshProfStatus(profEl, dataEl, horaEl, durEl, excludeId)
+ })
+ salaEl.addEventListener("change", () => {
+  salaSugerida = false
+  refreshSalaStatus(salaEl, dataEl, horaEl, durEl, excludeId)
+ })
+ ;[dataEl, horaEl].forEach((el) => el?.addEventListener("change", () => {
+  agendarDisponibilidade()
+  if (novo) preencherEsperaEncaixeNoModal()
+ }))
+ durEl?.addEventListener("change", () => { atualizarInfoProc(); agendarDisponibilidade() })
+
+ // Plano terapêutico (só no novo)
+ const planoEl = document.getElementById("agendaPlano")
+ if (novo && planoEl) {
+  const proceduresById = new Map((procedures || []).map((p) => [p.id, p]))
+  planoEl.innerHTML = `<option value="">Nenhum — só este horário</option>` + (planos || []).map((pl) =>
+   `<option value="${escapeAttr(pl.id)}">${escapeHtml(pl.nome || "Plano")}</option>`
+  ).join("")
+  const planoPreviewEl = document.getElementById("agendaPlanoPreview")
+  const planoSessoesWrap = document.getElementById("agendaPlanoSessoesWrap")
+  const refreshPlanoPreview = () => {
+   const plano = (planos || []).find((p) => p.id === planoEl.value)
+   if (!plano) {
+    if (planoPreviewEl) planoPreviewEl.textContent = ""
+    if (planoSessoesWrap) planoSessoesWrap.classList.add("hidden")
+    return
+   }
+   const sessoes = expandPlanoSessoes(plano.procedimentos, proceduresById)
+   if (planoPreviewEl) {
+    const nomes = sessoes.map((s, i) => `${i + 1}. ${s.procedimento || "procedimento"}`).join(" · ")
+    planoPreviewEl.textContent = sessoes.length
+     ? `${sessoes.length} sessão(ões): ${nomes}`
+     : "Este plano ainda não tem procedimentos."
+   }
+   if (planoSessoesWrap) planoSessoesWrap.classList.toggle("hidden", sessoes.length < 2)
+   const first = sessoes[0]
+   if (first?.procedure_id) definirProcedimentoNoForm({ procedureId: first.procedure_id })
+  }
+  planoEl.addEventListener("change", refreshPlanoPreview)
+  if (ctx.planoId && [...planoEl.options].some((o) => o.value === ctx.planoId)) {
+   planoEl.value = ctx.planoId
+   const mais = form.querySelector(".agenda-modal-mais")
    if (mais) mais.open = true
    refreshPlanoPreview()
   }
  }
- if (opts.procedureId && procCatalogEl) {
-  procCatalogEl.value = opts.procedureId
-  if (typeof procCatalogEl.onchange === "function") await procCatalogEl.onchange()
- } else if (opts.procedimento && procEl) {
-  procEl.value = opts.procedimento
+
+ // Procedimento vindo de fora (ficha, lista de espera, plano) ou já salvo (editar).
+ if (ctx.procedureId || ctx.procedimento) {
+  definirProcedimentoNoForm({
+   procedureId: ctx.procedureId || "",
+   nome: ctx.procedimento || "",
+   texto: novo ? null : (ctx.procedimento || null),
+   duracao: novo ? null : (ctx.duracao || null),
+   casarNome: novo,
+  })
  }
- if (opts.professionalId && profEl) {
-  const has = [...profEl.options].some((o) => o.value === opts.professionalId)
-  if (has) profEl.value = opts.professionalId
- }
- await preencherEsperaEncaixeNoModal()
+ montando = false
+
+ form.dataset.carregando = ""
+ atualizarInfoProc()
+ await atualizarDisponibilidade()
+ if (novo) await preencherEsperaEncaixeNoModal()
+}
+
+async function openCreateModal(opts = {}){
+ try {
+  if (opts.date) selectedDate = opts.date
+  const prefillClient = opts.clientId || sessionStorage.getItem("agendaPrefillClientId") || ""
+  if (sessionStorage.getItem("agendaPrefillClientId")) sessionStorage.removeItem("agendaPrefillClientId")
+  const prefillPlano = opts.planoId || sessionStorage.getItem("agendaPrefillPlanoId") || ""
+  if (sessionStorage.getItem("agendaPrefillPlanoId")) sessionStorage.removeItem("agendaPrefillPlanoId")
+  const prefillWaitlist = opts.waitlistId || sessionStorage.getItem("agendaPrefillWaitlistId") || ""
+  if (sessionStorage.getItem("agendaPrefillWaitlistId")) sessionStorage.removeItem("agendaPrefillWaitlistId")
+
+  // Abre na hora; as listas carregam dentro da janela.
+  openModal(
+   "Novo agendamento",
+   htmlFormAgendamento({
+    modo: "novo",
+    data: selectedDate || getTodayStr(),
+    hora: opts.hora || "09:00",
+    waitlistId: prefillWaitlist,
+   }),
+   createAgenda
+  )
+  await ligarFormAgendamento({
+   modo: "novo",
+   clienteId: prefillClient,
+   professionalId: opts.professionalId || "",
+   procedureId: opts.procedureId || "",
+   procedimento: opts.procedimento || "",
+   planoId: prefillPlano,
+   soldByUserId: opts.soldByUserId || "",
+  })
  } catch (err) {
   console.error("[AGENDA] abrir novo horário", err)
   toast(err?.message || "Não foi possível abrir o agendamento.")
@@ -1419,10 +1634,14 @@ async function openCreateModal(opts = {}){
 
 function bindAgendaCadastroRapido(clienteSelect) {
   const wrap = document.getElementById("agendaNovoPacienteWrap")
+  const btnAbrir = document.getElementById("btnAgendaNovoPaciente")
   bindPhoneMask(document.getElementById("agendaNovoPhone"))
-  document.getElementById("btnAgendaNovoPaciente")?.addEventListener("click", (e) => {
+  btnAbrir?.addEventListener("click", (e) => {
     e.preventDefault()
     wrap?.classList.toggle("hidden")
+    const aberto = !wrap?.classList.contains("hidden")
+    btnAbrir.setAttribute("aria-expanded", aberto ? "true" : "false")
+    if (aberto) document.getElementById("agendaNovoNome")?.focus()
   })
   document.getElementById("btnAgendaSalvarPaciente")?.addEventListener("click", async (e) => {
     e.preventDefault()
@@ -1441,6 +1660,7 @@ function bindAgendaCadastroRapido(clienteSelect) {
       opt.selected = true
       clienteSelect.appendChild(opt)
       wrap?.classList.add("hidden")
+      btnAbrir?.setAttribute("aria-expanded", "false")
       clienteSelect.dispatchEvent(new Event("change"))
       toast("Paciente cadastrado. Confira o horário e salve.")
     } catch (err) {
@@ -1449,81 +1669,46 @@ function bindAgendaCadastroRapido(clienteSelect) {
   })
 }
 
-/** Filtra dropdowns de sala e profissional pelo procedimento selecionado (sala suporta tipo; profissional realiza). */
+/**
+ * Filtra as listas de sala e profissional pelo procedimento (sala que suporta o tipo; profissional que realiza).
+ * Mantém o que já estava escolhido quando continua compatível.
+ */
 async function filterSalasAndProfsByProcedure(procedureId, salaEl, profEl, salas, members) {
   if (!salaEl || !profEl) return
   const allSalas = salas || []
   const allMembers = members || []
-  const emptyOptionSala = '<option value="">Selecione a sala…</option>'
-  const emptyOptionProf = '<option value="">Selecione o profissional…</option>'
+  const salaAntes = salaEl.value
+  const profAntes = profEl.value
+  const emptyOptionSala = allSalas.length ? '<option value="">Escolha a sala…</option>' : '<option value="">Nenhuma sala cadastrada</option>'
+  const emptyOptionProf = '<option value="">Escolha a profissional…</option>'
   const uid = await agendaUserId()
-  if (!procedureId || procedureId.trim() === "") {
-    salaEl.innerHTML = emptyOptionSala + allSalas.map(s => `<option value="${s.id}">${(s.nome || "").replace(/</g, "&lt;")}</option>`).join("")
-    profEl.innerHTML = emptyOptionProf + allMembers.map((m, i) => {
-      return `<option value="${m.user_id}">${memberLabel(m, i, uid)}</option>`
-    }).join("")
-    return
-  }
   let salasFiltradas = allSalas
-  try {
-    const proc = await getProcedure(procedureId)
-    const tipo = proc?.tipo_procedimento || null
-    if (tipo) salasFiltradas = await listSalasQueSuportamTipo(tipo)
-  } catch (_) {
-    salasFiltradas = allSalas
+  let membersFiltrados = allMembers
+  if (procedureId && procedureId.trim() !== "") {
+    try {
+      const proc = await getProcedure(procedureId)
+      const tipo = proc?.tipo_procedimento || null
+      if (tipo) salasFiltradas = await listSalasQueSuportamTipo(tipo)
+    } catch (_) {
+      salasFiltradas = allSalas
+    }
+    let profIds = null
+    try {
+      profIds = await getProfessionalIdsWhoCanDoProcedure(procedureId)
+    } catch (_) {
+      profIds = null
+    }
+    if (profIds && profIds.length > 0) membersFiltrados = allMembers.filter(m => profIds.includes(m.user_id))
   }
-  let profIds = null
-  try {
-    profIds = await getProfessionalIdsWhoCanDoProcedure(procedureId)
-  } catch (_) {
-    profIds = null
-  }
-  const membersFiltrados = profIds && profIds.length > 0 ? allMembers.filter(m => profIds.includes(m.user_id)) : allMembers
-  salaEl.innerHTML = emptyOptionSala + salasFiltradas.map(s => `<option value="${s.id}">${(s.nome || "").replace(/</g, "&lt;")}</option>`).join("")
+  // O usuário pode ter trocado a escolha enquanto a consulta rodava.
+  const salaAtual = salaEl.value || salaAntes
+  const profAtual = profEl.value || profAntes
+  salaEl.innerHTML = emptyOptionSala + salasFiltradas.map(s => `<option value="${escapeAttr(s.id)}">${escapeHtml(s.nome || "")}</option>`).join("")
   profEl.innerHTML = emptyOptionProf + membersFiltrados.map((m, i) => {
-    return `<option value="${m.user_id}">${memberLabel(m, i, uid)}</option>`
+    return `<option value="${escapeAttr(m.user_id)}">${escapeHtml(memberLabel(m, i, uid))}</option>`
   }).join("")
-}
-
-async function refreshDisponiveis(dataEl, horaEl, profEl, salaEl, procDurationEl) {
- const msg = document.getElementById("agendaDisponiveis")
- if (!msg) return
- const date = dataEl?.value
- const time = horaEl?.value
- if (!date || !time) {
-  msg.textContent = "Informe data e hora."
-  return
- }
- const duration = procDurationEl?.value ? Number(procDurationEl.value) : 60
- const procCatalogEl = document.getElementById("procCatalog")
- const procedureId = procCatalogEl?.value?.trim() || null
- msg.textContent = "Verificando…"
- try {
-  const members = await getOrgMembers()
-  const uid = await agendaUserId()
-  const ids = await getAvailableProfessionals(date, time, duration, procedureId)
-  const profNames = ids.map(id => {
-   const m = members.find(m => m.user_id === id)
-   return m ? memberLabel(m, 0, uid) : (id || "").slice(0, 8) + "…"
-  })
-  const salasDisponiveis = await getAvailableSalas(date, time, duration, null, procedureId)
-  const salaNames = salasDisponiveis.map(s => s.nome)
-
-  let text = ""
-  if (profNames.length) text += `Profissionais: ${profNames.join(", ")}`
-  else text += "Nenhum profissional disponível"
-  text += " | "
-  if (salaNames.length) text += `Salas: ${salaNames.join(", ")}`
-  else text += "Nenhuma sala disponível"
-
-  msg.textContent = text
-  msg.className = "agenda-disponiveis-msg " + ((profNames.length && salaNames.length) ? "agenda-disponiveis-ok" : "agenda-disponiveis-empty")
- } catch (e) {
-  msg.textContent = "Erro ao verificar disponibilidade."
-  msg.className = "agenda-disponiveis-msg"
- }
- if (profEl) refreshProfStatus(profEl, dataEl, horaEl, procDurationEl)
- if (salaEl) refreshSalaStatus(salaEl, dataEl, horaEl, procDurationEl)
+  if (salaAtual && salasFiltradas.some((s) => s.id === salaAtual)) salaEl.value = salaAtual
+  if (profAtual && membersFiltrados.some((m) => m.user_id === profAtual)) profEl.value = profAtual
 }
 
 /** Monta HTML com botões "Escolher" para cada profissional disponível no horário (para trocar no select). */
@@ -1553,19 +1738,18 @@ async function refreshProfStatus(profEl, dataEl, horaEl, procDurationEl, exclude
   return
  }
  const duration = procDurationEl?.value ? Number(procDurationEl.value) : 60
- const procCatalogEl = document.getElementById("procCatalog")
- const procedureId = procCatalogEl?.value?.trim() || null
+ const procedureId = lerProcedureIdDoForm()
  statusEl.textContent = "Verificando…"
  try {
   const result = await checkProfessionalAvailableWithRespiro(profEl.value, date, time, duration, excludeAgendaId)
   if (result.disponivel) {
-   statusEl.textContent = "Disponível neste horário (incluindo intervalo de descanso)."
+   statusEl.textContent = "Livre nesse horário (já contando o intervalo de descanso)."
    statusEl.className = "agenda-prof-status agenda-prof-ok"
   } else {
    const c = result.conflito
    const conflitoText = formatConflitoHtml(c)
    const disponiveisBtns = await buildDisponiveisButtons(date, time, duration, procedureId, profEl, dataEl, horaEl, procDurationEl, excludeAgendaId)
-   statusEl.innerHTML = `<strong>Indisponível:</strong> ${conflitoText}. ${disponiveisBtns ? `<span class="agenda-prof-disponiveis-label">Disponíveis neste horário:</span> ${disponiveisBtns}` : ""}`
+   statusEl.innerHTML = `<strong>Ocupada nesse horário:</strong> ${conflitoText}. ${disponiveisBtns ? `<span class="agenda-prof-disponiveis-label">Livres nesse horário (toque para trocar):</span> ${disponiveisBtns}` : "Escolha outra profissional ou outra hora."}`
    statusEl.className = "agenda-prof-status agenda-prof-busy"
    statusEl.querySelectorAll(".agenda-prof-disponivel-btn").forEach((btn) => {
     btn.onclick = () => {
@@ -1596,11 +1780,11 @@ async function refreshSalaStatus(salaEl, dataEl, horaEl, procDurationEl, exclude
  try {
   const result = await checkSalaAvailable(salaEl.value, date, time, duration, excludeAgendaId)
   if (result.disponivel) {
-   statusEl.textContent = "Sala disponível neste horário (incluindo tempo de organização)."
+   statusEl.textContent = "Sala livre nesse horário (já contando o tempo de arrumar)."
    statusEl.className = "agenda-sala-status agenda-sala-ok"
   } else {
    const c = result.conflito
-   statusEl.innerHTML = `<strong>Sala ocupada:</strong> ${formatConflitoHtml(c, "de organização")}`
+   statusEl.innerHTML = `<strong>Sala ocupada nesse horário:</strong> ${formatConflitoHtml(c, "de organização")}. Escolha outra sala ou outra hora.`
    statusEl.className = "agenda-sala-status agenda-sala-busy"
   }
  } catch (e) {
@@ -1869,9 +2053,7 @@ async function openSlotPanel(id){
 
 
 async function openEditModal(id){
-
  try{
-
   const { data, error } =
    await supabase
     .from("agenda")
@@ -1881,141 +2063,35 @@ async function openEditModal(id){
 
   if(error || !data) return
 
-  let clientes = []
-  try {
-   clientes = await listClientesForSelect()
-  } catch (_) {
-   clientes = []
-  }
-
-  const members = await getOrgMembers()
-  const uidEdit = await agendaUserId()
-  const profOptionsEdit = (members || []).map((m, i) => {
-   const label = memberLabel(m, i, uidEdit)
-   const sel = data.user_id === m.user_id ? " selected" : ""
-   return `<option value="${m.user_id}"${sel}>${label}</option>`
-  }).join("")
-
-  // Carregar salas
-  let salas = []
-  try { salas = await listSalas() } catch (_) {}
-  const salaOptionsEdit = (salas || []).map(s => {
-   const sel = data.sala_id === s.id ? " selected" : ""
-   return `<option value="${s.id}"${sel}>${(s.nome || "").replace(/</g, "&lt;")}</option>`
-  }).join("")
-
-  // Carregar config de respiro
-  let config = { sala_obrigatoria: true, profissional_obrigatorio: true, respiro_sala_minutos: 10, respiro_profissional_minutos: 5 }
-  try { config = await getAgendaConfig() } catch (_) {}
-
-  let procedures = []
-  try { procedures = await listProcedures(true) } catch (_) {}
-  const procDuration = data.duration_minutes || 60
-  const procCatalogOptionsEdit = "<option value=\"\">Texto livre</option>" + (procedures || []).map((p) => {
-   const sel = data.procedure_id === p.id ? " selected" : ""
-   return `<option value="${p.id}" data-name="${(p.name || "").replace(/"/g, "&quot;")}" data-duration="${p.duration_minutes || 60}"${sel}>${(p.name || "").replace(/</g, "&lt;")}</option>`
-  }).join("")
-  const procValue = (data.procedimento || "").replace(/"/g, "&quot;").replace(/</g, "&lt;")
-
+  // Mesma janela do "Novo agendamento"; abre na hora e as listas carregam dentro dela.
   openModal(
    "Editar agendamento",
-
-   `
-    <label for="data">Data</label>
-    <input type="date" id="data" value="${data.data}">
-
-    <label for="hora">Hora</label>
-    <input type="time" id="hora" value="${data.hora || ""}">
-
-    <label for="procDuration">Duração (min)</label>
-    <input type="number" id="procDuration" min="5" step="5" value="${procDuration}">
-
-    <label for="sala">Sala/Cabine${config.sala_obrigatoria ? " *" : ""}</label>
-    <select id="sala">
-     <option value="">Selecione a sala…</option>
-     ${salaOptionsEdit}
-    </select>
-    <p id="agendaSalaStatus" class="agenda-sala-status" aria-live="polite"></p>
-
-    <label for="profissional">Profissional${config.profissional_obrigatorio ? " *" : ""}</label>
-    <select id="profissional">
-     <option value="">Selecione o profissional…</option>
-     ${profOptionsEdit}
-    </select>
-    <p id="agendaProfStatus" class="agenda-prof-status" aria-live="polite"></p>
-    ${htmlQuemVendeuSelect(members, uidEdit, data.sold_by_user_id || "")}
-
-    <label for="cliente">Cliente</label>
-    <select id="cliente">
-     ${(clientes || []).map(c=>`
-      <option value="${c.id}" data-busca="${[c.phone, c.cpf].filter(Boolean).join(" ").replace(/"/g, "")}" data-modelo="${c.is_paciente_modelo ? "1" : "0"}" data-discount="${c.model_discount_pct != null ? c.model_discount_pct : ""}" ${c.id === data.cliente_id ? "selected" : ""}>${(c.nome || c.name || "").replace(/</g, "&lt;")}${c.is_paciente_modelo ? " (modelo)" : ""}</option>
-     `).join("")}
-    </select>
-    <div id="agendaModeloWrapEdit" class="agenda-modelo-wrap hidden">
-     <p class="agenda-modelo-title">Paciente modelo</p>
-     <label><input type="checkbox" id="agendaAplicarDescontoModeloEdit" ${data.is_modelo_agendamento ? "checked" : ""}> Aplicar desconto modelo neste agendamento</label>
-     <label for="agendaDescontoModeloPctEdit">Desconto neste agendamento (%)</label>
-     <input type="number" id="agendaDescontoModeloPctEdit" min="0" max="100" step="0.5" value="${data.desconto_modelo_pct != null ? data.desconto_modelo_pct : ""}" placeholder="Ex.: 30">
-    </div>
-
-    <label for="procCatalog">Procedimento (catálogo)</label>
-    <select id="procCatalog">${procCatalogOptionsEdit}</select>
-
-    <label for="proc">Procedimento (nome ou texto livre)</label>
-    <input id="proc" value="${procValue}">
-
-    <div class="agenda-retorno-option">
-     <label><input type="checkbox" id="agendaIsRetorno" ${data.is_retorno ? "checked" : ""}> Retorno (não gera receita)</label>
-     <p class="agenda-retorno-hint">Marque para consultas de retorno (ex.: pós-botox). Não entra no faturamento previsto.</p>
-    </div>
-
-    <p class="agenda-modal-respiro-hint">
-     <strong>Respiro automático:</strong> ${config.respiro_sala_minutos} min para sala, ${config.respiro_profissional_minutos} min para profissional.
-     <br><small>Agenda pessoal (Google): só aparece ocupado, sem detalhes. O horário da clínica também ocupa o Google dele, com tempo de deslocamento.</small>
-    </p>
-   `,
-
+   htmlFormAgendamento({
+    modo: "editar",
+    data: data.data,
+    hora: data.hora || "",
+    duracao: data.duration_minutes || 60,
+    procTexto: data.procedimento || "",
+    retorno: !!data.is_retorno,
+    modeloMarcado: !!data.is_modelo_agendamento,
+    modeloPct: data.desconto_modelo_pct != null ? data.desconto_modelo_pct : "",
+   }),
    () => updateAgenda(id)
   )
-
-  const clienteSelectEdit = document.getElementById("cliente")
-  const modeloWrapEdit = document.getElementById("agendaModeloWrapEdit")
-  const descontoModeloPctEditEl = document.getElementById("agendaDescontoModeloPctEdit")
-  function updateModeloWrapEdit() {
-   const opt = clienteSelectEdit?.selectedOptions?.[0]
-   const isModelo = opt?.dataset?.modelo === "1"
-   if (modeloWrapEdit) modeloWrapEdit.classList.toggle("hidden", !isModelo)
-   if (isModelo && descontoModeloPctEditEl && opt?.dataset?.discount !== undefined && opt.dataset.discount !== "") {
-    descontoModeloPctEditEl.value = opt.dataset.discount
-   }
-  }
-  if (clienteSelectEdit) {
-   tornarSelectBuscavel(clienteSelectEdit, { placeholder: "Digite o nome ou telefone…" })
-   clienteSelectEdit.addEventListener("change", updateModeloWrapEdit)
-   updateModeloWrapEdit()
-  }
-
-  // Bind events para verificação em tempo real
-  const dataEl = document.getElementById("data")
-  const horaEl = document.getElementById("hora")
-  const profEl = document.getElementById("profissional")
-  const salaEl = document.getElementById("sala")
-  const procDurationEl = document.getElementById("procDuration")
-
-  if (profEl) profEl.onchange = () => refreshProfStatus(profEl, dataEl, horaEl, procDurationEl, id)
-  if (salaEl) salaEl.onchange = () => refreshSalaStatus(salaEl, dataEl, horaEl, procDurationEl, id)
-  if (dataEl) dataEl.addEventListener("change", () => {
-   refreshProfStatus(profEl, dataEl, horaEl, procDurationEl, id)
-   refreshSalaStatus(salaEl, dataEl, horaEl, procDurationEl, id)
+  await ligarFormAgendamento({
+   modo: "editar",
+   excludeId: id,
+   clienteId: data.cliente_id || "",
+   professionalId: data.user_id || "",
+   salaId: data.sala_id || "",
+   procedureId: data.procedure_id || "",
+   procedimento: data.procedimento || "",
+   duracao: data.duration_minutes || null,
+   soldByUserId: data.sold_by_user_id || "",
   })
-  if (horaEl) horaEl.addEventListener("change", () => {
-   refreshProfStatus(profEl, dataEl, horaEl, procDurationEl, id)
-   refreshSalaStatus(salaEl, dataEl, horaEl, procDurationEl, id)
-  })
-
  }catch(err){
-
   console.error("[AGENDA] erro edit", err)
+  toast(err?.message || "Não foi possível abrir o agendamento.")
  }
 }
 
@@ -2904,6 +2980,10 @@ async function insertAgendaRow(payload) {
 ===================== */
 
 async function createAgenda(){
+ if (agendaFormCarregando()) {
+  toast("Espere um instante: as listas ainda estão carregando.")
+  return
+ }
 
  const dataInput = document.getElementById("data")
  const horaInput = document.getElementById("hora")
@@ -2911,7 +2991,6 @@ async function createAgenda(){
  const procInput = document.getElementById("proc")
  const salaInput = document.getElementById("sala")
  const profissionalInput = document.getElementById("profissional")
- const procCatalogEl = document.getElementById("procCatalog")
  const procDurationEl = document.getElementById("procDuration")
  const onlyExternalBlockEl = document.getElementById("onlyExternalBlock")
 
@@ -2980,7 +3059,7 @@ async function createAgenda(){
   }
 
   // Validar disponibilidade de profissional com respiro
-  const procedureIdCreate = procCatalogEl && procCatalogEl.value ? procCatalogEl.value : null
+  const procedureIdCreate = lerProcedureIdDoForm()
   if (profissionalId) {
    const profCheck = await checkProfessionalAvailableWithRespiro(profissionalId, dataInput.value, horaInput.value, durationMinutes)
    if (!profCheck.disponivel) {
@@ -3052,7 +3131,7 @@ async function createAgenda(){
 
   const clienteId = (clienteInput.value || "").trim()
   if (!procInput?.value?.trim() && !procedureId) {
-    toast("Informe o procedimento (catálogo ou texto).")
+    toast("Escolha o procedimento (ou “Outro” e escreva o nome).")
     return
   }
   if (!dataInput.value || !horaInput.value) {
@@ -3153,12 +3232,15 @@ async function createAgenda(){
 
 
 async function updateAgenda(id){
+ if (agendaFormCarregando()) {
+  toast("Espere um instante: as listas ainda estão carregando.")
+  return
+ }
 
  const dataInput = document.getElementById("data")
  const horaInput = document.getElementById("hora")
  const clienteInput = document.getElementById("cliente")
  const procInput = document.getElementById("proc")
- const procCatalogEl = document.getElementById("procCatalog")
  const procDurationEl = document.getElementById("procDuration")
  const profissionalInput = document.getElementById("profissional")
  const salaInput = document.getElementById("sala")
@@ -3179,8 +3261,7 @@ async function updateAgenda(id){
   }
 
   // Validar disponibilidade de profissional com respiro
-  const procCatalogElEdit = document.getElementById("procCatalog")
-  const procedureIdEdit = procCatalogElEdit && procCatalogElEdit.value ? procCatalogElEdit.value : null
+  const procedureIdEdit = lerProcedureIdDoForm()
   if (profissionalId) {
    const profCheck = await checkProfessionalAvailableWithRespiro(profissionalId, dataInput.value, horaInput.value, durationMinutes, id)
    if (!profCheck.disponivel) {
@@ -3223,7 +3304,7 @@ async function updateAgenda(id){
    desconto_modelo_pct: descontoModeloPctEdit,
    sold_by_user_id: readSoldByUserId(),
   }
-  if (procCatalogEl && procCatalogEl.value) payload.procedure_id = procCatalogEl.value
+  if (procedureIdEdit) payload.procedure_id = procedureIdEdit
 
   const { error } = await retryUnknownColumns(
     payload,
