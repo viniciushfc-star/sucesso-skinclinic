@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-simulacao-resultado-colar.sql (entrou no projeto em 2026-12-12).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode o script colar no SQL Editor.
+-- Aplicado no banco em 2026-12-13 (rodado no SQL Editor).
 -- ============================================================
 -- Simulação de resultado sobre a foto da paciente (consulta).
 --   simulacoes_resultado   um registro por simulação gerada (ou por aceite/recusa da paciente).

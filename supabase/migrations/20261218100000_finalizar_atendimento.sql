@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-finalizar-atendimento-colar.sql (entrou no projeto em 2026-12-13).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco: rode o script colar no SQL Editor.
+-- Aplicado no banco em 2026-12-13 (rodado no SQL Editor).
 -- ============================================================
 -- "Finalizar atendimento" (agenda): o que foi feito + pagamento numa tela só.
 --   agenda.atendido_em      o que foi feito já está anotado (fica "atendido, aguardando pagamento")
