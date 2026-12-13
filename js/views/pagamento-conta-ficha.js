@@ -2,6 +2,7 @@
  * Configurações › Empresa › Recebimentos: conecta a conta Asaas da clínica
  * (Pix com baixa automática e nota fiscal no CNPJ dela).
  */
+import { confirmar } from "../ui/modal.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
 import { toast } from "../ui/toast.js";
@@ -133,8 +134,8 @@ function desenhar(el, s) {
   const v = (id) => el.querySelector(`#${id}`)?.value?.trim() || "";
   el.querySelector("#pgConectar")?.addEventListener("click", () => agir({ acao: "conectar_chave", api_key: v("pgChave") }, "Conta Asaas conectada."));
   el.querySelector("#pgWebhook")?.addEventListener("click", () => agir({ acao: "webhook" }, "Aviso de pagamento cadastrado."));
-  el.querySelector("#pgDesligar")?.addEventListener("click", () => {
-    if (window.confirm("Desconectar a conta Asaas? O Pix e a nota pelo app param até conectar de novo.")) agir({ acao: "desligar" }, "Conta desconectada.");
+  el.querySelector("#pgDesligar")?.addEventListener("click", async () => {
+    if (await confirmar("Desconectar a conta Asaas? O Pix e a nota pelo app param até conectar de novo.")) agir({ acao: "desligar" }, "Conta desconectada.");
   });
   el.querySelector("#pgCriar")?.addEventListener("click", () =>
     agir(

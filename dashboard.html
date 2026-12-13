@@ -49,12 +49,28 @@
         <li><button type="button" class="sidebar-item active" data-view="dashboard" title="Hoje — o que precisa de atenção"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg></span><span class="sidebar-label">Hoje</span></button></li>
         <li><button type="button" class="sidebar-item" data-view="clientes" title="Pacientes"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.5 7.5-6.5s6.7 2.5 7.5 6.5"/></svg></span><span class="sidebar-label">Pacientes</span></button></li>
         <li><button type="button" class="sidebar-item" data-view="agenda" title="Agenda"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></span><span class="sidebar-label">Agenda</span></button></li>
+        <li class="sidebar-financeiro-wrap" id="financeiroWrap">
+          <button type="button" class="sidebar-item sidebar-item-parent" id="btnFinanceiro" data-financeiro-parent aria-expanded="false" title="Financeiro">
+            <span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M16 14.5h.01"/></svg></span>
+            <span class="sidebar-label">Financeiro</span>
+            <span class="sidebar-chevron" aria-hidden="true">▾</span>
+          </button>
+          <ul class="sidebar-submenu" id="financeiroSubmenu">
+            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="visao-geral" title="Visão geral"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg></span><span class="sidebar-label">Visão geral</span></button></li>
+            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="fechamento" title="Fechamento do dia"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="sidebar-label">Fechamento</span></button></li>
+            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="receber" title="Contas a receber"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.5 14.5l2.2 2 4.8-4.5"/></svg></span><span class="sidebar-label">A receber</span></button></li>
+            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="comissoes" title="Comissões"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg></span><span class="sidebar-label">Comissões</span></button></li>
+            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="contador" title="Pasta e CSV para o contador"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="sidebar-label">Contador</span></button></li>
+            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="custo-fixo" title="Custo fixo"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></span><span class="sidebar-label">Custo fixo</span></button></li>
+          </ul>
+        </li>
         <li><button type="button" class="sidebar-item" data-view="crm" title="Relacionamento: inativos e lista de espera"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.5-7.5-10A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7.5 3c0 5.5-7.5 10-7.5 10z"/></svg></span><span class="sidebar-label">Relacionamento</span></button></li>
+        <li data-so-brasil><button type="button" class="sidebar-item" data-view="vale-presente" title="Vender e conferir vale-presente"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M3.5 12h17M12 8v12M12 8c-1.5-3-5-3.5-5-1s3 1 5 1zM12 8c1.5-3 5-3.5 5-1s-3 1-5 1z"/></svg></span><span class="sidebar-label">Vale-presente</span></button></li>
         <li class="sidebar-nav-label" aria-hidden="true">Clínica</li>
         <li id="menuWrapAnamnese" class="menu-item-hidden"><button type="button" class="sidebar-item" data-view="anamnese" title="Ficha de Anamnese"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></span><span class="sidebar-label">Anamnese</span></button></li>
         <li><button type="button" class="sidebar-item" data-view="protocolo" title="Protocolo"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/></svg></span><span class="sidebar-label">Protocolo</span></button></li>
         <li><button type="button" class="sidebar-item" data-view="skincare" title="Skincare"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3.5h6v4H9zM8 7.5h8l1 3.5v8a1.5 1.5 0 0 1-1.5 1.5h-7A1.5 1.5 0 0 1 7 19v-8z"/><path d="M10 14h4"/></svg></span><span class="sidebar-label">Skincare</span></button></li>
-        <li><button type="button" class="sidebar-item" data-view="analise-pele" title="Análises de pele enviadas pelo portal"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c-4 0-7 3.2-7 7.5 0 5 3.5 9.5 7 9.5s7-4.5 7-9.5c0-4.3-3-7.5-7-7.5z"/><path d="M9.5 11.5h.01M14.5 11.5h.01M9.5 15.5c1.4 1 3.6 1 5 0"/></svg></span><span class="sidebar-label">Análises de pele</span><span class="sidebar-badge hidden" id="menuBadgeAnalises" aria-label="análises aguardando validação"></span></button></li>
+        <li data-menu-em-configuracoes><button type="button" class="sidebar-item" data-view="analise-pele" title="Análises de pele enviadas pelo portal"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c-4 0-7 3.2-7 7.5 0 5 3.5 9.5 7 9.5s7-4.5 7-9.5c0-4.3-3-7.5-7-7.5z"/><path d="M9.5 11.5h.01M14.5 11.5h.01M9.5 15.5c1.4 1 3.6 1 5 0"/></svg></span><span class="sidebar-label">Análises de pele</span><span class="sidebar-badge hidden" id="menuBadgeAnalises" aria-label="análises aguardando validação"></span></button></li>
         <li class="sidebar-gestao-wrap" id="gestaoWrap">
           <button type="button" class="sidebar-item sidebar-item-parent" id="btnGestao" aria-expanded="false" title="Gestão">
             <span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>
@@ -65,31 +81,16 @@
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="procedimento" title="Procedimentos e precificação"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5v5a4.5 4.5 0 0 0 9 0v-5"/><path d="M10.5 13v2.5a4.5 4.5 0 0 0 9 0V13"/><circle cx="19.5" cy="11" r="2"/></svg></span><span class="sidebar-label">Procedimentos</span></button></li>
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="estoque" title="Estoque"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span><span class="sidebar-label">Estoque</span></button></li>
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="team" title="Equipe"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.8.6 3 2.6 3 5.5"/></svg></span><span class="sidebar-label">Equipe</span></button></li>
-            <li class="sidebar-financeiro-wrap" id="financeiroWrap">
-              <button type="button" class="sidebar-item sidebar-item-parent sidebar-subitem" id="btnFinanceiro" data-financeiro-parent aria-expanded="false" title="Financeiro">
-                <span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M16 14.5h.01"/></svg></span>
-                <span class="sidebar-label">Financeiro</span>
-                <span class="sidebar-chevron" aria-hidden="true">▾</span>
-              </button>
-              <ul class="sidebar-submenu" id="financeiroSubmenu">
-                <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="visao-geral" title="Visão geral"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/></svg></span><span class="sidebar-label">Visão geral</span></button></li>
-                <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="fechamento" title="Fechamento do dia"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg></span><span class="sidebar-label">Fechamento</span></button></li>
-                <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="receber" title="Contas a receber"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.5 14.5l2.2 2 4.8-4.5"/></svg></span><span class="sidebar-label">A receber</span></button></li>
-                <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="comissoes" title="Comissões"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="6.5" rx="7" ry="3"/><path d="M5 6.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5M5 11.5v5c0 1.7 3.1 3 7 3s7-1.3 7-3v-5"/></svg></span><span class="sidebar-label">Comissões</span></button></li>
-                <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="contador" title="Pasta e CSV para o contador"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 7a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/></svg></span><span class="sidebar-label">Contador</span></button></li>
-                <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="custo-fixo" title="Custo fixo"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></span><span class="sidebar-label">Custo fixo</span></button></li>
-              </ul>
-            </li>
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="market-radar" title="Radar de mercado"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5-5"/></svg></span><span class="sidebar-label">Radar de mercado</span></button></li>
-            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="precificacao-taxas" title="Taxas da maquininha"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><circle cx="7.5" cy="7.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg></span><span class="sidebar-label">Taxas</span></button></li>
-            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="auditoria" title="Quem fez o quê: ações da equipe"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="sidebar-label">Auditoria</span></button></li>
+            <li data-menu-em-configuracoes><button type="button" class="sidebar-item sidebar-subitem" data-view="precificacao-taxas" title="Taxas da maquininha"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><circle cx="7.5" cy="7.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg></span><span class="sidebar-label">Taxas</span></button></li>
+            <li data-menu-em-configuracoes><button type="button" class="sidebar-item sidebar-subitem" data-view="auditoria" title="Quem fez o quê: ações da equipe"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg></span><span class="sidebar-label">Auditoria</span></button></li>
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="export" title="Exportar e importar dados" aria-label="Exportar e importar dados"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4M7.5 8.5L12 4l4.5 4.5"/><path d="M4.5 14.5V18a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3.5"/></svg></span><span class="sidebar-label">Exportar e importar</span></button></li>
           </ul>
         </li>
         <li class="sidebar-inteligencia-wrap" id="inteligenciaWrap">
-          <button type="button" class="sidebar-item sidebar-item-parent" id="btnInteligencia" aria-expanded="false" title="Inteligência">
+          <button type="button" class="sidebar-item sidebar-item-parent" id="btnInteligencia" aria-expanded="false" title="Marketing e ideias">
             <span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5l1.8 4.7 4.7 1.8-4.7 1.8L12 16.5l-1.8-4.7L5.5 10l4.7-1.8z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg></span>
-            <span class="sidebar-label">Inteligência</span>
+            <span class="sidebar-label">Marketing e ideias</span>
             <span class="sidebar-chevron" aria-hidden="true">▾</span>
           </button>
           <ul class="sidebar-submenu" id="inteligenciaSubmenu">
@@ -103,7 +104,6 @@
                 <li><button type="button" class="sidebar-item sidebar-subitem" data-view="marketing" title="Sugestões e métricas"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 10v4h3l7 4.5v-13L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/></svg></span><span class="sidebar-label">Sugestões</span></button></li>
                 <li><button type="button" class="sidebar-item sidebar-subitem" data-view="calendario-conteudo" title="Calendário de conteúdo"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01"/></svg></span><span class="sidebar-label">Calendário</span></button></li>
                 <li><button type="button" class="sidebar-item sidebar-subitem" data-view="campanhas" title="Campanhas para grupos de pacientes"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6.5h16v10H9l-5 4z"/><path d="M8 10.5h8M8 13.5h5"/></svg></span><span class="sidebar-label">Campanhas</span></button></li>
-                <li data-so-brasil><button type="button" class="sidebar-item sidebar-subitem" data-view="vale-presente" title="Vale-presente"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M3.5 12h17M12 8v12M12 8c-1.5-3-5-3.5-5-1s3 1 5 1zM12 8c1.5-3 5-3.5 5-1s-3 1-5 1z"/></svg></span><span class="sidebar-label">Vale-presente</span></button></li>
               </ul>
             </li>
           </ul>
@@ -405,10 +405,6 @@
         <div class="empresa-card" id="empresaLinkAgendaCard">
           <h3 class="empresa-card-title">Link para o cliente agendar sozinho</h3>
           <p class="view-hint">Mande no Instagram, WhatsApp Status ou bio. A pessoa escolhe horário sem cadastro prévio.</p>
-          <details class="view-sql-details">
-            <summary>O link não abre a agenda pública?</summary>
-            <p class="view-hint">Cole no Supabase, se o toast pedir: <code>supabase-agenda-publica.sql</code>.</p>
-          </details>
           <input type="text" id="empresaLinkAgenda" readonly>
           <button type="button" class="btn-primary" id="empresaBtnCopiarAgenda">Copiar link</button>
           <button type="button" class="btn-secondary" id="empresaBtnWhatsAgenda">Mandar no WhatsApp</button>
@@ -416,10 +412,6 @@
         <div class="empresa-card" id="empresaLinkCadastroCard">
           <h3 class="empresa-card-title">Link para a paciente se cadastrar</h3>
           <p class="view-hint">A pessoa preenche os próprios dados e aceita a LGPD. O cadastro entra em Pacientes como "Pré-cadastro" e você aprova na ficha.</p>
-          <details class="view-sql-details">
-            <summary>O cadastro diz que não está ligado?</summary>
-            <p class="view-hint">Cole no Supabase: <code>supabase-cadastro-link-colar.sql</code>.</p>
-          </details>
           <input type="text" id="empresaLinkCadastro" readonly>
           <button type="button" class="btn-primary" id="empresaBtnCopiarCadastro">Copiar link</button>
           <button type="button" class="btn-secondary" id="empresaBtnWhatsCadastro">Mandar no WhatsApp</button>
@@ -522,7 +514,7 @@
           </section>
           <section class="empresa-card" aria-labelledby="empresa-whatsapp-title" data-so-brasil="whatsapp_cloud">
             <h3 id="empresa-whatsapp-title" class="empresa-card-title">WhatsApp automático (o que o Brasil exige)</h3>
-            <p class="view-hint">O app já envia lembrete sozinho uma vez por dia se a Vercel tiver <code>CRON_SECRET</code>, <code>SUPABASE_URL</code>, <code>SUPABASE_SERVICE_KEY</code> e (WhatsApp e/ou Resend). Sem WhatsApp da Meta, o botão abaixo ainda abre o status — o envio cai no WhatsApp Web nos outros botões do app.</p>
+            <p class="view-hint">O app manda o lembrete sozinho uma vez por dia, por volta das 8h. Sem o WhatsApp da clínica conectado, o botão abaixo ainda abre o status — o envio cai no WhatsApp Web nos outros botões do app.</p>
             <p id="empresaIntegracoesStatus" class="view-hint">Checando integrações…</p>
             <button type="button" class="btn-secondary" id="empresaBtnStatusIntegracoes">Atualizar status</button>
             <button type="button" class="btn-primary" id="empresaBtnLembretesAgora">Enviar lembretes desta clínica agora</button>
@@ -576,12 +568,7 @@
         </div>
         <details class="team-google-config-details">
           <summary class="team-google-config-summary">Agenda lista só você, ou o Google não vincula?</summary>
-          <p class="view-hint">Se a pessoa já aceitou e não aparece na agenda, cole no Supabase o arquivo <code>supabase-equipe-agenda-membros-colar.sql</code>.</p>
-          <ul class="team-google-config-list">
-            <li><strong>Servidor:</strong> no <code>.env</code> defina <code>GOOGLE_CLIENT_ID</code>, <code>GOOGLE_CLIENT_SECRET</code> e <code>BASE_URL</code> (ex.: <code>http://localhost:3000</code>).</li>
-            <li><strong>Google Cloud:</strong> Credenciais → OAuth 2.0 → URIs de redirecionamento → adicione <code>[BASE_URL]/api/google-calendar/callback</code> (ex.: <code>http://localhost:3000/api/google-calendar/callback</code>).</li>
-            <li><strong>Supabase:</strong> rode o script <code>supabase-google-calendar-connections.sql</code> para criar a tabela.</li>
-          </ul>
+          <p class="view-hint">Se a pessoa já aceitou o convite e não aparece na agenda, ou se o Google não liga, fale com o suporte.</p>
         </details>
         <div class="gestao-abas" id="teamAbas">
           <div class="gestao-abas-nav" role="tablist" aria-label="Seções da equipe">
@@ -625,18 +612,7 @@
           <h2>Pacientes</h2>
           <div class="view-clientes-actions">
             <button type="button" id="btnNovoCliente" class="btn-primary">Novo paciente</button>
-            <button type="button" id="btnTragaLista" class="btn-secondary" title="Planilha, CSV ou cole do Excel. Prévia antes de gravar.">Traga sua lista</button>
-            <details class="clientes-import-details">
-              <summary class="btn-secondary clientes-import-summary" title="Atalho CSV — a prévia completa está em Traga sua lista">CSV rápido</summary>
-              <div class="clientes-import-dropdown">
-                <input type="file" id="importClientesFile" accept=".csv,text/csv,application/csv" class="hidden" aria-label="Selecionar CSV">
-                <label class="import-opcao-inline" title="Desmarque para importar todas; duplicadas aparecerão como erro para revisar">
-                  <input type="checkbox" id="clientesPularDuplicados" checked> Pular duplicados
-                </label>
-                <button type="button" id="btnImportarClientes" class="btn-secondary btn-sm" title="Selecionar arquivo CSV">Selecionar CSV</button>
-                <a href="#" id="btnModeloClientes" class="btn-link" title="Baixar modelo CSV">Modelo CSV</a>
-              </div>
-            </details>
+            <button type="button" id="btnTragaLista" class="btn-secondary" title="Planilha, CSV ou cole do Excel. Prévia antes de gravar.">Importar pacientes</button>
           </div>
         </div>
         <div class="view-clientes-toolbar">
@@ -659,7 +635,7 @@
             <option value="arquivado">Arquivado</option>
           </select>
         </div>
-        <p class="view-hint">Passe o mouse na linha para Ver, Agendar ou WhatsApp. Digite <strong>orçamento</strong> para listar propostas. Relação comercial (revenda / comprou / só orçamento) fica no cadastro.</p>
+        <p class="view-hint">Toque na paciente para ver, agendar ou chamar no WhatsApp. Digite <strong>orçamento</strong> para listar propostas. Relação comercial (revenda / comprou / só orçamento) fica no cadastro.</p>
         <div id="clientesPreCadastroAviso" class="hidden" aria-live="polite"></div>
         <div id="clientesBuscaOrcamentos" class="clientes-busca-orcamentos hidden"></div>
         <div class="clientes-table-wrap">
@@ -827,7 +803,7 @@
       <section id="view-financeiro" class="view hidden">
         <div class="view-financeiro-header">
           <h2>Financeiro</h2>
-          <p class="view-lead view-financeiro-lead">Resumo, transações e custos da clínica. Use as abas <strong>Visão geral</strong> e <strong>Custo fixo</strong> para organizar entradas, saídas e gastos recorrentes. Cobrança pelo app só com <a href="#pagamento" data-view="pagamento">parceria</a> — até lá, lance aqui.</p>
+          <p class="view-lead view-financeiro-lead">Resumo, transações e custos da clínica. Use as abas <strong>Visão geral</strong> e <strong>Custo fixo</strong> para organizar entradas, saídas e gastos recorrentes. A baixa e o Pix da Agenda já lançam aqui sozinhos.</p>
           <div class="financeiro-main-tabs" role="tablist" aria-label="Abas do Financeiro">
             <button type="button" class="financeiro-main-tab is-active" data-tab="visao-geral" role="tab">Visão geral</button>
             <button type="button" class="financeiro-main-tab" data-tab="fechamento" role="tab">Fechamento</button>
@@ -1523,10 +1499,6 @@
           <div class="view-card">
             <h3 class="view-card-title">Lista de espera</h3>
             <p class="view-hint">Quando a agenda lotar, a pessoa entra aqui. Ao abrir vaga a agenda sugere o encaixe; WhatsApp só no clique.</p>
-            <details class="view-sql-details">
-              <summary>A lista não gravou?</summary>
-              <p class="view-hint">Cole no Supabase, se o toast pedir: supabase-fase0-waitlist-colar.sql.</p>
-            </details>
             <form id="crmFormEspera" class="crm-form-espera">
               <label for="crmEsperaCliente">Cliente cadastrado</label>
               <select id="crmEsperaCliente"></select>
@@ -1613,9 +1585,9 @@
           <button type="button" class="gestao-abas-tab" data-estoque-posse-filtro="clinica" aria-pressed="false">Da clínica</button>
           <button type="button" class="gestao-abas-tab" data-estoque-posse-filtro="representacao" aria-pressed="false">Representação</button>
         </div>
-        <details id="estoquePortfolioSqlHint" class="view-sql-details">
+        <details id="estoquePortfolioSqlHint" class="view-sql-details hidden">
           <summary>Cadastro ou foto falhou?</summary>
-          <p class="view-hint">Cole no Supabase, se o toast pedir: supabase/supabase-estoque-portfolio-colar.sql. Foto: supabase/supabase-produto-imagem-canal-colar.sql. Mínimo, lote e conferência: supabase/supabase-estoque-lotes-colar.sql. Clínica vs representação: supabase/supabase-produto-posse-colar.sql.</p>
+          <p class="view-hint">Algo não está configurado. Fale com o suporte.</p>
         </details>
         <div class="gestao-abas" id="estoqueAbas">
           <div class="gestao-abas-nav" role="tablist" aria-label="Seções do estoque">
@@ -2209,7 +2181,7 @@
           <div class="master-settings-card" id="masterCardPagamento" data-view="pagamento">
             <span class="master-settings-icon">💳</span>
             <h3>Pagamento pelo app</h3>
-            <p>Parceria com maquininhas: ofertas no app. Mercado 1% por parcela; taxa de uso menor aqui. Ainda não cobra.</p>
+            <p>O Pix já cobra pela Agenda. Maquininha de cartão pelo app: em breve, com taxa menor que a do mercado.</p>
             <button type="button" class="btn-secondary master-card-btn">Abrir</button>
           </div>
           <div class="master-settings-card master-settings-card--wide" id="masterCardEquipe">
@@ -2243,7 +2215,7 @@
       <section id="view-pagamento" class="view hidden">
         <div class="view-header">
           <h2>Pagamento pelo app</h2>
-          <p class="view-lead">Parceria com maquininhas: ofertas promocionais para quem usa o app. Mercado 1% por parcela; a taxa de uso no SkinClinic é menor. O preço da clínica não muda sozinho.</p>
+          <p class="view-lead">O Pix já cobra pela Agenda. Aqui fica a maquininha de cartão pelo app (em breve): ofertas para quem usa o app. Mercado 1% por parcela; a taxa de uso no SkinClinic é menor. O preço da clínica não muda sozinho.</p>
         </div>
         <div id="pagamentoContent"></div>
       </section>
@@ -2282,7 +2254,7 @@
 </div>
 
 <!-- MODAL GLOBAL -->
-<div id="modal" class="modal hidden">
+<div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modal-card">
     <h3 id="modalTitle"></h3>
     <form id="modalForm">

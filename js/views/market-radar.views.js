@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 import { toast } from "../ui/toast.js";
 import { listProcedures } from "../services/procedimentos.service.js";
 import { createMarketRadar, deleteMarketRadar, listMarketRadar } from "../services/market-radar.service.js";
@@ -43,7 +44,7 @@ export async function init() {
     try {
       rows = await listMarketRadar();
     } catch (e) {
-      listEl.innerHTML = `<p class="view-hint">Rode o SQL market_radar_refs no Supabase para cadastrar referências. Sem fonte o radar não compara.</p>`;
+      listEl.innerHTML = `<p class="view-hint">${avisoConfiguracao("Radar: tabela market_radar_refs")}</p>`;
       if (emptyEl) emptyEl.classList.add("hidden");
       return;
     }

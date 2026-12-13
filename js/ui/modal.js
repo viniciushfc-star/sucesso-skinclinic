@@ -15,6 +15,45 @@ const modalCancel =
 
 let currentOnClose = null
 
+/** Liga cada rótulo solto ao campo logo abaixo (leitor de tela e toque no rótulo abrem o campo). */
+let _rotuloSeq = 0
+export function ligarRotulos(raiz) {
+ if (!raiz?.querySelectorAll) return
+ raiz.querySelectorAll("label:not([for])").forEach((label) => {
+  if (label.querySelector("input, select, textarea")) return
+  const campo = label.nextElementSibling
+  if (!campo || !/^(INPUT|SELECT|TEXTAREA)$/.test(campo.tagName) || campo.type === "hidden") return
+  if (!campo.id) campo.id = `campo-auto-${++_rotuloSeq}`
+  label.htmlFor = campo.id
+ })
+}
+
+/** Cursor no primeiro campo que dá para preencher. */
+function focarPrimeiroCampo(raiz) {
+ const campo = raiz?.querySelector?.(
+  "input:not([type=hidden]):not([disabled]):not([readonly]), select:not([disabled]), textarea:not([disabled])"
+ )
+ if (campo && campo.offsetParent !== null) {
+  try { campo.focus({ preventScroll: false }) } catch (_) { campo.focus() }
+ }
+}
+
+/* Esc fecha a janela aberta (primeiro a de confirmação, depois a geral). */
+if (typeof document !== "undefined") {
+ document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape") return
+  const conf = document.getElementById("confirmModal")
+  if (conf && !conf.classList.contains("hidden")) {
+   document.getElementById("confirmCancel")?.click()
+   return
+  }
+  if (modal && !modal.classList.contains("hidden")) {
+   e.preventDefault()
+   closeModal()
+  }
+ })
+}
+
 export function openModal(
  title,
  fields,
@@ -53,6 +92,9 @@ export function openModal(
   }
 
   modalCancel.onclick = closeModal
+
+  ligarRotulos(modalFields)
+  setTimeout(() => focarPrimeiroCampo(modalFields), 0)
 
  }catch(err){
 
@@ -105,6 +147,43 @@ export function openConfirmModal(title, message, onConfirm) {
     if (e.target === el) { close(); el.removeEventListener("click", handler); }
   })
   btnCancel.focus()
+}
+
+/**
+ * Pergunta com a janela do app, no lugar da caixinha do navegador.
+ * Devolve true (Confirmar) ou false (Cancelar, Esc ou clique fora).
+ */
+export function confirmar(message, { titulo = "Confirmar", ok = "Confirmar" } = {}) {
+  return new Promise((resolve) => {
+    const el = document.getElementById("confirmModal")
+    const titleEl = document.getElementById("confirmTitle")
+    const msgEl = document.getElementById("confirmMessage")
+    const btnOk = document.getElementById("confirmOk")
+    const btnCancel = document.getElementById("confirmCancel")
+    if (!el || !titleEl || !msgEl || !btnOk || !btnCancel) {
+      // Página sem a janela do app (raro): segue o caminho antigo para não travar a ação.
+      resolve(typeof window !== "undefined" && typeof window.confirm === "function" ? window.confirm(message) : false)
+      return
+    }
+    const okAntes = btnOk.textContent
+    titleEl.textContent = titulo
+    msgEl.textContent = message
+    btnOk.textContent = ok
+    el.classList.remove("hidden")
+    const fim = (valor) => {
+      el.classList.add("hidden")
+      btnOk.onclick = null
+      btnCancel.onclick = null
+      btnOk.textContent = okAntes
+      el.removeEventListener("click", fora)
+      resolve(valor)
+    }
+    const fora = (e) => { if (e.target === el) fim(false) }
+    btnOk.onclick = () => fim(true)
+    btnCancel.onclick = () => fim(false)
+    el.addEventListener("click", fora)
+    btnCancel.focus()
+  })
 }
 
 export function closeConfirmModal() {

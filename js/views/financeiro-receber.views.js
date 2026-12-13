@@ -2,6 +2,7 @@
  * Financeiro → A receber: parcelas em aberto, atrasadas e pagas,
  * nova venda parcelada, baixa (lança no Financeiro) e cobrança pelo WhatsApp.
  */
+import { avisoConfiguracao } from "../core/errors.js";
 import { toast } from "../ui/toast.js";
 import { dinheiro } from "../utils/formato.js";
 import { perguntar } from "../ui/pergunta.js";
@@ -39,7 +40,7 @@ async function carregar() {
     estado.lista = lista;
     if (semTabela) {
       document.getElementById("receberResumo").innerHTML = "";
-      listaEl.innerHTML = vazioHtml({ icone: "lista", titulo: "Contas a receber ainda não está ativo", texto: "Falta rodar o SQL de contas a receber no Supabase." });
+      listaEl.innerHTML = vazioHtml({ icone: "lista", titulo: "Contas a receber ainda não está ativo", texto: avisoConfiguracao("Contas a receber: falta o script de contas a receber.") });
       return;
     }
     desenhar();

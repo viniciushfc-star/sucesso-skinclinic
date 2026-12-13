@@ -21,8 +21,8 @@ async function boot() {
   const { data: clinic, error } = await supabase.rpc("get_public_clinic", { p_org_id: orgId });
   const row = clinic?.[0];
   if (error || !row) {
-    app.innerHTML = `<p>Não foi possível abrir a agenda. A clínica precisa rodar o SQL <code>supabase-agenda-publica.sql</code>.</p>
-      <p class="agendar-hint">${escapeHtml(error?.message || "")}</p>`;
+    console.warn("[SkinClinic · configuração] agenda pública: supabase-agenda-publica.sql", error?.message || "");
+    app.innerHTML = `<p>A agenda online desta clínica não está disponível agora. Fale com a clínica pelo WhatsApp.</p>`;
     return;
   }
   const { data: procedures, error: errP } = await supabase.rpc("list_public_procedures", { p_org_id: orgId });

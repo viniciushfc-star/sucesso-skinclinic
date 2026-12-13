@@ -7,6 +7,7 @@
  *   pedirAvaliacaoNoClique(item)    Botão da agenda: manda o link da pesquisa pelo WhatsApp.
  * Regra do produto: avisa e sugere; nada é mandado em massa sem a clínica ligar.
  */
+import { confirmar } from "../ui/modal.js";
 import { avaliacoesApi } from "../services/avaliacoes.service.js";
 import { sendWhatsapp } from "../services/whatsapp.service.js";
 import { toast } from "../ui/toast.js";
@@ -252,7 +253,7 @@ export async function pedirAvaliacaoNoClique(item) {
       toast(err.message);
       return true;
     }
-    if (!confirm(t("Esta paciente já recebeu um pedido de avaliação em {d}. Mandar de novo mesmo assim?", { d: dataBr(err.ultima) }))) return true;
+    if (!await confirmar(t("Esta paciente já recebeu um pedido de avaliação em {d}. Mandar de novo mesmo assim?", { d: dataBr(err.ultima) }))) return true;
     try {
       r = await avaliacoesApi("pedir_no_clique", { client_id: clientId, agenda_id: item.id || null, forcar: true });
     } catch (e2) {

@@ -10,7 +10,7 @@ import {
   clearActiveOrg,
 } from "./core/org.js";
 import { redirect } from "./core/base-path.js";
-import { userFacingError } from "./core/errors.js";
+import { userFacingError, avisoConfiguracao } from "./core/errors.js";
 import { getIdioma, getRegiao } from "./i18n/index.js";
 import { iniciarIdiomaNaPagina } from "./i18n/iniciar.js";
 import { salvarRegiaoClinica } from "./services/regiao-clinica.service.js";
@@ -91,8 +91,7 @@ async function init() {
       let msg = userFacingError(err, "Erro ao criar clínica. Tente de novo.");
       const raw = String(err?.message || "");
       if (/row-level|42501|create_clinic|permission denied/i.test(raw)) {
-        msg =
-          "O banco ainda não deixa criar clínica. No Supabase → SQL Editor, cole e rode o arquivo supabase-fase0-criar-clinica-colar.sql. Depois tente de novo.";
+        msg = "Ainda não dá para criar a clínica. " + avisoConfiguracao("Criar clínica: falta supabase-fase0-criar-clinica-colar.sql. " + raw);
       }
       showError(msg);
       if (btn) btn.disabled = false;

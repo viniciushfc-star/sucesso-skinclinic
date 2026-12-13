@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import {
   getClientes,
@@ -9,11 +10,10 @@ import {
   createClientPortalSession,
   CLIENT_STATES,
 } from "../services/clientes.service.js";
-import { importarLote } from "../services/importacao-lote.service.js";
 import { getActiveOrg } from "../core/org.js";
 import { audit } from "../services/audit.service.js";
 import { checkPermission } from "../core/permissions.js";
-import { openModal, closeModal } from "../ui/modal.js";
+import { openModal, closeModal, confirmar } from "../ui/modal.js";
 import { toast } from "../ui/toast.js";
 import { navigate } from "../core/spa.js";
 import { irParaImportacaoComPrevia } from "../utils/import-ritmo.js";
@@ -66,30 +66,10 @@ export async function init() {
 }
 
 function bindImportClientes() {
+  // Um botão só: "Importar pacientes" abre a importação com prévia (planilha, CSV ou colar células).
   document.getElementById("btnTragaLista")?.addEventListener("click", () => {
     irParaImportacaoComPrevia("clientes", navigate);
   });
-  const btn = document.getElementById("btnImportarClientes");
-  const input = document.getElementById("importClientesFile");
-  if (!btn || !input) return;
-  btn.onclick = () => input.click();
-  input.onchange = async () => {
-    const file = input.files?.[0];
-    if (!file) return;
-    input.value = "";
-    if (!window.confirm("Importar este CSV agora? Para planilha de outro app (mapa de colunas e prévia), use Traga sua lista.")) return;
-    const pularDuplicados = document.getElementById("clientesPularDuplicados")?.checked !== false;
-    try {
-      const r = await importarLote("clientes", file, { pularDuplicados });
-      let msg = r.inseridos ? r.inseridos + " cliente(s) importado(s)." : "Nenhum importado.";
-      if (r.ignorados_duplicados > 0) msg += " " + r.ignorados_duplicados + " duplicado(s) ignorado(s).";
-      toast(msg);
-      if (r.erros?.length) toast("Erros: " + r.erros.length + " linha(s).", "warn");
-      await loadClientes();
-    } catch (e) {
-      toast(e.message || "Erro ao importar.");
-    }
-  };
 }
 
 /* =========================
@@ -118,7 +98,7 @@ async function loadClientes() {
     clientes = [];
     renderClientes();
     const msg = err?.message || err?.error_description || String(err);
-    toast(msg.includes("app.org_id") ? "Erro de permissão: rode o SQL supabase-rls-clients-fix.sql no Supabase" : "Erro ao carregar clientes");
+    toast(msg.includes("app.org_id") ? avisoConfiguracao("Pacientes: falta supabase-rls-clients-fix.sql. " + msg) : "Não foi possível carregar os pacientes. Tente de novo.");
   }
 }
 
@@ -549,7 +529,8 @@ async function createCliente() {
           }
         } catch (e) {
           console.warn("[Clientes] Upload da foto falhou:", e);
-          toast("Cliente criado, mas a foto não foi enviada. Verifique o bucket 'client-photos' e as políticas RLS no Supabase.");
+          console.warn("[SkinClinic · configuração] foto: bucket client-photos / políticas de acesso");
+          toast("Paciente criado, mas a foto não foi enviada. Tente de novo; se continuar, fale com o suporte.");
         }
       }
     }
@@ -568,7 +549,7 @@ async function createCliente() {
     await loadClientes();
     toast("Cliente criado");
 
-    const seguirAposCadastro = () => {
+    const seguirAposCadastro = async () => {
       if (client?.id && agendarApos) {
         sessionStorage.setItem("agendaPrefillClientId", client.id);
         navigate("agenda");
@@ -576,7 +557,7 @@ async function createCliente() {
         return;
       }
       if (client?.id) {
-        const abrirAnamnese = confirm("Deseja abrir a anamnese deste cliente agora?");
+        const abrirAnamnese = await confirmar("Deseja abrir a anamnese deste cliente agora?");
         if (abrirAnamnese) {
           sessionStorage.setItem("anamnese_client_id", client.id);
           sessionStorage.removeItem("anamnese_agenda_id");

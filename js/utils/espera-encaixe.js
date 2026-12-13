@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 /**
  * Encaixe na lista de espera quando um horário é cancelado.
  * Só sugere; WhatsApp fica no clique humano.
@@ -42,5 +43,5 @@ export function matchWaitlistToSlot(waitlist, slot = {}) {
 }
 
 export function htmlHintWaitlistSql() {
-  return `<p class="view-hint">Cole no Supabase o SQL <code>supabase-fase0-waitlist-colar.sql</code> para ativar a lista de espera. Sem isso a agenda não sugere encaixe.</p>`;
+  return `<p class="view-hint">A lista de espera não está ativa: a agenda não sugere encaixe. ${avisoConfiguracao("Lista de espera: falta supabase-fase0-waitlist-colar.sql")}</p>`;
 }

@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js"
 import { getTeam } from "../services/user.service.js"
 import { createInvite } from "../services/invite.service.js"
@@ -898,7 +899,7 @@ async function renderIndiceCuidado() {
     `
   } catch (err) {
     console.warn("[TEAM] Índice de cuidado", err)
-    listEl.innerHTML = "<p class=\"team-indice-empty\">Não foi possível carregar. Confira se a tabela <code>produto_avaliacoes</code> existe (script supabase-produto-avaliacoes.sql).</p>"
+    listEl.innerHTML = `<p class="team-indice-empty">Não foi possível carregar. ${avisoConfiguracao("Equipe: tabela produto_avaliacoes / supabase-produto-avaliacoes.sql")}</p>`
   }
 }
 

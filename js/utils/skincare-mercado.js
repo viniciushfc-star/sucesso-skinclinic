@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 /**
  * Destaque de skincare só com fonte. Não é ranking. Não prescreve.
  */
@@ -50,7 +51,7 @@ function escapeHtml(s) {
 
 export function htmlDestaquesMercado(rows, { sqlAusente = false } = {}) {
   if (sqlAusente) {
-    return `<p class="view-hint">Para cadastrar destaques com fonte, cole no Supabase o SQL <code>supabase-fase0-skincare-mercado-colar.sql</code>. Sem fonte o destaque não entra.</p>`;
+    return `<p class="view-hint">Os destaques ainda não estão ativos. ${avisoConfiguracao("Destaques: falta supabase-fase0-skincare-mercado-colar.sql")}</p>`;
   }
   if (!rows.length) {
     return `<p class="view-hint">Nenhum destaque com fonte completa. Cadastre lançamento ou consenso citado — a IA não inventa ranking.</p>`;

@@ -3,6 +3,8 @@
  * Configurações → Documentos e termos.
  */
 
+import { confirmar } from "../ui/modal.js";
+import { avisoConfiguracao } from "../core/errors.js";
 import { getLegalDocuments, saveLegalDocument, DOC_KEYS, DOC_DEFAULTS, applyOrgPlaceholders } from "../services/documentos-termos.service.js";
 import { toast } from "../ui/toast.js";
 import { getOrganizationProfile } from "../services/organization-profile.service.js";
@@ -42,7 +44,7 @@ async function render() {
       .join("");
   } catch (err) {
     console.error("[DOCUMENTOS-TERMOS]", err);
-    container.innerHTML = `<div class="view-card"><p class="view-hint">Erro ao carregar. Verifique se a tabela <code>organization_legal_documents</code> existe no Supabase. Execute <code>supabase-documentos-termos.sql</code>.</p></div>`;
+    container.innerHTML = `<div class="view-card"><p class="view-hint">${avisoConfiguracao("Documentos: tabela organization_legal_documents / supabase-documentos-termos.sql")}</p></div>`;
   }
 }
 
@@ -88,7 +90,7 @@ async function handleLoadDefault(docKey) {
 }
 
 async function handleClear(docKey) {
-  if (!confirm("Limpar o conteúdo e usar o modelo do sistema (sem personalização)?")) return;
+  if (!await confirmar("Limpar o conteúdo e usar o modelo do sistema (sem personalização)?")) return;
   try {
     await saveLegalDocument(docKey, null);
     const textarea = document.querySelector(`.documentos-termos-textarea[data-doc-key="${escapeAttr(docKey)}"]`);

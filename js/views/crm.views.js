@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { toast } from "../ui/toast.js";
 import { sendWhatsapp, listWhatsappLogs } from "../services/whatsapp.service.js";
@@ -482,7 +483,7 @@ export async function init() {
       toast(payload ? "Entrou na espera. Origem no prontuário." : "Entrou na lista de espera.");
       await Promise.all([loadEspera(), loadOrigens()]);
     } catch (err) {
-      toast(err.message || `Não salvou a espera. Cole ${SQL_WAITLIST} no Supabase.`);
+      toast(err.message || avisoConfiguracao(`Lista de espera: falta ${SQL_WAITLIST}.`));
     }
   });
 

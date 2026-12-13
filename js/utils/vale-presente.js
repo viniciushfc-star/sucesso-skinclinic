@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 /**
  * Vale-presente — regras puras (sem banco). Usadas no servidor, nas telas e nos testes.
  *  - Vale em R$ (pode usar aos poucos; o saldo fica) ou de um procedimento (vale uma vez).
@@ -190,7 +191,7 @@ export function mensagemVale(motivo) {
       sem_cpf: "Informe o CPF de quem paga: o Asaas pede o CPF.",
       provedor_recusou: "A operadora recusou o Pix. Tente de novo em instantes.",
       tem_uso: "Este vale já foi usado em parte e não pode ser cancelado.",
-      falta_sql: "Falta rodar supabase-vale-presente-campanhas-colar.sql no Supabase.",
+      falta_sql: avisoConfiguracao("Vale-presente: falta supabase-vale-presente-campanhas-colar.sql"),
     }[motivo] || "Não foi possível concluir agora."
   );
 }

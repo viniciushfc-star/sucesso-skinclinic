@@ -4,6 +4,7 @@
  * e editar os modelos da clínica. A paciente assina só pelo portal.
  */
 
+import { confirmar } from "../ui/modal.js";
 import { AVISO_ASSINATURA_CLINICA } from "../utils/avisos-legais.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import {
@@ -115,7 +116,7 @@ export async function montarContratosFicha(el, client, { canEdit = false, toast,
   );
   el.querySelectorAll("[data-contrato-cancelar]").forEach((b) =>
     b.addEventListener("click", async () => {
-      if (!window.confirm("Cancelar este contrato? A paciente não vai mais conseguir assinar.")) return;
+      if (!await confirmar("Cancelar este contrato? A paciente não vai mais conseguir assinar.")) return;
       try {
         await cancelarContrato(b.dataset.contratoCancelar);
         toast("Contrato cancelado.");
@@ -275,7 +276,7 @@ async function abrirModelos({ toast, openModal, closeModal }) {
   document.getElementById("modeloEscolha").addEventListener("change", carregar);
   document.getElementById("modeloArquivar").addEventListener("click", async () => {
     const id = document.getElementById("modeloEscolha").value;
-    if (!id || !window.confirm("Tirar este modelo da lista? Contratos já enviados continuam valendo.")) return;
+    if (!id || !await confirmar("Tirar este modelo da lista? Contratos já enviados continuam valendo.")) return;
     try {
       await arquivarModelo(id);
       toast("Modelo retirado da lista.");

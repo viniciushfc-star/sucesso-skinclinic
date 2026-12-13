@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 import { supabase } from "../core/supabase.js";
 import { withOrg, getActiveOrg } from "../core/org.js";
 import { toast } from "../ui/toast.js";
@@ -268,8 +269,7 @@ export async function renderLogs() {
     if (listaLogs && isRlsOrConfig) {
       listaLogs.innerHTML = `
         <p class="logs-forbidden">
-          Não foi possível carregar a auditoria. A tabela <code>audit_logs</code> ou as políticas RLS podem não estar configuradas no Supabase.
-          Se o erro mencionar <code>app.org_id</code>, verifique se os scripts de auditoria foram executados no projeto (ex.: <code>supabase-audit-logs-rls-fix.sql</code>).
+          Não foi possível carregar a auditoria. ${avisoConfiguracao("Auditoria: audit_logs / supabase-audit-logs-rls-fix.sql. " + msg)}
         </p>
       `;
     } else {

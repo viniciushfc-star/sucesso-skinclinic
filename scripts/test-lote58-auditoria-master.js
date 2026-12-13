@@ -16,7 +16,9 @@ describe("Lote 58 auditoria master", () => {
     const html = readFileSync(join(ROOT, "dashboard.html"), "utf8");
     const gestao = html.slice(html.indexOf('id="gestaoSubmenu"'), html.indexOf('id="inteligenciaWrap"'));
     assert.match(gestao, /data-view="auditoria"/);
-    assert.match(gestao, /data-view="financeiro"/);
+    // lote 139: Financeiro subiu para o primeiro nível do menu (fora de Gestão).
+    assert.doesNotMatch(gestao, /data-view="financeiro"/);
+    assert.match(html, /id="financeiroWrap"/);
     const spa = readFileSync(join(ROOT, "js/core/spa.js"), "utf8");
     assert.match(spa, /auditoria:\s*\{[\s\S]*?permission:\s*"auditoria:view"/);
     const perm = readFileSync(join(ROOT, "js/core/permissions.js"), "utf8");

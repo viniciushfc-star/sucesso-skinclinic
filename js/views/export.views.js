@@ -22,7 +22,7 @@ import { getOrgMembers } from "../core/org.js";
 import { toCSV } from "../utils/csv.js";
 import { relatorioContadorToReadable } from "../utils/contador-report.js";
 import { toast } from "../ui/toast.js";
-import { openConfirmModal } from "../ui/modal.js";
+import { openConfirmModal, confirmar } from "../ui/modal.js";
 import { userFacingError } from "../core/errors.js";
 import { textoConfirmarImportacao, textoErroPlanilha } from "../utils/import-ritmo.js";
 
@@ -491,7 +491,7 @@ async function executarRestaurarBackup(fileInput, resultEl) {
     }
     const preview = previewBackupUnico(data);
     if (!preview.ok) throw new Error(preview.error);
-    if (!window.confirm(confirmRestoreMessage(preview))) {
+    if (!await confirmar(confirmRestoreMessage(preview))) {
       resultEl.classList.add("hidden");
       return;
     }

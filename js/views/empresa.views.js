@@ -3,6 +3,7 @@
  * Inclui quantidade de salas e tipos de procedimento por sala (para agendamento sem gargalo).
  */
 
+import { CHAVE_LINK_AGENDA_COPIADO } from "../utils/golden-flow.js";
 import { montarWhatsappClinica } from "./whatsapp-clinica-ficha.js";
 import { montarAssinatura } from "./assinatura-ficha.js";
 import { montarPagamentoConta } from "./pagamento-conta-ficha.js";
@@ -59,6 +60,7 @@ export async function init() {
     document.getElementById("empresaBtnCopiarAgenda")?.addEventListener("click", async () => {
       try {
         await navigator.clipboard.writeText(bookingUrl);
+        try { localStorage.setItem(CHAVE_LINK_AGENDA_COPIADO, "1"); } catch (_) {}
         toast("Link copiado. Cole no Instagram ou WhatsApp.");
       } catch (_) {
         linkAgendaEl.select();
@@ -529,8 +531,8 @@ async function bindIntegracoes(orgId) {
         return;
       }
       statusEl.innerHTML = [
-        linhaStatus(json.supabase_admin, "Banco (servidor): ok.", "Falta SUPABASE_URL / SERVICE_KEY na Vercel."),
-        linhaStatus(json.cron_secret, "Cron: CRON_SECRET definido (lembrete diário ~8h Brasília).", "Falta CRON_SECRET na Vercel — o job diário não autentica."),
+        linhaStatus(json.supabase_admin, "Servidor: ok.", "Servidor: falta configurar. Fale com o suporte."),
+        linhaStatus(json.cron_secret, "Lembrete diário (~8h): ligado.", "Lembrete diário: falta configurar. Fale com o suporte."),
         linhaStatus(json.whatsapp, "WhatsApp Cloud API: ligado.", "WhatsApp API: desligado (ainda abre o app no celular)."),
         linhaStatus(json.resend, "E-mail Resend: ligado.", "E-mail automático: desligado."),
       ].join(" ");

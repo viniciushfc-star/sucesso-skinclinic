@@ -2,6 +2,7 @@
    PROCEDIMENTOS – Tipos de serviço da clínica
 ===================== */
 
+import { avisoConfiguracao } from "../core/errors.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
@@ -737,7 +738,7 @@ export async function renderProcedimentos() {
     bindCardActions();
   } catch (err) {
     console.error("[PROCEDIMENTO] erro render", err);
-    listEl.innerHTML = `<p class="procedimento-error">Erro ao carregar procedimentos. Verifique se a tabela "procedures" existe (rode supabase-agenda-modelo.sql).</p>`;
+    listEl.innerHTML = `<p class="procedimento-error">Não foi possível carregar os procedimentos. ${avisoConfiguracao("Procedimentos: tabela procedures / supabase-agenda-modelo.sql")}</p>`;
     toast("Erro ao carregar procedimentos");
   }
 }
@@ -1232,7 +1233,7 @@ export async function renderPlanosTerapeuticos() {
     });
   } catch (err) {
     console.error("[PLANOS TERAPÊUTICOS] erro render", err);
-    listEl.innerHTML = `<p class="planos-terapeuticos-error">Erro ao carregar planos. Verifique se as tabelas planos_terapeuticos existem (rode supabase-planos-terapeuticos.sql).</p>`;
+    listEl.innerHTML = `<p class="planos-terapeuticos-error">Não foi possível carregar os planos. ${avisoConfiguracao("Planos: tabela planos_terapeuticos / supabase-planos-terapeuticos.sql")}</p>`;
   }
 }
 

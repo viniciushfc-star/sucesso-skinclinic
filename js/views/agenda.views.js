@@ -2,8 +2,9 @@
    IMPORTS
 ===================== */
 
+import { avisoConfiguracao } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js"
-import { openModal, closeModal, openConfirmModal }
+import { openModal, closeModal, openConfirmModal, confirmar }
 from "../ui/modal.js"
 
 import { supabase }
@@ -1179,7 +1180,7 @@ async function openCreateModal(opts = {}){
   return `<option value="${m.user_id}">${label}</option>`
  }).join("")
  const profHint = (members || []).length < 2
-  ? `<p class="form-hint">Se a profissional já aceitou o convite e não aparece, rode no Supabase o arquivo supabase-equipe-agenda-membros-colar.sql.</p>`
+  ? `<p class="form-hint">Se a profissional já aceitou o convite e não aparece, fale com o suporte.</p>`
   : ""
 
  // Carregar salas
@@ -1647,7 +1648,7 @@ async function openSlotPanel(id){
         <p class="agenda-panel__hint">${escapeHtml(acao.hint)}</p>
         ${acao.primary === "chegou" ? `<button type="button" class="btn-primary" id="agendaPanelBtnChegou">Chegou</button>` : ""}
         ${acao.primary === "atendimento" ? `<button type="button" class="btn-primary" id="agendaPanelBtnAtendimento">Em atendimento</button>` : ""}
-        ${acao.primary === "baixa" ? `<button type="button" class="btn-primary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Registrar o que foi aplicado nesta sessão">Registrar o que foi aplicado</button>
+        ${acao.primary === "baixa" ? `<button type="button" class="btn-primary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Anotar o que foi feito nesta sessão">Anotar o que foi feito</button>
         <button type="button" class="btn-primary agenda-panel__btn-baixa" id="agendaPanelBtnBaixa" title="Registrar forma de pagamento e valor">Dar baixa (registrar pagamento)</button>
         ${PAGAMENTO_APP_ENABLED ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
         ${pix.pix_ativo ? `<button type="button" class="btn-secondary" id="agendaPanelBtnPix">Cobrar por Pix</button>` : ""}` : ""}
@@ -1713,7 +1714,7 @@ async function openSlotPanel(id){
       <button type="button" class="btn-secondary agenda-panel__btn-profile" id="agendaPanelBtnProfile">Abrir perfil do cliente (e Anamnese)</button>
       ${clientId ? `<button type="button" class="btn-secondary" id="agendaPanelBtnOrcamento">Orçamento</button>` : ""}
       ${clientId && !isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnGravar">🎙 Gravar consulta</button>` : ""}
-      ${acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Registrar o que foi aplicado nesta sessão">Registrar o que foi aplicado</button>` : ""}
+      ${acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Anotar o que foi feito nesta sessão">Anotar o que foi feito</button>` : ""}
       ${!temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-baixa" id="agendaPanelBtnBaixa">Dar baixa (registrar pagamento)</button>` : ""}
       ${PAGAMENTO_APP_ENABLED && !temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
       ${pix.pix_ativo && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnPix">Cobrar por Pix</button>` : ""}
@@ -1841,7 +1842,7 @@ async function openSlotPanel(id){
       } catch (err) {
         const msg = String(err?.message || err)
         if (/arrived_at|started_at|schema cache|column/i.test(msg)) {
-          toast("Cole supabase-sala-espera-colar.sql no Supabase.")
+          toast(avisoConfiguracao("Sala de espera: falta supabase-sala-espera-colar.sql. " + msg))
           return
         }
         toast(msg || "Não foi possível atualizar a espera.")
@@ -2029,7 +2030,7 @@ async function openEditModal(id){
 
 async function cancelarHorarioComEspera(item) {
   if (!item?.id) return
-  if (!confirm("Cancelar este horário? A vaga some da agenda. Se houver lista de espera, você escolhe se avisa no WhatsApp.")) return
+  if (!await confirmar("Cancelar este horário? A vaga some da agenda. Se houver lista de espera, você escolhe se avisa no WhatsApp.")) return
   let espera = []
   let waitlistSqlAusente = false
   try {
@@ -2065,7 +2066,7 @@ async function cancelarHorarioComEspera(item) {
   renderAgenda()
   if (!matches.length) {
     toast(waitlistSqlAusente
-      ? `Horário cancelado. Cole ${SQL_WAITLIST} no Supabase para sugerir quem espera.`
+      ? `Horário cancelado. ${avisoConfiguracao(`Lista de espera: falta ${SQL_WAITLIST}.`)}`
       : "Horário cancelado. Ninguém compatível na lista de espera agora.")
     return
   }
@@ -2244,7 +2245,7 @@ async function openRegistrarProtocoloAgendaModal(item) {
     : "<p class=\"agenda-baixa-hint\">Nenhum registro nesta sessão ainda.</p>"
 
   openModal(
-    "Registrar o que foi aplicado",
+    "Anotar o que foi feito",
     `
     <p class="agenda-baixa-hint">Sessão de <strong>${nomeCliente}</strong> em ${escapeHtml(dataAtend)}. A receita desta ficha vem preenchida; você confirma ou altera no dia. Vaga sem produto não baixa estoque. O sistema não bloqueia se o estoque estiver baixo.</p>
     <p class="agenda-baixa-hint">Já nesta sessão:</p>
@@ -2456,8 +2457,6 @@ async function openDarBaixaModal(item) {
       <p class="agenda-baixa-hint"><strong>Materiais desta sessão</strong> (desta ficha; editável — vai para o prontuário)</p>
       <ul id="baixaReceitaList" class="protocolo-produtos-list"></ul>
     </div>
-    <label for="baixaIntercorrencia">Intercorrência nesta sessão (opcional)</label>
-    <textarea id="baixaIntercorrencia" rows="2" placeholder="Reação ou efeito adverso — fica na ficha para o próximo procedimento"></textarea>
     ${blocoPacote}
     <p id="baixaEconomiaHint" class="agenda-baixa-economia"></p>
     <label for="baixaDesc">Descrição</label>
@@ -2478,8 +2477,9 @@ async function openDarBaixaModal(item) {
       <option value="boleto">Boleto</option>
       <option value="outro">Outro</option>
     </select>
-    <div class="agenda-baixa-simulacao">
-      <p class="agenda-baixa-hint">Simulação (só leitura): desconto e crédito parcelado com as taxas da clínica.</p>
+    <details class="agenda-baixa-simulacao">
+      <summary>Ver simulação de desconto e parcelas</summary>
+      <p class="agenda-baixa-hint">Só para conferir: não muda o valor nem o catálogo. Usa as taxas da clínica.</p>
       <label for="baixaSimDesconto">Desconto simulado (%)</label>
       <input type="number" id="baixaSimDesconto" min="0" max="100" step="0.5" value="0">
       <label for="baixaSimParcelas">Se fosse crédito em</label>
@@ -2487,11 +2487,16 @@ async function openDarBaixaModal(item) {
         ${[1,2,3,4,5,6,7,8,9,10,11,12].map((n) => `<option value="${n}">${n}x</option>`).join("")}
       </select>
       <p id="baixaSimulacaoHint" class="agenda-baixa-simulacao-txt"></p>
-    </div>
+    </details>
     <label for="baixaValorRecebido">Valor recebido (quanto entrou de fato)</label>
     <input type="number" id="baixaValorRecebido" step="0.01" min="0" placeholder="Vazio = mesmo que o valor total">
     <label for="baixaData">Data do recebimento</label>
     <input type="date" id="baixaData" value="${dataHoje}" required>
+    <details class="agenda-baixa-mais">
+      <summary>Mais opções</summary>
+      <label for="baixaIntercorrencia">Reação ou efeito adverso nesta sessão (opcional)</label>
+      <textarea id="baixaIntercorrencia" rows="2" placeholder="Fica na ficha para o próximo procedimento"></textarea>
+    </details>
     <input type="hidden" id="baixaTemValorProcedimento" value="${temValorProcedimento ? "1" : "0"}">
     `,
     () => submitDarBaixa(item)

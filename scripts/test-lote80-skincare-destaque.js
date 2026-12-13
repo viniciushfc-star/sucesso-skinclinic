@@ -37,7 +37,10 @@ describe("Lote 80 destaque skincare com fonte", () => {
     assert.equal(payloadDestaquesParaIa([{ ...ok, fonte: "" }]).length, 0);
     assert.equal(payloadDestaquesParaIa([ok])[0].fonte, ok.fonte);
     assert.match(htmlDestaquesMercado([ok]), /data-destaque-id/);
-    assert.match(htmlDestaquesMercado([], { sqlAusente: true }), /supabase-fase0-skincare-mercado-colar/);
+    // lote 139: a tela mostra o aviso simples; o nome do arquivo vai para o console.
+    assert.match(htmlDestaquesMercado([], { sqlAusente: true }), /Algo não está configurado/);
+    assert.doesNotMatch(htmlDestaquesMercado([], { sqlAusente: true }), /supabase/i);
+    assert.match(readFileSync(join(dirname(fileURLToPath(import.meta.url)), "..", "js/utils/skincare-mercado.js"), "utf8"), /avisoConfiguracao\("[^"]*supabase-fase0-skincare-mercado-colar/);
   });
 
   it("Skincare lista e envia destaques; rota prioriza casa", () => {

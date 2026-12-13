@@ -3,6 +3,7 @@
  * revisão), notas emitidas (cancelar) e o link da prefeitura, se houver.
  * A emissão pelo app fica em stand by até o emissor ser contratado (NFSE_PROVEDOR).
  */
+import { avisoConfiguracao } from "../core/errors.js";
 import { toast } from "../ui/toast.js";
 import { dinheiro } from "../utils/formato.js";
 import { recursoDisponivel } from "../core/regiao.js";
@@ -68,7 +69,7 @@ async function carregarDados() {
   const [dados, sit] = await Promise.all([lerDadosFiscais().catch(() => ({})), situacaoEmissao().catch(() => ({ ativo: false }))]);
   estado.situacao = sit;
   if (dados.semSql) {
-    aviso.innerHTML = `<p class="nfse-aviso-texto">Falta rodar o SQL da nota fiscal no Supabase para guardar os dados fiscais.</p>`;
+    aviso.innerHTML = `<p class="nfse-aviso-texto">${avisoConfiguracao("Nota fiscal: falta supabase-nota-fiscal-colar.sql")}</p>`;
     return;
   }
   aviso.innerHTML = !sit.ativo

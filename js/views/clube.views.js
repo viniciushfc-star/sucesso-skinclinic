@@ -5,6 +5,8 @@
  *   montarClubeBaixa(el, ...)  Baixa do atendimento: crédito do mês ou desconto.
  * Mensalidade atrasada só aparece como aviso: nada é bloqueado.
  */
+import { confirmar } from "../ui/modal.js";
+import { mensagemParaTela } from "../core/errors.js";
 import { clubeApi, beneficioClube } from "../services/clube.service.js";
 import { listProcedures } from "../services/procedimentos.service.js";
 import { toast } from "../ui/toast.js";
@@ -79,7 +81,7 @@ function desenharClube(el, p, procs) {
   el.querySelectorAll("[data-historico]").forEach((b) => b.addEventListener("click", () => mostrarHistorico(el.querySelector(`#clubeHist_${b.dataset.historico}`), b.dataset.historico)));
   el.querySelectorAll("[data-cancelar]").forEach((b) =>
     b.addEventListener("click", async () => {
-      if (!confirm("Cancelar esta assinatura? As próximas mensalidades deixam de ser cobradas no Asaas.")) return;
+      if (!await confirmar("Cancelar esta assinatura? As próximas mensalidades deixam de ser cobradas no Asaas.")) return;
       try {
         await clubeApi("cancelar", { assinatura_id: b.dataset.cancelar });
         toast("Assinatura cancelada.");
@@ -187,7 +189,7 @@ export async function montarClubeFicha(el, client) {
     r = await clubeApi("ficha", { client_id: client.id });
   } catch (err) {
     // Sem SQL do clube ou sem permissão: a ficha segue sem o bloco.
-    el.innerHTML = err.motivo === "falta_sql" ? `<p class="view-hint">${esc(err.message)}</p>` : "";
+    el.innerHTML = err.motivo === "falta_sql" ? `<p class="view-hint">${mensagemParaTela(err)}</p>` : "";
     return;
   }
   const a = r.assinatura;
@@ -275,7 +277,7 @@ function desenharAssinaturaFicha(el, client, a, r) {
     }
   });
   el.querySelector("#clubeCancelarFicha").addEventListener("click", async () => {
-    if (!confirm("Cancelar a assinatura? As próximas mensalidades deixam de ser cobradas.")) return;
+    if (!await confirmar("Cancelar a assinatura? As próximas mensalidades deixam de ser cobradas.")) return;
     try {
       await clubeApi("cancelar", { assinatura_id: a.id });
       toast("Assinatura cancelada.");

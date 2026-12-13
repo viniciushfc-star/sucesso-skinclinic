@@ -2,6 +2,7 @@
  * Robô de atendimento no WhatsApp: ligar, ver as conversas, assumir/devolver,
  * e revisar o que ele aprendeu com a atendente (voz da clínica e exemplos).
  */
+import { confirmar } from "../ui/modal.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
 import { toast } from "../ui/toast.js";
@@ -144,8 +145,8 @@ function ligar() {
     if (!arq) return toast("Escolha o arquivo .txt exportado.");
     agir({ acao: "importar", atendente: v("roboImpNome").value, conteudo: await arq.text() });
   };
-  v("roboApagar").onclick = () => {
-    if (window.confirm("Apagar todos os exemplos e a voz da clínica? O robô volta ao tom padrão.")) agir({ acao: "apagar_aprendizado" }, "Aprendizado apagado.");
+  v("roboApagar").onclick = async () => {
+    if (await confirmar("Apagar todos os exemplos e a voz da clínica? O robô volta ao tom padrão.")) agir({ acao: "apagar_aprendizado" }, "Aprendizado apagado.");
   };
   raiz.querySelectorAll("[data-robo-lista]").forEach((b) => (b.onclick = () => listarExemplos(b.getAttribute("data-robo-lista"))));
   raiz.querySelectorAll("[data-robo-conversa]").forEach((b) => (b.onclick = () => abrirConversa(b.getAttribute("data-robo-conversa"))));

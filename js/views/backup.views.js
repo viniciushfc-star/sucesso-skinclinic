@@ -1,3 +1,4 @@
+import { confirmar } from "../ui/modal.js";
 import { exportarBackupUnico } from "../services/export.service.js";
 import { importarBackupUnico } from "../services/importacao-lote.service.js";
 import { backupToReadableReport } from "../utils/backup-report.js";
@@ -154,7 +155,7 @@ async function executarRestaurar(fileInput, resultEl) {
     }
     const preview = previewBackupUnico(data);
     if (!preview.ok) throw new Error(preview.error);
-    if (!window.confirm(confirmRestoreMessage(preview))) {
+    if (!await confirmar(confirmRestoreMessage(preview))) {
       resultEl.classList.add("hidden");
       return;
     }
