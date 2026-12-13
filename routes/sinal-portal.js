@@ -4,8 +4,9 @@
  * Só o próprio horário da paciente do token. Sem o sinal ligado, responde que não há sinal.
  */
 import { getAdminClient } from "../lib/api-auth.js";
-import { gerarSinal } from "../lib/sinal-pix.js";
-import { cpfValido } from "../js/utils/sinal-agendamento.js";
+import { gerarSinal, configSinal } from "../lib/sinal-pix.js";
+import { provedorAtivo } from "../lib/pagamento-provedor.js";
+import { cpfValido, calcularSinal } from "../js/utils/sinal-agendamento.js";
 
 export default async function sinalPortal(req, res) {
   if (req.method !== "POST") {
@@ -37,6 +38,25 @@ export default async function sinalPortal(req, res) {
       if (error) return res.status(200).json({ ok: true, sinais: {} });
       const sinais = Object.fromEntries((rows || []).map((r) => [r.id, { status: r.sinal_status, valor: r.sinal_valor }]));
       return res.status(200).json({ ok: true, sinais });
+    }
+
+    // Prévia: antes de marcar, quanto seria o sinal deste procedimento (só leitura, nada é gravado).
+    if (acao === "previa") {
+      const procId = String(req.body?.procedure_id || "");
+      const cfg = await configSinal(admin, org_id);
+      if (!cfg.sinal_ativo || !provedorAtivo() || !procId) return res.status(200).json({ ok: true, tem_sinal: false });
+      const { data: proc } = await admin
+        .from("procedures")
+        .select("valor_cobrado, sinal_valor_fixo")
+        .eq("id", procId)
+        .eq("org_id", org_id)
+        .maybeSingle();
+      const valor = calcularSinal({
+        precoProcedimento: proc?.valor_cobrado,
+        percentual: cfg.sinal_percentual,
+        valorFixo: proc?.sinal_valor_fixo,
+      });
+      return res.status(200).json({ ok: true, tem_sinal: valor > 0, valor: valor > 0 ? valor : null });
     }
 
     const agendaId = String(req.body?.agenda_id || "");

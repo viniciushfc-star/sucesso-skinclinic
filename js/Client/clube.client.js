@@ -4,6 +4,8 @@
  * (QR Code) e pode cancelar quando quiser.
  */
 import { toast } from "./ui/toast.client.js";
+import { perguntar } from "../ui/pergunta.js";
+import { t } from "../i18n/index.js";
 import { carregando } from "./ui/icones.client.js";
 import { brl, resumoPlano, rotuloStatus, termoAdesao } from "../utils/clube-assinatura.js";
 
@@ -137,7 +139,15 @@ function desenharAssinatura(d, a) {
   ligarVoltar();
   document.getElementById("clubeCopiar")?.addEventListener("click", () => navigator.clipboard?.writeText(a.copia_e_cola).then(() => toast("Código copiado.")));
   document.getElementById("clubeCancelar").addEventListener("click", async () => {
-    if (!confirm("Cancelar sua assinatura? As próximas mensalidades não serão cobradas.")) return;
+    const ok = await perguntar({
+      titulo: t("Cancelar sua assinatura?"),
+      texto: t("As próximas mensalidades não serão cobradas."),
+      opcoes: [
+        { valor: true, rotulo: t("Sim, cancelar assinatura"), principal: true },
+        { valor: false, rotulo: t("Manter a assinatura") },
+      ],
+    });
+    if (!ok) return;
     try {
       await clubePortal("cancelar", { assinatura_id: a.id });
       toast("Assinatura cancelada. A clínica foi avisada.");
