@@ -6271,3 +6271,33 @@ body.dark .retencao-frase, body.dark .retencao-controles label { color: #cbd5e1;
 .simulacao-salva{ margin:0; font-size:0.78rem; color:#57534e; }
 .simulacao-salva img{ width:100%; border-radius:6px; display:block; }
 .btn-simular-resultado{ margin-left:0.25rem; }
+
+/* ---- Finalizar atendimento (agenda): dois passos, celular primeiro ---- */
+.fin-passos { display: flex; gap: 0.5rem; list-style: none; margin: 0 0 0.75rem; padding: 0; font-size: 0.85rem; }
+.fin-passos li { flex: 1; padding: 0.35rem 0.5rem; border-radius: 999px; background: var(--sc-surface-2, #f1f3f4); color: var(--sc-muted, #5f6368); text-align: center; }
+.fin-passos li.is-atual { background: var(--sc-teal, #0f766e); color: #fff; font-weight: 600; }
+.fin-resumo { margin: 0 0 0.75rem; }
+.fin-add-produto { display: grid; grid-template-columns: 1fr 5rem; gap: 0.5rem; }
+.fin-add-produto select, .fin-add-produto #finProdutoLote { grid-column: 1 / -1; }
+.fin-add-produto #finProdutoLote { grid-column: 1 / 2; }
+.fin-foto { width: 100%; margin: 0.75rem 0; min-height: 44px; }
+.fin-depois { display: block; margin: 0.75rem auto 0; min-height: 44px; }
+.fin-descontos { display: grid; gap: 0.35rem; margin-bottom: 0.5rem; }
+.fin-descontos .pg-sinal-liga { min-height: 40px; display: flex; align-items: center; gap: 0.5rem; }
+.fin-conta { margin: 0.5rem 0 0.75rem; padding: 0.75rem; border: 1px solid var(--sc-border, #dadce0); border-radius: 12px; }
+.fin-linhas { margin: 0; }
+.fin-linha { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; }
+.fin-linha dt { margin: 0; }
+.fin-linha dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fin-linha--desconto dd { color: var(--sc-teal, #0f766e); }
+.fin-linha--total { margin-top: 0.35rem; padding-top: 0.5rem; border-top: 1px solid var(--sc-border, #dadce0); font-weight: 700; font-size: 1.1rem; }
+.fin-pix { margin-top: 0.75rem; padding: 0.75rem; border-radius: 12px; background: var(--sc-surface-2, #f1f3f4); text-align: center; }
+.fin-pix[hidden] { display: none; }
+.fin-pix textarea { width: 100%; }
+.fin-pix .pix-acoes { justify-content: center; }
+.modal-card--finalizar .baixa-receita-line { flex-wrap: wrap; }
+@media (min-width: 640px) {
+  .fin-add-produto { grid-template-columns: 1fr 5rem 8rem auto; }
+  .fin-add-produto select, .fin-add-produto #finProdutoLote { grid-column: auto; }
+  .fin-foto { width: auto; }
+}

@@ -40,9 +40,10 @@ describe("baixa, procedimento e orçamento", () => {
     assert.equal(n, 3);
   });
 
-  it("Dar baixa grava via createLancamento e getProcedure pede custo/margem", () => {
+  it("Finalizar atendimento grava pelo servidor e getProcedure pede custo/margem", () => {
     const agenda = src("js/views/agenda.views.js");
-    assert.match(agenda, /createLancamento/);
+    assert.match(agenda, /concluirAtendimentoApi/);
+    assert.match(src("lib/finalizar-atendimento.js"), /from\("financeiro"\)\.insert\(lanc\)/);
     assert.doesNotMatch(agenda, /from\("financeiro"\)\s*\.insert/);
     const proc = src("js/services/procedimentos.service.js");
     assert.match(proc, /custo_material_estimado, margem_minima_desejada, comissao_profissional_pct/);

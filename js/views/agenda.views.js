@@ -2,7 +2,7 @@
    IMPORTS
 ===================== */
 
-import { avisoConfiguracao } from "../core/errors.js";
+import { avisoConfiguracao, mensagemParaTela } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js"
 import { openModal, closeModal, openConfirmModal, confirmar }
 from "../ui/modal.js"
@@ -62,23 +62,32 @@ import { buildPlanoAgendaSlots, expandPlanoSessoes } from "../utils/plano-agenda
 
 import { navigate } from "../core/spa.js"
 import { PAGAMENTO_APP_ENABLED } from "../core/feature-flags.js"
-import { statusPix } from "../services/pagamento-app.service.js"
+import { statusPix, situacaoPix, simularPagamentoPix } from "../services/pagamento-app.service.js"
+import { marcarAtendidoAgenda, gerarPixAtendimentoApi, concluirAtendimentoApi } from "../services/finalizar-atendimento.service.js"
+import { calcularTotalAtendimento, ROTULOS_LINHA, rotuloBotaoFinal } from "../utils/finalizar-atendimento.js"
+import { textoPixParaPaciente } from "../utils/pix-texto.js"
+import { normalizarCodigoVale } from "../utils/vale-presente.js"
+import { beneficioClube } from "../services/clube.service.js"
+import { avaliacoesApi } from "../services/avaliacoes.service.js"
+import { valeApi } from "../services/vale-campanhas.service.js"
+import { listEvolutionPhotosByClient, addEvolutionPhoto } from "../services/evolution-photos.service.js"
+import { checkPermission } from "../core/permissions.js"
+import { t } from "../i18n/index.js"
 import { abrirCobrancaPix } from "./cobranca-pix.js"
+import { abrirCameraGuiada } from "./fotos-padronizadas.views.js"
 import { recursoDisponivel } from "../core/regiao.js"
 import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, nomesDiasSemana, nomesMeses, simboloMoeda } from "../utils/formato.js"
-import { seloDoSinal, restanteNaBaixa } from "../utils/sinal-agendamento.js"
-import { montarClubeBaixa, clubeNaBaixa, registrarClubeNaBaixa } from "./clube.views.js"
-import { montarCreditoBaixa, creditoNaBaixa, registrarCreditoNaBaixa, aposBaixaAvaliacoes, pedirAvaliacaoNoClique } from "./avaliacoes-indicacao.views.js"
-import { montarValeBaixa, valeNaBaixa, registrarValeNaBaixa } from "./vale-presente.views.js"
+import { seloDoSinal } from "../utils/sinal-agendamento.js"
+import { aposBaixaAvaliacoes, pedirAvaliacaoNoClique } from "./avaliacoes-indicacao.views.js"
 import { redirect } from "../core/base-path.js"
 
-import { getEntradasByAgendaId, createLancamento } from "../services/financeiro.service.js"
+import { getEntradasByAgendaId } from "../services/financeiro.service.js"
 
-import { listPacotesComSaldoByClient, consumirSessao } from "../services/pacotes.service.js"
+import { listPacotesComSaldoByClient } from "../services/pacotes.service.js"
 import { createClientEvent } from "../services/client-events.service.js"
 import { payloadCombinadoConsulta } from "../utils/consulta-combinado.js"
 import { payloadSessaoProntuario } from "../utils/prontuario-sessao.js"
-import { sugerirPacoteNaAgenda, valorFinanceiroNaBaixa, sugerirProximaAcaoNaBaixa } from "../utils/ciclo-ouro.js"
+import { sugerirPacoteNaAgenda, sugerirProximaAcaoNaBaixa } from "../utils/ciclo-ouro.js"
 import { previstoVsRealizado } from "../utils/comissao-apuracao.js"
 import { economiaSessaoPacote, textoEconomiaSessao } from "../utils/pacote-consumo-economia.js"
 import {
@@ -92,8 +101,7 @@ import {
 import { createConfirmation } from "../services/confirmations.service.js"
 import { getAniversariantes } from "../services/clientes.service.js"
 import { getProtocolos, getProtocolosAplicadosByAgendaId, createProtocoloAplicado, getAlertaEstoqueProtocolo } from "../services/protocolo-db.service.js"
-import { chavesJaBaixadasNoAtendimento, getCustoRealProcedimento, getResumoPorProduto, registrarConsumoEstimado } from "../services/estoque-entradas.service.js"
-import { chaveProduto } from "../utils/estoque-chave.js"
+import { getCustoRealProcedimento, getResumoPorProduto } from "../services/estoque-entradas.service.js"
 import { getTaxas, getTaxaForParcelas } from "../services/precificacao-taxas.service.js"
 import { getOrganizationProfile } from "../services/organization-profile.service.js"
 import { buildMessage, buildEmailLembrete } from "../services/message-templates.service.js"
@@ -170,7 +178,7 @@ export async function init() {
       const item = await getAgendaItemById(openSlotId)
       if (!item || item.item_type === "event") return
       closeSlotPanel()
-      await openRegistrarProtocoloAgendaModal(item)
+      await openFinalizarAtendimento(item)
     })
     .catch((err) => {
     console.error("[AGENDA] erro render", err)
@@ -1641,17 +1649,24 @@ async function openSlotPanel(id){
   const primeiraBaixa = baixasJaRegistradas[0]
   const valorBaixa = primeiraBaixa && (primeiraBaixa.valor_recebido != null && primeiraBaixa.valor_recebido !== "" ? Number(primeiraBaixa.valor_recebido) : Number(primeiraBaixa.valor))
   const dataBaixaFmt = primeiraBaixa && primeiraBaixa.data ? fmtData(new Date(primeiraBaixa.data + "T12:00:00")) : ""
-  const acao = proximaAcaoDoHorario(item, { temBaixa })
+  const temRegistro = protocolosDestaAgenda.length > 0
+  const podeFinanceiro = isEvent ? false : await checkPermission("financeiro:manage").catch(() => false)
+  const acao = proximaAcaoDoHorario(item, { temBaixa, temRegistro })
+  // Um botão só: "Finalizar atendimento" (o que foi feito + pagamento). Anotado e sem baixa: "Receber pagamento".
+  const podeFinalizar = !isEvent && !temBaixa && !item.cancelled_at
+  const btnFinalizar = (classe) => acao.primary === "pagamento"
+    ? (podeFinanceiro ? `<button type="button" class="${classe}" id="agendaPanelBtnFinalizar" data-passo="2">${escapeHtml(t("Receber pagamento"))}</button>` : "")
+    : `<button type="button" class="${classe}" id="agendaPanelBtnFinalizar" data-passo="1">${escapeHtml(t("Finalizar atendimento"))}</button>`
+  const finalizarEmDestaque = acao.primary === "baixa" || acao.primary === "pagamento"
   const proximaHtml = !isEvent && !temBaixa
     ? `<div class="agenda-panel__proxima">
         <p class="agenda-panel__proxima-kicker">Próxima ação</p>
         <p class="agenda-panel__hint">${escapeHtml(acao.hint)}</p>
         ${acao.primary === "chegou" ? `<button type="button" class="btn-primary" id="agendaPanelBtnChegou">Chegou</button>` : ""}
         ${acao.primary === "atendimento" ? `<button type="button" class="btn-primary" id="agendaPanelBtnAtendimento">Em atendimento</button>` : ""}
-        ${acao.primary === "baixa" ? `<button type="button" class="btn-primary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Anotar o que foi feito nesta sessão">Anotar o que foi feito</button>
-        <button type="button" class="btn-primary agenda-panel__btn-baixa" id="agendaPanelBtnBaixa" title="Registrar forma de pagamento e valor">Dar baixa (registrar pagamento)</button>
-        ${PAGAMENTO_APP_ENABLED ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
-        ${pix.pix_ativo ? `<button type="button" class="btn-secondary" id="agendaPanelBtnPix">Cobrar por Pix</button>` : ""}` : ""}
+        ${finalizarEmDestaque && podeFinalizar ? btnFinalizar("btn-primary agenda-panel__btn-finalizar") : ""}
+        ${acao.primary === "pagamento" && !podeFinanceiro ? `<p class="agenda-panel__hint">${escapeHtml(t("A recepção registra o pagamento."))}</p>` : ""}
+        ${finalizarEmDestaque && PAGAMENTO_APP_ENABLED ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
       </div>`
     : ""
   const baixaRegistradaHtml = temBaixa
@@ -1714,10 +1729,8 @@ async function openSlotPanel(id){
       <button type="button" class="btn-secondary agenda-panel__btn-profile" id="agendaPanelBtnProfile">Abrir perfil do cliente (e Anamnese)</button>
       ${clientId ? `<button type="button" class="btn-secondary" id="agendaPanelBtnOrcamento">Orçamento</button>` : ""}
       ${clientId && !isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnGravar">🎙 Gravar consulta</button>` : ""}
-      ${acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-protocolo" id="agendaPanelBtnProtocolo" title="Anotar o que foi feito nesta sessão">Anotar o que foi feito</button>` : ""}
-      ${!temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary agenda-panel__btn-baixa" id="agendaPanelBtnBaixa">Dar baixa (registrar pagamento)</button>` : ""}
-      ${PAGAMENTO_APP_ENABLED && !temBaixa && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
-      ${pix.pix_ativo && acao.primary !== "baixa" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnPix">Cobrar por Pix</button>` : ""}
+      ${podeFinalizar && !finalizarEmDestaque ? btnFinalizar("btn-secondary agenda-panel__btn-finalizar") : ""}
+      ${PAGAMENTO_APP_ENABLED && !temBaixa && !finalizarEmDestaque ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
       ${podeCobrarSinal ? `<button type="button" class="btn-secondary" id="agendaPanelBtnSinal">${item.sinal_status === "pendente" || item.sinal_status === "atrasado" ? "Ver Pix do sinal" : "Cobrar sinal"}</button>` : ""}
       ${!isEvent && !temBaixa && acao.primary !== "chegou" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnChegou">Chegou</button>` : ""}
       ${!isEvent && !temBaixa && acao.primary !== "atendimento" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnAtendimento">Em atendimento</button>` : ""}
@@ -1763,11 +1776,11 @@ async function openSlotPanel(id){
     abrirGravacaoConsulta({ client: { id: clientId, name: cliente?.name || "" }, agendaId: item.id || id })
    }
   }
-  const btnProtocolo = document.getElementById("agendaPanelBtnProtocolo")
-  if (btnProtocolo && clientId && !isEvent) {
-   btnProtocolo.onclick = async () => {
+  const btnFinalizarEl = document.getElementById("agendaPanelBtnFinalizar")
+  if (btnFinalizarEl && clientId && !isEvent) {
+   btnFinalizarEl.onclick = async () => {
     closeSlotPanel()
-    await openRegistrarProtocoloAgendaModal(item)
+    await openFinalizarAtendimento(item, { passo: btnFinalizarEl.dataset.passo === "2" ? 2 : 1 })
    }
   }
 
@@ -1776,13 +1789,6 @@ async function openSlotPanel(id){
    openEditModal(id)
   }
 
-  const btnBaixa = document.getElementById("agendaPanelBtnBaixa")
-  if (btnBaixa && !isEvent) {
-   btnBaixa.onclick = async () => {
-    closeSlotPanel()
-    await openDarBaixaModal(item)
-   }
-  }
   const btnCobrancaApp = document.getElementById("agendaPanelBtnCobrancaApp")
   if (btnCobrancaApp && PAGAMENTO_APP_ENABLED) {
     btnCobrancaApp.onclick = () => {
@@ -1790,21 +1796,6 @@ async function openSlotPanel(id){
       sessionStorage.setItem("cobrancaClientId", item.client_id || "")
       closeSlotPanel()
       navigate("pagamento")
-    }
-  }
-  const btnPix = document.getElementById("agendaPanelBtnPix")
-  if (btnPix && pix.pix_ativo) {
-    btnPix.onclick = async () => {
-      const pago = await abrirCobrancaPix({
-        agendaId: item.id,
-        clientId: clientId || null,
-        nome: cliente.name || cliente.nome || "",
-        telefone: cliente.phone || cliente.telefone || "",
-        descricao: item.procedimento || "",
-        teste: pix.pix_teste,
-      })
-      // Pago: a entrada já está no financeiro; o painel mostra a baixa registrada.
-      if (pago) await openSlotPanel(id)
     }
   }
   const btnSinal = document.getElementById("agendaPanelBtnSinal")
@@ -2150,6 +2141,7 @@ function receitaBaixaLinhaHtml(linha, nomesEstoque) {
     <select class="baixa-receita-sku" aria-label="Produto">${skuOpts}</select>
     <label class="baixa-receita-mini">Usa<input type="number" class="baixa-receita-usa" min="0" step="any" value="${usa}" placeholder="Nesta ficha"></label>
     <label class="baixa-receita-mini">Cabe<input type="number" class="baixa-receita-rende" min="0" step="any" value="${rende}" placeholder="Embalagem"></label>
+    <label class="baixa-receita-mini">Lote<input type="text" class="baixa-receita-lote" maxlength="60" autocomplete="off" placeholder="Opcional"></label>
     <button type="button" class="btn-sm btn-remove-produto" aria-label="Remover">×</button>
   </li>`
 }
@@ -2162,25 +2154,6 @@ function preencherReceitaNaLista(listEl, usage, nomesEstoque) {
   listEl.querySelectorAll(".btn-remove-produto").forEach((btn) => {
     btn.onclick = () => btn.closest("li")?.remove()
   })
-}
-
-async function garantirAplicadoNoProntuario(item, { produtos = [], observacao = "", intercorrencia = "" } = {}) {
-  const clientId = item.client_id || item.cliente_id || item.clients?.id
-  if (!clientId) return false
-  const ja = await getProtocolosAplicadosByAgendaId(item.id).catch(() => [])
-  if (ja && ja.length) return false
-  const inter = String(intercorrencia || "").trim()
-  const obs = [String(observacao || "").trim(), inter ? `Intercorrência: ${inter}` : ""].filter(Boolean).join("\n")
-  const descricao = String(item.procedimento || "Procedimento").trim()
-  await createProtocoloAplicado({
-    clientId,
-    agendaId: item.id,
-    descricao,
-    observacao: obs || undefined,
-    aplicado_em: item.data ? `${item.data}T12:00:00.000Z` : undefined,
-    produtos_usados: produtos,
-  })
-  return true
 }
 
 async function registrarEventoSessaoProntuario(item, { produtos = [], intercorrencia = "" } = {}) {
@@ -2206,103 +2179,180 @@ function collectReceitaBaixaLinhas(root) {
     const rende = Number(li.querySelector(".baixa-receita-rende")?.value)
     const q = quantidadeConsumoBaixa({ usa, rende })
     if (q == null) return
-    out.push({ produto_nome: sku, quantidade: q })
+    const lote = (li.querySelector(".baixa-receita-lote")?.value || "").trim()
+    out.push({ produto_nome: sku, quantidade: q, ...(lote ? { lote } : {}) })
   })
   return out
 }
 
-/** Modal "Dar baixa": valor vem do procedimento (agenda); acréscimo só se produto a mais / outro procedimento. Opção de descontar 1 sessão de pacote. */
-async function openRegistrarProtocoloAgendaModal(item) {
+/* =========================================================
+   Finalizar atendimento: (1) o que foi feito, (2) pagamento.
+   A conta e a baixa saem do servidor (a mesma para o botão e para o Pix).
+========================================================= */
+
+/** Rascunho do passo 1 enquanto a foto guiada está aberta. */
+const rascunhosFinalizar = new Map()
+
+function linhaProdutoManualHtml(nome, qty, lote = "") {
+  return `<li class="protocolo-produto-line" data-produto="${escapeHtml(nome)}" data-quantidade="${escapeHtml(String(qty))}" data-lote="${escapeHtml(lote)}">
+    <span>${escapeHtml(nome)} × ${escapeHtml(String(qty))}${lote ? ` · ${escapeHtml(t("lote"))} ${escapeHtml(lote)}` : ""}</span>
+    <button type="button" class="btn-sm btn-remove-produto" aria-label="${escapeHtml(t("Remover"))}">×</button>
+  </li>`
+}
+
+function ligarRemoverProdutos(listEl) {
+  listEl?.querySelectorAll(".btn-remove-produto").forEach((btn) => {
+    btn.onclick = () => btn.closest("li")?.remove()
+  })
+}
+
+/** Materiais do passo 1: linhas da receita da ficha + os adicionados à mão. */
+function collectProdutosPasso1(listEl) {
+  const out = collectReceitaBaixaLinhas(listEl)
+  listEl?.querySelectorAll(".protocolo-produto-line:not(.baixa-receita-line)").forEach((li) => {
+    const nome = (li.dataset.produto || "").trim()
+    if (!nome) return
+    const lote = (li.dataset.lote || "").trim()
+    out.push({ produto_nome: nome, quantidade: parseFloat(li.dataset.quantidade) || 1, ...(lote ? { lote } : {}) })
+  })
+  return out
+}
+
+function passosHtml(atual, podeFinanceiro) {
+  const itens = [t("O que foi feito"), ...(podeFinanceiro ? [t("Pagamento")] : [])]
+  return `<ol class="fin-passos" aria-label="${escapeHtml(t("Passos"))}">${itens.map((txt, i) => `<li class="${i + 1 === atual ? "is-atual" : ""}"${i + 1 === atual ? ' aria-current="step"' : ""}>${i + 1}. ${escapeHtml(txt)}</li>`).join("")}</ol>`
+}
+
+/**
+ * Botão único do painel. Passo 1 (o que foi feito) e, para quem cuida do financeiro,
+ * passo 2 (pagamento). Com o passo 1 já salvo, abre direto no pagamento.
+ */
+async function openFinalizarAtendimento(item, { passo = 1 } = {}) {
   const clientId = item.cliente_id || item.client_id
   if (!clientId) {
-    toast("Este agendamento não tem cliente.")
+    toast(t("Este agendamento não tem cliente."))
     return
   }
+  const podeFinanceiro = await checkPermission("financeiro:manage").catch(() => false)
+  if (passo === 2 && podeFinanceiro) return openPassoPagamento(item, { podeFinanceiro })
+  return openPassoFeito(item, { podeFinanceiro })
+}
+
+async function openPassoFeito(item, { podeFinanceiro }) {
+  const clientId = item.cliente_id || item.client_id
   const cliente = item.clientes || item.clients || {}
-  const nomeCliente = escapeHtml(cliente.nome || cliente.name || "Cliente")
-  const dataAtend = item.data || getTodayStr()
+  const nomeCliente = cliente.nome || cliente.name || t("Cliente")
+  const rascunho = rascunhosFinalizar.get(item.id) || null
 
   let protocolos = []
   let produtosEstoque = []
-  let jaAplicados = []
   let usageReceita = []
-  try { protocolos = await getProtocolos() } catch (_) {}
-  try {
-    const resumo = await getResumoPorProduto()
-    produtosEstoque = (resumo || []).map((r) => (r.produto_nome || "").trim()).filter(Boolean).sort((a, b) => a.localeCompare(b))
-  } catch (_) {}
-  try { jaAplicados = await getProtocolosAplicadosByAgendaId(item.id) } catch (_) {}
-  if (item.procedure_id) {
-    try { usageReceita = await getProcedureStockUsage(item.procedure_id) } catch (_) { usageReceita = [] }
-  }
-
-  const hist = jaAplicados.length
-    ? `<ul class="protocolo-produtos-list">${jaAplicados.map((a) => {
-        const nome = a.protocolos?.nome || a.descricao || "Registro"
-        const quando = a.aplicado_em ? fmtDataHora(new Date(a.aplicado_em)) : ""
-        return `<li>${escapeHtml(nome)}${quando ? ` — ${escapeHtml(quando)}` : ""}</li>`
-      }).join("")}</ul>`
-    : "<p class=\"agenda-baixa-hint\">Nenhum registro nesta sessão ainda.</p>"
+  await Promise.all([
+    getProtocolos().then((r) => { protocolos = r || [] }).catch(() => {}),
+    getResumoPorProduto().then((resumo) => {
+      produtosEstoque = (resumo || []).map((r) => (r.produto_nome || "").trim()).filter(Boolean).sort((a, b) => a.localeCompare(b))
+    }).catch(() => {}),
+    item.procedure_id && !rascunho
+      ? getProcedureStockUsage(item.procedure_id).then((u) => { usageReceita = u || [] }).catch(() => {})
+      : null,
+  ])
 
   openModal(
-    "Anotar o que foi feito",
+    t("Finalizar atendimento"),
     `
-    <p class="agenda-baixa-hint">Sessão de <strong>${nomeCliente}</strong> em ${escapeHtml(dataAtend)}. A receita desta ficha vem preenchida; você confirma ou altera no dia. Vaga sem produto não baixa estoque. O sistema não bloqueia se o estoque estiver baixo.</p>
-    <p class="agenda-baixa-hint">Já nesta sessão:</p>
-    ${hist}
-    <label for="agendaProtocoloDescricao">O que foi feito</label>
-    <textarea id="agendaProtocoloDescricao" rows="3" placeholder="Ex.: limpeza, áreas aplicadas, técnica…">${escapeHtml(item.procedimento || "")}</textarea>
-    <label>Produtos utilizados (estoque)</label>
-    <div class="protocolo-produtos-add">
-      <select id="agendaProtocoloProdutoSelect">
-        <option value="">— Selecione um produto —</option>
+    ${passosHtml(1, podeFinanceiro)}
+    <p class="fin-resumo"><strong>${escapeHtml(nomeCliente)}</strong> · ${escapeHtml(item.data || getTodayStr())}${item.hora ? ` ${escapeHtml(String(item.hora).slice(0, 5))}` : ""}</p>
+    <label for="finDescricao">${escapeHtml(t("Procedimento"))}</label>
+    <textarea id="finDescricao" rows="2">${escapeHtml(rascunho?.descricao ?? item.procedimento ?? "")}</textarea>
+    <label>${escapeHtml(t("Materiais e lotes usados"))}</label>
+    <p class="agenda-baixa-hint">${escapeHtml(t("A receita do procedimento vem preenchida. Confirme as quantidades; o estoque baixa uma vez só."))}</p>
+    <ul id="finProdutosList" class="protocolo-produtos-list"></ul>
+    <div class="protocolo-produtos-add fin-add-produto">
+      <select id="finProdutoSelect" aria-label="${escapeHtml(t("Produto do estoque"))}">
+        <option value="">${escapeHtml(t("— Outro produto do estoque —"))}</option>
         ${produtosEstoque.map((nome) => `<option value="${escapeHtml(nome)}">${escapeHtml(nome)}</option>`).join("")}
       </select>
-      <input type="number" id="agendaProtocoloProdutoQty" min="0.01" step="0.01" value="1" style="width:4rem;">
-      <button type="button" class="btn-secondary" id="agendaProtocoloAddProduto">Adicionar</button>
+      <input type="number" id="finProdutoQty" min="0.01" step="0.01" value="1" aria-label="${escapeHtml(t("Quantidade"))}">
+      <input type="text" id="finProdutoLote" maxlength="60" autocomplete="off" placeholder="${escapeHtml(t("Lote"))}" aria-label="${escapeHtml(t("Lote"))}">
+      <button type="button" class="btn-secondary" id="finAddProduto">${escapeHtml(t("Adicionar"))}</button>
     </div>
-    <ul id="agendaProtocoloProdutosList" class="protocolo-produtos-list"></ul>
-    <label for="agendaProtocoloSelect">Protocolo cadastrado (opcional)</label>
-    <select id="agendaProtocoloSelect">
-      <option value="">— Nenhum —</option>
-      ${protocolos.map((p) => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.nome)}</option>`).join("")}
-    </select>
-    <p class="agenda-baixa-hint">Se escolher um protocolo, os descartáveis cadastrados entram no consumo estimado (sem bloquear o atendimento).</p>
-    <label for="agendaProtocoloObservacao">Observação (opcional)</label>
-    <textarea id="agendaProtocoloObservacao" rows="2" placeholder="Ex.: área, reação…"></textarea>
-    <label for="agendaProtocoloIntercorrencia">Intercorrência nesta sessão (opcional)</label>
-    <textarea id="agendaProtocoloIntercorrencia" rows="2" placeholder="Reação, efeito adverso, o que ficou registrado na ficha"></textarea>
-    <p class="agenda-baixa-hint">Isso vai para o prontuário do paciente (histórico e respaldo). Não some no próximo procedimento.</p>
-    <p class="agenda-baixa-hint"><button type="button" class="btn-link" id="agendaProtocoloAbrirFicha">Abrir ficha completa do cliente</button></p>
+    <label for="finObservacao">${escapeHtml(t("Observação"))}</label>
+    <textarea id="finObservacao" rows="2" placeholder="${escapeHtml(t("Ex.: áreas, técnica, orientação dada"))}">${escapeHtml(rascunho?.observacao || "")}</textarea>
+    <button type="button" class="btn-secondary fin-foto" id="finFoto">📷 ${escapeHtml(t("Foto guiada"))}</button>
+    <details class="agenda-baixa-mais"${rascunho?.intercorrencia || rascunho?.protocoloId ? " open" : ""}>
+      <summary>${escapeHtml(t("Mais opções"))}</summary>
+      <label for="finIntercorrencia">${escapeHtml(t("Reação ou efeito adverso"))}</label>
+      <textarea id="finIntercorrencia" rows="2" placeholder="${escapeHtml(t("Fica na ficha para o próximo procedimento"))}">${escapeHtml(rascunho?.intercorrencia || "")}</textarea>
+      <label for="finProtocolo">${escapeHtml(t("Protocolo cadastrado (opcional)"))}</label>
+      <select id="finProtocolo">
+        <option value="">${escapeHtml(t("— Nenhum —"))}</option>
+        ${protocolos.map((p) => `<option value="${escapeHtml(p.id)}"${rascunho?.protocoloId === p.id ? " selected" : ""}>${escapeHtml(p.nome)}</option>`).join("")}
+      </select>
+      <p class="agenda-baixa-hint"><button type="button" class="btn-link" id="finAbrirFicha">${escapeHtml(t("Abrir ficha completa da paciente"))}</button></p>
+    </details>
+    ${podeFinanceiro ? `<button type="button" class="btn-link fin-depois" id="finSalvarDepois">${escapeHtml(t("Salvar e receber depois"))}</button>` : `<p class="agenda-baixa-hint">${escapeHtml(t("O pagamento fica com a recepção."))}</p>`}
     `,
-    () => submitRegistrarProtocoloAgenda(item)
+    () => salvarPassoFeito(item, { podeFinanceiro, receberAgora: podeFinanceiro }),
+    null,
+    { submitLabel: podeFinanceiro ? t("Continuar para o pagamento") : t("Salvar"), cardClass: "modal-card--finalizar" }
   )
 
-  preencherReceitaNaLista(document.getElementById("agendaProtocoloProdutosList"), usageReceita, produtosEstoque)
+  const listEl = document.getElementById("finProdutosList")
+  if (rascunho?.produtos?.length) {
+    listEl.innerHTML = rascunho.produtos.map((p) => linhaProdutoManualHtml(p.produto_nome, p.quantidade, p.lote || "")).join("")
+    ligarRemoverProdutos(listEl)
+  } else {
+    preencherReceitaNaLista(listEl, usageReceita, produtosEstoque)
+  }
+  rascunhosFinalizar.delete(item.id)
 
-  document.getElementById("agendaProtocoloAddProduto")?.addEventListener("click", (e) => {
+  document.getElementById("finAddProduto")?.addEventListener("click", (e) => {
     e.preventDefault()
-    const sel = document.getElementById("agendaProtocoloProdutoSelect")
-    const qtyEl = document.getElementById("agendaProtocoloProdutoQty")
-    const listEl = document.getElementById("agendaProtocoloProdutosList")
+    const sel = document.getElementById("finProdutoSelect")
+    const qtyEl = document.getElementById("finProdutoQty")
+    const loteEl = document.getElementById("finProdutoLote")
     const nome = (sel?.value || "").trim()
     if (!nome) {
-      toast("Selecione um produto")
+      toast(t("Escolha um produto."))
       return
     }
     const qty = Math.max(0.01, parseFloat(qtyEl?.value) || 1)
-    const li = document.createElement("li")
-    li.className = "protocolo-produto-line"
-    li.dataset.produto = nome
-    li.dataset.quantidade = String(qty)
-    li.innerHTML = `<span>${escapeHtml(nome)} × ${qty}</span> <button type="button" class="btn-sm btn-remove-produto" title="Remover">×</button>`
-    li.querySelector(".btn-remove-produto")?.addEventListener("click", () => li.remove())
-    listEl?.appendChild(li)
+    listEl.insertAdjacentHTML("beforeend", linhaProdutoManualHtml(nome, qty, (loteEl?.value || "").trim()))
+    ligarRemoverProdutos(listEl)
     if (sel) sel.value = ""
     if (qtyEl) qtyEl.value = "1"
+    if (loteEl) loteEl.value = ""
   })
 
-  document.getElementById("agendaProtocoloAbrirFicha")?.addEventListener("click", (e) => {
+  document.getElementById("finSalvarDepois")?.addEventListener("click", (e) => {
+    e.preventDefault()
+    salvarPassoFeito(item, { podeFinanceiro, receberAgora: false })
+  })
+
+  document.getElementById("finFoto")?.addEventListener("click", async (e) => {
+    e.preventDefault()
+    rascunhosFinalizar.set(item.id, {
+      descricao: document.getElementById("finDescricao")?.value || "",
+      observacao: document.getElementById("finObservacao")?.value || "",
+      intercorrencia: document.getElementById("finIntercorrencia")?.value || "",
+      protocoloId: document.getElementById("finProtocolo")?.value || "",
+      produtos: collectProdutosPasso1(listEl),
+    })
+    const [photos, procedures] = await Promise.all([
+      listEvolutionPhotosByClient(clientId).catch(() => []),
+      listProcedures().catch(() => []),
+    ])
+    abrirCameraGuiada({
+      clientId,
+      photos,
+      procedures: (procedures || []).map((p) => ({ id: p.id, name: p.name || p.nome || "" })),
+      addPhoto: addEvolutionPhoto,
+      // Foto salva: volta para o passo 1 com o que já estava preenchido.
+      onSalvo: () => openPassoFeito(item, { podeFinanceiro }),
+    })
+  })
+
+  document.getElementById("finAbrirFicha")?.addEventListener("click", (e) => {
     e.preventDefault()
     sessionStorage.setItem("clientePerfilId", clientId)
     sessionStorage.setItem("clientePerfilOpenTab", "protocolo")
@@ -2312,30 +2362,26 @@ async function openRegistrarProtocoloAgendaModal(item) {
   })
 }
 
-async function submitRegistrarProtocoloAgenda(item) {
+/** Passo 1: grava no prontuário (o estoque baixa aqui, uma vez só) e marca "atendido". */
+async function salvarPassoFeito(item, { podeFinanceiro, receberAgora }) {
   const clientId = item.cliente_id || item.client_id
-  const protocoloId = document.getElementById("agendaProtocoloSelect")?.value?.trim() || null
-  const descricao = document.getElementById("agendaProtocoloDescricao")?.value?.trim() || ""
-  const observacao = document.getElementById("agendaProtocoloObservacao")?.value?.trim() || ""
-  const intercorrencia = document.getElementById("agendaProtocoloIntercorrencia")?.value?.trim() || ""
-  const produtos_usados = collectReceitaBaixaLinhas(document.getElementById("agendaProtocoloProdutosList"))
-  document.getElementById("agendaProtocoloProdutosList")?.querySelectorAll(".protocolo-produto-line:not(.baixa-receita-line)").forEach((li) => {
-    const nome = (li.dataset.produto || "").trim()
-    if (nome) produtos_usados.push({ produto_nome: nome, quantidade: parseFloat(li.dataset.quantidade) || 1 })
-  })
+  const protocoloId = document.getElementById("finProtocolo")?.value?.trim() || null
+  const descricao = document.getElementById("finDescricao")?.value?.trim() || ""
+  const observacao = document.getElementById("finObservacao")?.value?.trim() || ""
+  const intercorrencia = document.getElementById("finIntercorrencia")?.value?.trim() || ""
+  const produtos_usados = collectProdutosPasso1(document.getElementById("finProdutosList"))
   if (!protocoloId && !descricao && produtos_usados.length === 0) {
-    toast("Informe o que foi feito, um produto ou um protocolo.")
+    toast(t("Diga o que foi feito, um material ou um protocolo."))
     return
   }
   try {
     if (protocoloId) {
       const { alertas } = await getAlertaEstoqueProtocolo(protocoloId).catch(() => ({ alertas: [] }))
       if (alertas.length > 0) {
-        const msg = alertas.map((a) => `${a.produto_nome} (precisa ${a.quantidade_necessaria}, saldo ${a.saldo_estimado})`).join("; ")
-        toast(`Estoque baixo (não bloqueia): ${msg}`, "warning")
+        const msg = alertas.map((a) => `${a.produto_nome} (${t("precisa")} ${a.quantidade_necessaria}, ${t("saldo")} ${a.saldo_estimado})`).join("; ")
+        toast(`${t("Estoque baixo (não bloqueia)")}: ${msg}`, "warning")
       }
     }
-    const aplicado_em = item.data ? `${item.data}T12:00:00.000Z` : undefined
     const obs = [observacao, intercorrencia ? `Intercorrência: ${intercorrencia}` : ""].filter(Boolean).join("\n")
     const salvo = await createProtocoloAplicado({
       clientId,
@@ -2343,7 +2389,7 @@ async function submitRegistrarProtocoloAgenda(item) {
       agendaId: item.id,
       observacao: obs || undefined,
       descricao: descricao || item.procedimento || "Procedimento",
-      aplicado_em,
+      aplicado_em: item.data ? `${item.data}T12:00:00.000Z` : undefined,
       produtos_usados,
     })
     try {
@@ -2351,421 +2397,426 @@ async function submitRegistrarProtocoloAgenda(item) {
     } catch (e) {
       console.warn("[AGENDA] evento prontuario", e)
     }
-    closeModal()
+    // "Atendido, aguardando pagamento" (sem o SQL novo, o registro no prontuário já marca).
+    await marcarAtendidoAgenda(item.id).catch(() => {})
+    item.atendido_em = item.atendido_em || new Date().toISOString()
     if (salvo?.consumo_erros?.length) {
-      toast("Prontuário salvo. O estoque não baixou: " + salvo.consumo_erros.join("; "), "warning")
-    } else {
-      toast("Registro salvo no prontuário desta sessão.")
+      toast(t("Anotado no prontuário. O estoque não baixou:") + " " + salvo.consumo_erros.join("; "), "warning")
     }
-    const jaTemBaixa = await getEntradasByAgendaId(item.id).then((r) => r.length > 0).catch(() => false)
-    if (!jaTemBaixa && !item.is_retorno) {
-      await openDarBaixaModal(item)
-    } else if (clientId) {
-      sessionStorage.setItem("clientePerfilId", clientId)
-      sessionStorage.setItem("clientePerfilOpenTab", "protocolo")
-      navigate("cliente-perfil")
+    if (podeFinanceiro && receberAgora) {
+      await openPassoPagamento(item, { podeFinanceiro, produtos: produtos_usados })
+      return
     }
+    closeModal()
+    toast(t("Anotado no prontuário. O horário fica aguardando pagamento."))
+    renderAgenda()
   } catch (err) {
-    console.error("[AGENDA] protocolo aplicado", err)
-    toast(err?.message || "Erro ao registrar")
+    console.error("[AGENDA] finalizar passo 1", err)
+    toast(mensagemParaTela(err))
   }
 }
 
-async function openDarBaixaModal(item) {
+const FORMAS_PAGAMENTO = [
+  ["pix", "Pix"],
+  ["cartao_credito", "Cartão de crédito"],
+  ["cartao_debito", "Cartão de débito"],
+  ["dinheiro", "Dinheiro"],
+  ["transferencia", "Transferência"],
+  ["boleto", "Boleto"],
+  ["outro", "Outro"],
+]
+
+function submitDoModal() {
+  return document.getElementById("modalForm")?.querySelector('button[type="submit"]') || null
+}
+
+/** Passo 2: a conta já calculada, a forma de pagamento e o Pix ali mesmo. */
+async function openPassoPagamento(item, { podeFinanceiro = true, produtos = null } = {}) {
   const jaTemBaixa = await getEntradasByAgendaId(item.id).then((r) => r.length > 0).catch(() => false)
-  let jaConsumiuPacote = false
-  try {
-    const { data } = await supabase.from("package_consumptions").select("id").eq("agenda_id", item.id).limit(1)
-    jaConsumiuPacote = !!(data && data.length)
-  } catch (_) {}
-  if (jaTemBaixa || jaConsumiuPacote) {
-    toast("Este agendamento já teve baixa ou sessão de pacote. Abra o agendamento ou o Financeiro para conferir.")
+  if (jaTemBaixa || item.baixa_em) {
+    closeModal()
+    toast(t("Este atendimento já teve a baixa. Confira no Financeiro."))
     return
   }
-
   const clientId = item.client_id || item.cliente_id || item.clients?.id
   const cliente = item.clientes || item.clients || {}
-  const nomeCliente = (cliente.nome || cliente.name || "Cliente").replace(/"/g, "&quot;").replace(/</g, "&lt;")
-  const procedimento = (item.procedimento || "Procedimento").replace(/"/g, "&quot;").replace(/</g, "&lt;")
-  const dataHoje = new Date().toISOString().split("T")[0]
-  const descricaoSugerida = `Agenda: ${nomeCliente} – ${procedimento} (${item.data || ""})`
+  const nomeCliente = cliente.nome || cliente.name || t("Cliente")
+  const telefone = cliente.phone || cliente.telefone || ""
 
-  let pacotesComSaldo = []
-  if (clientId) {
-    try { pacotesComSaldo = await listPacotesComSaldoByClient(clientId) } catch (_) {}
-  }
-  const sugerido = sugerirPacoteNaAgenda(item.procedure_id, pacotesComSaldo)
-  const blocoPacote = pacotesComSaldo.length > 0
-    ? `
-    <div class="agenda-baixa-pacote-wrap">
-      <label for="baixaPacoteId">Pacote (desconta 1 sessão; não cobra o preço cheio de novo)</label>
-      <select id="baixaPacoteId">
-        <option value="">Não usar pacote — cobrar o procedimento</option>
-        ${pacotesComSaldo.map((p) => {
-          const sel = sugerido && p.id === sugerido ? " selected" : ""
-          const pago = p.valor_pago != null ? String(p.valor_pago) : ""
-          return `<option value="${p.id}" data-valor-pago="${pago}" data-sessoes="${p.total_sessoes || 1}" data-custo="${p.custo_material_estimado != null ? p.custo_material_estimado : ""}" data-comissao="${p.comissao_profissional_pct != null ? p.comissao_profissional_pct : ""}" data-margem-alvo="${p.margem_minima_desejada != null ? p.margem_minima_desejada : ""}"${sel}>${(p.nome_pacote || "Pacote").replace(/</g, "&lt;")} — ${p.sessoes_restantes} restantes</option>`
-        }).join("")}
-      </select>
-    </div>
-    `
-    : ""
-
-  let procedure = null
-  let custoRealInfo = { custoReal: null, incompleto: false }
-  let taxasOrg = null
-  let usageReceita = []
-  let produtosEstoque = []
-  let custosMap = {}
-  if (item.procedure_id) {
-    try { procedure = await getProcedure(item.procedure_id) } catch (_) {}
-    try { custoRealInfo = await getCustoRealProcedimento(item.procedure_id) } catch (_) {}
-    try { usageReceita = await getProcedureStockUsage(item.procedure_id) } catch (_) { usageReceita = [] }
-  }
-  try {
-    const resumo = await getResumoPorProduto()
-    produtosEstoque = (resumo || []).map((r) => (r.produto_nome || "").trim()).filter(Boolean).sort((a, b) => a.localeCompare(b))
-    custosMap = custoMedioPorNomeFromResumo(resumo)
-  } catch (_) {}
-  try { taxasOrg = await getTaxas() } catch (_) { taxasOrg = null }
+  const [procedure, pacotesComSaldo, clube, creditosR, taxasOrg, pix, resumo, custoRealInfo] = await Promise.all([
+    item.procedure_id ? getProcedure(item.procedure_id).catch(() => null) : null,
+    clientId ? listPacotesComSaldoByClient(clientId).catch(() => []) : [],
+    clientId ? beneficioClube({ clientId, procedureId: item.procedure_id, agendaId: item.id, valor: 0 }) : null,
+    clientId ? avaliacoesApi("creditos", { client_id: clientId }).catch(() => null) : null,
+    getTaxas().catch(() => null),
+    recursoDisponivel("pix") ? statusPix().catch(() => ({ pix_ativo: false })) : { pix_ativo: false },
+    getResumoPorProduto().catch(() => []),
+    item.procedure_id ? getCustoRealProcedimento(item.procedure_id).catch(() => ({ custoReal: null, incompleto: false })) : { custoReal: null, incompleto: false },
+  ])
+  const custosMap = custoMedioPorNomeFromResumo(resumo || [])
   let valorProcedimento = procedure?.valor_cobrado != null && procedure?.valor_cobrado !== "" ? Number(procedure.valor_cobrado) : null
   if (valorProcedimento != null && item.is_modelo_agendamento && item.desconto_modelo_pct != null) {
     valorProcedimento = valorProcedimento * (1 - Number(item.desconto_modelo_pct) / 100)
   }
-  const valorProcedimentoMoeda = valorProcedimento != null ? dinheiroSemMilhar(valorProcedimento) : simboloMoeda() + " "
+  const temPreco = valorProcedimento != null && valorProcedimento > 0
+  const sinalPago = item.sinal_status === "pago" ? Number(item.sinal_valor) || 0 : 0
+  const creditos = (creditosR?.creditos || []).filter((c) => c && c.status !== "usado")
+  const temCredito = creditos.some((c) => Number(c.saldo) > 0)
+  const clubeCredito = clube && !clube.ja_usado && clube.credito?.disponivel > 0
+  const clubeDesconto = clube && !clube.ja_usado && Number(clube.desconto_pct) > 0
+  const valeLigado = recursoDisponivel("asaas")
+  const pixAtivo = !!pix?.pix_ativo && recursoDisponivel("pix")
+  const sugerido = sugerirPacoteNaAgenda(item.procedure_id, pacotesComSaldo)
 
-  const temValorProcedimento = valorProcedimento != null && valorProcedimento > 0
-  const blocoValor = temValorProcedimento
-    ? `
-    <p class="agenda-baixa-valor-proc">Valor do procedimento: <strong>${valorProcedimentoMoeda}</strong></p>
-    <label for="baixaAcrescimo">Acréscimo (opcional)</label>
-    <input type="number" id="baixaAcrescimo" step="0.01" min="0" value="" placeholder="Produto a mais, outro procedimento…">
-    <p class="agenda-baixa-total-wrap">Valor total: <strong id="baixaValorTotal">${valorProcedimentoMoeda}</strong></p>
-    <input type="hidden" id="baixaValorProcedimento" value="${valorProcedimento}">
-    `
-    : `
-    <label for="baixaValorTotalInput">Valor total (${simboloMoeda()})</label>
-    <input type="number" id="baixaValorTotalInput" step="0.01" min="0" required placeholder="Procedimento sem valor cadastrado">
-    <input type="hidden" id="baixaValorProcedimento" value="">
-    `
+  const est = {
+    clube: clubeCredito ? "credito" : clubeDesconto ? "desconto" : null,
+    usarCredito: temCredito,
+    vale: null,
+  }
 
   openModal(
-    "Dar baixa — Registrar pagamento",
+    t("Finalizar atendimento"),
     `
-    <p class="agenda-baixa-hint">Cliente e procedimento vêm da agenda. O que confirmar nos materiais entra no prontuário da ficha. Se usar pacote, o financeiro registra o valor da sessão, não o preço cheio. Vaga sem produto não baixa. Simular desconto não muda o catálogo.</p>
-    <div id="baixaReceitaWrap" class="agenda-baixa-receita"${usageReceita.length ? "" : " hidden"}>
-      <p class="agenda-baixa-hint"><strong>Materiais desta sessão</strong> (desta ficha; editável — vai para o prontuário)</p>
-      <ul id="baixaReceitaList" class="protocolo-produtos-list"></ul>
+    ${passosHtml(2, podeFinanceiro)}
+    <p class="fin-resumo"><strong>${escapeHtml(nomeCliente)}</strong> · ${escapeHtml(item.procedimento || t("Procedimento"))}</p>
+    ${temPreco ? "" : `<label for="finValorManual">${escapeHtml(t("Valor do procedimento"))} (${escapeHtml(simboloMoeda())})</label>
+    <input type="number" id="finValorManual" step="0.01" min="0" inputmode="decimal" placeholder="${escapeHtml(t("Procedimento sem preço cadastrado"))}">`}
+    <div class="fin-descontos">
+      ${pacotesComSaldo.length ? `<label for="finPacote">${escapeHtml(t("Sessão de pacote"))}</label>
+      <select id="finPacote">
+        <option value="">${escapeHtml(t("Não usar pacote"))}</option>
+        ${pacotesComSaldo.map((p) => `<option value="${escapeHtml(p.id)}" data-valor-pago="${p.valor_pago != null ? escapeHtml(String(p.valor_pago)) : ""}" data-sessoes="${escapeHtml(String(p.total_sessoes || 1))}" data-restantes="${escapeHtml(String(p.sessoes_restantes ?? ""))}" data-custo="${p.custo_material_estimado != null ? escapeHtml(String(p.custo_material_estimado)) : ""}" data-comissao="${p.comissao_profissional_pct != null ? escapeHtml(String(p.comissao_profissional_pct)) : ""}" data-margem-alvo="${p.margem_minima_desejada != null ? escapeHtml(String(p.margem_minima_desejada)) : ""}"${sugerido === p.id ? " selected" : ""}>${escapeHtml(p.nome_pacote || t("Pacote"))} — ${escapeHtml(String(p.sessoes_restantes))} ${escapeHtml(t("restantes"))}</option>`).join("")}
+      </select>` : ""}
+      <div id="finSoSemPacote">
+        ${clube && clube.ja_usado ? `<p class="agenda-baixa-hint">${escapeHtml(t("Clube: o benefício já foi usado neste atendimento."))}</p>` : ""}
+        ${clubeCredito ? `<label class="pg-sinal-liga"><input type="checkbox" id="finClubeCredito" checked> ${escapeHtml(t("Usar 1 sessão do clube"))} (${escapeHtml(clube.plano_nome || "")})</label>` : ""}
+        ${clubeDesconto ? `<label class="pg-sinal-liga"><input type="checkbox" id="finClubeDesconto"${clubeCredito ? "" : " checked"}> ${escapeHtml(t("Desconto do clube"))} ${escapeHtml(String(clube.desconto_pct).replace(".", ","))}%</label>` : ""}
+        ${clube?.aviso ? `<p class="agenda-baixa-hint">${escapeHtml(clube.aviso)}</p>` : ""}
+        ${temCredito ? `<label class="pg-sinal-liga"><input type="checkbox" id="finUsarCredito" checked> ${escapeHtml(t("Usar crédito de indicação"))}</label>` : ""}
+        ${valeLigado ? `<label for="finValeCodigo">${escapeHtml(t("Vale-presente (código)"))}</label>
+        <div class="vale-link"><input type="text" id="finValeCodigo" placeholder="VP-XXXX-XXXX" maxlength="14" autocomplete="off" autocapitalize="characters">
+        <button type="button" class="btn-secondary btn-sm" id="finValeAplicar">${escapeHtml(t("Usar vale"))}</button></div>
+        <p class="agenda-baixa-hint" id="finValeInfo" aria-live="polite"></p>` : ""}
+      </div>
+      ${item.sinal_status === "pendente" || item.sinal_status === "atrasado" ? `<p class="agenda-baixa-hint">${escapeHtml(t("O sinal ainda não foi pago: ele não entra no desconto."))}</p>` : ""}
     </div>
-    ${blocoPacote}
-    <p id="baixaEconomiaHint" class="agenda-baixa-economia"></p>
-    <label for="baixaDesc">Descrição</label>
-    <input type="text" id="baixaDesc" value="${descricaoSugerida}" placeholder="Ex.: Agenda: Cliente – Procedimento">
-    ${item.sinal_status === "pago" && Number(item.sinal_valor) > 0 ? `<p class="agenda-baixa-sinal">Sinal de <strong>${dinheiroSemMilhar(item.sinal_valor)}</strong> já recebido por Pix. A baixa lança só o restante.</p>` : ""}
-    <div id="baixaClubeWrap" hidden></div>
-    <div id="baixaCreditoWrap" hidden></div>
-    <div id="baixaValeWrap" hidden></div>
-    ${blocoValor}
-    <label for="baixaFormaPagamento">Forma de pagamento</label>
-    <select id="baixaFormaPagamento">
-      <option value="">—</option>
-      <option value="pix">PIX</option>
-      <option value="cartao_credito">Cartão crédito</option>
-      <option value="cartao_debito">Cartão débito</option>
-      <option value="dinheiro">Dinheiro</option>
-      <option value="transferencia">Transferência</option>
-      <option value="boleto">Boleto</option>
-      <option value="outro">Outro</option>
+    <div class="fin-conta" id="finConta" aria-live="polite"></div>
+    <label for="finForma">${escapeHtml(t("Forma de pagamento"))}</label>
+    <select id="finForma">
+      <option value="">${escapeHtml(t("— Escolha —"))}</option>
+      ${FORMAS_PAGAMENTO.filter(([v]) => v !== "pix" || recursoDisponivel("pix")).map(([v, rot]) => `<option value="${v}">${escapeHtml(t(rot))}</option>`).join("")}
     </select>
-    <details class="agenda-baixa-simulacao">
-      <summary>Ver simulação de desconto e parcelas</summary>
-      <p class="agenda-baixa-hint">Só para conferir: não muda o valor nem o catálogo. Usa as taxas da clínica.</p>
-      <label for="baixaSimDesconto">Desconto simulado (%)</label>
-      <input type="number" id="baixaSimDesconto" min="0" max="100" step="0.5" value="0">
-      <label for="baixaSimParcelas">Se fosse crédito em</label>
-      <select id="baixaSimParcelas">
-        ${[1,2,3,4,5,6,7,8,9,10,11,12].map((n) => `<option value="${n}">${n}x</option>`).join("")}
-      </select>
-      <p id="baixaSimulacaoHint" class="agenda-baixa-simulacao-txt"></p>
-    </details>
-    <label for="baixaValorRecebido">Valor recebido (quanto entrou de fato)</label>
-    <input type="number" id="baixaValorRecebido" step="0.01" min="0" placeholder="Vazio = mesmo que o valor total">
-    <label for="baixaData">Data do recebimento</label>
-    <input type="date" id="baixaData" value="${dataHoje}" required>
+    <p class="agenda-baixa-hint" id="finFormaHint" hidden></p>
     <details class="agenda-baixa-mais">
-      <summary>Mais opções</summary>
-      <label for="baixaIntercorrencia">Reação ou efeito adverso nesta sessão (opcional)</label>
-      <textarea id="baixaIntercorrencia" rows="2" placeholder="Fica na ficha para o próximo procedimento"></textarea>
+      <summary>${escapeHtml(t("Mais opções"))}</summary>
+      <label for="finAcrescimo">${escapeHtml(t("Acréscimo (produto a mais, outro procedimento)"))}</label>
+      <input type="number" id="finAcrescimo" step="0.01" min="0" inputmode="decimal" value="">
+      <label for="finDescricaoFin">${escapeHtml(t("Descrição no financeiro"))}</label>
+      <input type="text" id="finDescricaoFin" maxlength="140" placeholder="${escapeHtml(item.procedimento || t("Atendimento"))}">
+      <label for="finValorRecebido">${escapeHtml(t("Valor recebido (se foi diferente do total)"))}</label>
+      <input type="number" id="finValorRecebido" step="0.01" min="0" inputmode="decimal">
+      <label for="finData">${escapeHtml(t("Data do recebimento"))}</label>
+      <input type="date" id="finData" value="${getTodayStr()}">
+      <p id="baixaEconomiaHint" class="agenda-baixa-economia"></p>
+      <details class="agenda-baixa-simulacao">
+        <summary>${escapeHtml(t("Ver simulação de desconto e parcelas"))}</summary>
+        <p class="agenda-baixa-hint">${escapeHtml(t("Só para conferir: não muda o valor nem o catálogo."))}</p>
+        <label for="baixaSimDesconto">${escapeHtml(t("Desconto simulado (%)"))}</label>
+        <input type="number" id="baixaSimDesconto" min="0" max="100" step="0.5" value="0">
+        <label for="baixaSimParcelas">${escapeHtml(t("Se fosse crédito em"))}</label>
+        <select id="baixaSimParcelas">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((n) => `<option value="${n}">${n}x</option>`).join("")}</select>
+        <p id="baixaSimulacaoHint" class="agenda-baixa-simulacao-txt"></p>
+      </details>
     </details>
-    <input type="hidden" id="baixaTemValorProcedimento" value="${temValorProcedimento ? "1" : "0"}">
+    <div class="fin-pix" id="finPix" hidden>
+      ${pix?.pix_teste ? `<p class="pix-aviso-teste">${escapeHtml(t("Modo de teste: este Pix não recebe dinheiro de verdade."))}</p>` : ""}
+      <p class="pix-valor" id="finPixValor"></p>
+      <img id="finPixQr" class="pix-qr" alt="${escapeHtml(t("QR Code do Pix"))}" hidden>
+      <label for="finPixCodigo">${escapeHtml(t("Pix copia e cola"))}</label>
+      <textarea id="finPixCodigo" rows="3" readonly></textarea>
+      <div class="pix-acoes">
+        <button type="button" class="btn-primary" id="finPixCopiar">${escapeHtml(t("Copiar código"))}</button>
+        ${telefone ? `<a class="btn-secondary" id="finPixWhats" target="_blank" rel="noopener noreferrer">${escapeHtml(t("Enviar pelo WhatsApp"))}</a>` : ""}
+      </div>
+      <p class="pix-status" id="finPixStatus" aria-live="polite">${escapeHtml(t("Aguardando o pagamento… Quando cair, a baixa sai sozinha, com os descontos."))}</p>
+      <div class="pix-acoes">
+        ${pix?.pix_teste ? `<button type="button" class="btn-secondary" id="finPixSimular">${escapeHtml(t("Simular pagamento (teste)"))}</button>` : ""}
+        <button type="button" class="btn-link" id="finPixManual">${escapeHtml(t("Recebeu de outro jeito? Dar baixa sem o Pix"))}</button>
+      </div>
+    </div>
     `,
-    () => submitDarBaixa(item)
+    () => enviarPassoPagamento(),
+    () => pararPix(),
+    { submitLabel: t("Finalizar"), cardClass: "modal-card--finalizar" }
   )
 
-  preencherReceitaNaLista(document.getElementById("baixaReceitaList"), usageReceita, produtosEstoque)
-
-  const pacoteEl = document.getElementById("baixaPacoteId")
-  const economiaEl = document.getElementById("baixaEconomiaHint")
-  const simEl = document.getElementById("baixaSimulacaoHint")
+  const $ = (id) => document.getElementById(id)
+  const pacoteEl = $("finPacote")
+  let timerPix = null
+  let enviando = false
+  function pararPix() {
+    clearInterval(timerPix)
+    timerPix = null
+  }
+  const pacoteOpt = () => (pacoteEl?.value ? pacoteEl.selectedOptions?.[0] : null)
+  const escolhas = () => {
+    const opt = pacoteOpt()
+    return {
+      pacote_id: opt ? pacoteEl.value : null,
+      acrescimo: Number($("finAcrescimo")?.value) || 0,
+      valor_manual: temPreco ? null : Number($("finValorManual")?.value) || null,
+      clube: opt ? null : est.clube,
+      usar_credito: !opt && est.usarCredito,
+      vale_codigo: !opt && est.vale ? est.vale.codigo : null,
+      descricao: ($("finDescricaoFin")?.value || "").trim() || null,
+    }
+  }
+  const calcLocal = () => {
+    const opt = pacoteOpt()
+    const e = escolhas()
+    return calcularTotalAtendimento({
+      valorProcedimento: temPreco ? valorProcedimento : e.valor_manual,
+      acrescimo: e.acrescimo,
+      pacote: opt ? { id: pacoteEl.value, valor_pago: opt.dataset.valorPago, total_sessoes: opt.dataset.sessoes } : null,
+      clube: opt || !clube ? null : est.clube === "credito" ? { usarCredito: true } : est.clube === "desconto" ? { descontoPct: clube.desconto_pct } : null,
+      creditos: !opt && est.usarCredito ? creditos : null,
+      valeDesconto: !opt && est.vale ? (est.vale.tipo === "procedimento" ? est.vale.desconto : est.vale.saldo) : 0,
+      valeCodigo: est.vale?.codigo || "",
+      sinalPago,
+    })
+  }
+  const rotuloLinha = (l) => {
+    if (l.chave === "clube") return `${t("Clube")} (${l.credito ? t("sessão do mês") : `${String(clube?.desconto_pct ?? "").replace(".", ",")}%`})`
+    if (l.chave === "vale") return `${t("Vale-presente")} ${l.codigo || ""}`.trim()
+    return t(ROTULOS_LINHA[l.chave] || l.chave)
+  }
   const custoEscolhido = () => {
-    const opt = pacoteEl?.selectedOptions?.[0]
+    const opt = pacoteOpt()
     const estimadoPacote = opt?.dataset?.custo === "" ? null : opt?.dataset?.custo
-    const estimadoProc = procedure?.custo_material_estimado
-    const estimado = estimadoPacote != null && estimadoPacote !== "" ? estimadoPacote : estimadoProc
-    const linhas = collectReceitaBaixaLinhas(document.getElementById("baixaReceitaList"))
-    if (linhas.length) {
-      const dia = custoRealFromBaixaLinhas(linhas, custosMap)
-      return escolherCustoMaterial({
-        real: dia.custoReal,
-        incompleto: dia.incompleto,
-        estimado,
-        fonteReal: "sessao",
-      })
+    const estimado = estimadoPacote != null && estimadoPacote !== "" ? estimadoPacote : procedure?.custo_material_estimado
+    if (produtos && produtos.length) {
+      const dia = custoRealFromBaixaLinhas(produtos, custosMap)
+      return escolherCustoMaterial({ real: dia.custoReal, incompleto: dia.incompleto, estimado, fonteReal: "sessao" })
     }
-    return escolherCustoMaterial({
-      real: custoRealInfo?.custoReal,
-      incompleto: custoRealInfo?.incompleto,
-      estimado,
-    })
+    return escolherCustoMaterial({ real: custoRealInfo?.custoReal, incompleto: custoRealInfo?.incompleto, estimado })
   }
-  const taxaFormaAtual = () => {
-    const forma = document.getElementById("baixaFormaPagamento")?.value || ""
-    if (!taxasOrg) return 0
-    if (forma === "cartao_debito") return getTaxaForParcelas(taxasOrg, 1, "debito")
-    if (forma === "cartao_credito") {
-      const n = Number(document.getElementById("baixaSimParcelas")?.value) || 1
-      return getTaxaForParcelas(taxasOrg, n, "credito")
+  const atualizarConta = () => {
+    const opt = pacoteOpt()
+    const semPacote = $("finSoSemPacote")
+    if (semPacote) semPacote.hidden = !!opt
+    const calc = calcLocal()
+    const contaEl = $("finConta")
+    if (contaEl) {
+      contaEl.innerHTML = `<dl class="fin-linhas">${calc.linhas
+        .filter((l) => l.chave !== "procedimento" || l.valor > 0 || opt)
+        .map((l) => `<div class="fin-linha${l.valor < 0 ? " fin-linha--desconto" : ""}"><dt>${escapeHtml(rotuloLinha(l))}</dt><dd>${l.valor < 0 ? "− " : ""}${escapeHtml(dinheiroSemMilhar(Math.abs(l.valor)))}</dd></div>`)
+        .join("")}
+        <div class="fin-linha fin-linha--total"><dt>${escapeHtml(t("Total a receber"))}</dt><dd>${escapeHtml(dinheiroSemMilhar(calc.totalReceber))}</dd></div></dl>`
     }
-    return 0
-  }
-  const refreshBaixaNumeros = () => {
-    const opt = pacoteEl?.selectedOptions?.[0]
-    const pacoteId = pacoteEl?.value?.trim() || ""
-    const ac = Number(document.getElementById("baixaAcrescimo")?.value) || 0
-    const base = Number(document.getElementById("baixaValorProcedimento")?.value) || valorProcedimento || 0
-    const manual = Number(document.getElementById("baixaValorTotalInput")?.value) || 0
-    const valor = valorFinanceiroNaBaixa({
-      pacoteId: pacoteId || null,
-      valorProcedimento: temValorProcedimento ? base : manual,
-      acrescimo: ac,
-      valorPagoPacote: opt?.dataset?.valorPago,
-      totalSessoes: opt?.dataset?.sessoes,
-    })
-    const totalEl = document.getElementById("baixaValorTotal")
-    if (totalEl) totalEl.textContent = dinheiroSemMilhar(Number(valor))
+    const forma = $("finForma")?.value || ""
+    const btn = submitDoModal()
+    if (btn) btn.textContent = t(rotuloBotaoFinal({ forma, pixAtivo, totalReceber: calc.totalReceber }))
+    const hint = $("finFormaHint")
+    if (hint) {
+      const semPixApp = forma === "pix" && !pixAtivo
+      hint.hidden = !semPixApp
+      hint.textContent = semPixApp ? t("O Pix do app não está ligado: registre aqui o Pix que caiu na conta da clínica.") : ""
+    }
+    // Economia do atendimento e simulação (só leitura, em Mais opções).
+    const taxaForma = !taxasOrg ? 0 : forma === "cartao_debito" ? getTaxaForParcelas(taxasOrg, 1, "debito") : forma === "cartao_credito" ? getTaxaForParcelas(taxasOrg, Number($("baixaSimParcelas")?.value) || 1, "credito") : 0
+    const receita = calc.comPacote ? calc.valorLancar + calc.descontos.sinal : calc.valorAtendimento
     const custo = custoEscolhido()
-    const comissaoPct = (opt?.dataset?.comissao != null && opt?.dataset?.comissao !== ""
-      ? opt.dataset.comissao
-      : procedure?.comissao_profissional_pct) ?? taxasOrg?.comissao_profissional_padrao_pct
-    const margemAlvo = (opt?.dataset?.margemAlvo != null && opt?.dataset?.margemAlvo !== ""
-      ? opt.dataset.margemAlvo
-      : procedure?.margem_minima_desejada) ?? taxasOrg?.margem_alvo_padrao_pct
     const eco = economiaAtendimento({
-      receita: valor,
+      receita,
       custoMaterial: custo.valor,
       fonteCusto: custo.fonte,
-      comissaoPct,
-      taxaPct: taxaFormaAtual(),
-      margemAlvoPct: margemAlvo,
+      comissaoPct: (opt?.dataset?.comissao || procedure?.comissao_profissional_pct) ?? taxasOrg?.comissao_profissional_padrao_pct,
+      taxaPct: taxaForma,
+      margemAlvoPct: (opt?.dataset?.margemAlvo || procedure?.margem_minima_desejada) ?? taxasOrg?.margem_alvo_padrao_pct,
     })
-    if (economiaEl) {
-      economiaEl.textContent = textoEconomiaAtendimento(eco)
-      economiaEl.classList.toggle("agenda-baixa-economia--alerta", !!eco.abaixoAlvo)
+    const ecoEl = $("baixaEconomiaHint")
+    if (ecoEl) {
+      ecoEl.textContent = opt
+        ? textoEconomiaSessao(economiaSessaoPacote({ valorPagoPacote: opt.dataset.valorPago, totalSessoes: opt.dataset.sessoes, acrescimo: Number($("finAcrescimo")?.value) || 0, custoMaterialSessao: opt.dataset.custo === "" ? null : opt.dataset.custo, comissaoPct: opt.dataset.comissao, margemAlvoPct: opt.dataset.margemAlvo }))
+        : textoEconomiaAtendimento(eco)
+      ecoEl.classList.toggle("agenda-baixa-economia--alerta", !opt && !!eco.abaixoAlvo)
     }
-    const desc = Number(document.getElementById("baixaSimDesconto")?.value) || 0
-    const nParc = Number(document.getElementById("baixaSimParcelas")?.value) || 1
-    const taxaSim = taxasOrg ? getTaxaForParcelas(taxasOrg, nParc, "credito") : 0
-    const sim = simularDescontoParcela({ receita: valor, descontoPct: desc, taxaPct: taxaSim })
+    const nParc = Number($("baixaSimParcelas")?.value) || 1
+    const sim = simularDescontoParcela({ receita: calc.valorAtendimento, descontoPct: Number($("baixaSimDesconto")?.value) || 0, taxaPct: taxasOrg ? getTaxaForParcelas(taxasOrg, nParc, "credito") : 0 })
+    const simEl = $("baixaSimulacaoHint")
     if (simEl) simEl.textContent = textoSimulacaoBaixa(sim)
+    return calc
   }
-  document.getElementById("baixaAcrescimo")?.addEventListener("input", refreshBaixaNumeros)
-  document.getElementById("baixaAcrescimo")?.addEventListener("change", refreshBaixaNumeros)
-  document.getElementById("baixaValorTotalInput")?.addEventListener("input", refreshBaixaNumeros)
-  document.getElementById("baixaFormaPagamento")?.addEventListener("change", refreshBaixaNumeros)
-  document.getElementById("baixaSimDesconto")?.addEventListener("input", refreshBaixaNumeros)
-  document.getElementById("baixaSimParcelas")?.addEventListener("change", refreshBaixaNumeros)
-  pacoteEl?.addEventListener("change", refreshBaixaNumeros)
-  document.getElementById("baixaReceitaList")?.addEventListener("input", refreshBaixaNumeros)
-  document.getElementById("baixaReceitaList")?.addEventListener("change", refreshBaixaNumeros)
-  refreshBaixaNumeros()
-  montarClubeBaixa(document.getElementById("baixaClubeWrap"), item)
-  if (!document.getElementById("baixaPacoteId")?.value) montarCreditoBaixa(document.getElementById("baixaCreditoWrap"), item)
-  // Vale-presente: a recepção digita o código (só clínica no Brasil).
-  if (!document.getElementById("baixaPacoteId")?.value) {
-    montarValeBaixa(document.getElementById("baixaValeWrap"), item, () =>
-      (Number(document.getElementById("baixaValorProcedimento")?.value) || Number(document.getElementById("baixaValorTotalInput")?.value) || 0) + (Number(document.getElementById("baixaAcrescimo")?.value) || 0))
-  }
-}
 
-async function submitDarBaixa(item) {
-  const descEl = document.getElementById("baixaDesc")
-  const formaEl = document.getElementById("baixaFormaPagamento")
-  const valorRecebidoEl = document.getElementById("baixaValorRecebido")
-  const dataEl = document.getElementById("baixaData")
-  const temValorProcedimento = document.getElementById("baixaTemValorProcedimento")?.value === "1"
-
-  const pacoteEl = document.getElementById("baixaPacoteId")
-  const pacoteId = pacoteEl?.value?.trim() || ""
-  const opt = pacoteEl?.selectedOptions?.[0]
-  const ac = temValorProcedimento ? Number(document.getElementById("baixaAcrescimo")?.value) || 0 : 0
-  const baseProc = temValorProcedimento
-    ? Number(document.getElementById("baixaValorProcedimento")?.value) || 0
-    : Number(document.getElementById("baixaValorTotalInput")?.value) || 0
-  const valor = valorFinanceiroNaBaixa({
-    pacoteId: pacoteId || null,
-    valorProcedimento: temValorProcedimento ? Number(document.getElementById("baixaValorProcedimento")?.value) : baseProc,
-    acrescimo: ac,
-    valorPagoPacote: opt?.dataset?.valorPago,
-    totalSessoes: opt?.dataset?.sessoes,
+  for (const id of ["finValorManual", "finAcrescimo", "baixaSimDesconto"]) $(id)?.addEventListener("input", atualizarConta)
+  for (const id of ["finPacote", "finForma", "baixaSimParcelas"]) $(id)?.addEventListener("change", atualizarConta)
+  $("finClubeCredito")?.addEventListener("change", (e) => {
+    est.clube = e.target.checked ? "credito" : null
+    if (e.target.checked && $("finClubeDesconto")) $("finClubeDesconto").checked = false
+    atualizarConta()
   })
-
-  if (!pacoteId && (valor <= 0 || isNaN(valor))) {
-    toast("Valor total deve ser maior que zero.")
-    return
-  }
-
-  // Sinal pago por Pix já está no financeiro: a baixa lança só o restante.
-  const sinalPago = item.sinal_status === "pago" ? Number(item.sinal_valor) || 0 : 0
-  // Assinante do clube: a sessão do mês zera o valor, ou entra o desconto do plano.
-  const clube = pacoteId ? null : clubeNaBaixa(valor)
-  const valorClube = clube?.ativo ? clube.valor : valor
-  // Crédito de indicação (R$ ou %): entra depois do clube e antes do sinal.
-  const credito = pacoteId ? null : creditoNaBaixa(valorClube)
-  const valorCredito = credito?.ativo ? credito.valor : valorClube
-  // Vale-presente: a venda já entrou no Financeiro; aqui só desconta (não conta duas vezes).
-  const vale = pacoteId ? null : valeNaBaixa(valorCredito)
-  const valorBase = vale?.ativo ? vale.valor : valorCredito
-  const valorLancar = sinalPago > 0 ? restanteNaBaixa(valorBase, sinalPago) : valorBase
-  const descricaoBase = (descEl?.value || "").trim() || `Agenda: ${item.clientes?.name || item.clients?.name || "Cliente"} – ${item.procedimento || "Procedimento"}`
-  const descricaoSoClube = clube?.ativo ? `${descricaoBase} (${clube.texto})` : descricaoBase
-  const descricaoCredito = credito?.ativo ? `${descricaoSoClube} (${credito.texto})` : descricaoSoClube
-  const descricaoClube = vale?.ativo ? `${descricaoCredito} (${vale.texto})` : descricaoCredito
-  const descricao = sinalPago > 0 ? `${descricaoClube} (sinal de ${dinheiroSemMilhar(sinalPago)} já recebido)` : descricaoClube
-
-  const orgId = getActiveOrg()
-  if (!orgId) {
-    toast("Selecione uma organização.")
-    return
-  }
-
-  try {
-    const { data: { user } } = await supabase.auth.getUser()
-    const payload = {
-      org_id: orgId,
-      user_id: user?.id ?? null,
-      tipo: "entrada",
-      descricao,
-      valor: valorLancar,
-      data: dataEl?.value || getTodayStr(),
+  $("finClubeDesconto")?.addEventListener("change", (e) => {
+    est.clube = e.target.checked ? "desconto" : null
+    if (e.target.checked && $("finClubeCredito")) $("finClubeCredito").checked = false
+    atualizarConta()
+  })
+  $("finUsarCredito")?.addEventListener("change", (e) => {
+    est.usarCredito = e.target.checked
+    atualizarConta()
+  })
+  $("finValeAplicar")?.addEventListener("click", async (e) => {
+    e.preventDefault()
+    const info = $("finValeInfo")
+    const codigo = normalizarCodigoVale($("finValeCodigo")?.value || "")
+    est.vale = null
+    if (!codigo) {
+      if (info) info.textContent = t("Código inválido. Ele tem este formato: VP-XXXX-XXXX.")
+      atualizarConta()
+      return
     }
-    if (item.procedure_id) payload.procedure_id = item.procedure_id
-    if (item.id) payload.agenda_id = item.id
-    if (formaEl?.value) payload.forma_pagamento = formaEl.value
-    const vr = valorRecebidoEl?.value?.trim()
-    if (vr !== "" && vr != null && !isNaN(Number(vr))) payload.valor_recebido = Number(vr)
-
-    if (valorLancar > 0) {
-      await createLancamento(payload)
-    }
-    const extraClube = (clube?.ativo ? await registrarClubeNaBaixa(valor) : "") + (credito?.ativo ? await registrarCreditoNaBaixa(valorClube) : "") + (vale?.ativo ? await registrarValeNaBaixa(valorCredito) : "")
-
-    let extraEstoque = ""
     try {
-      const jaAplicados = await getProtocolosAplicadosByAgendaId(item.id).catch(() => [])
-      const linhas = collectReceitaBaixaLinhas(document.getElementById("baixaReceitaList"))
-      if (linhas.length && !(jaAplicados && jaAplicados.length)) {
-        const erros = []
-        // Baixa dada de novo (outro clique, outra aba): o que já saiu não sai outra vez.
-        const jaSaiu = await chavesJaBaixadasNoAtendimento(item.id)
-        let repetidos = 0
-        for (const p of linhas) {
-          const k = chaveProduto(p.produto_nome)
-          if (k && jaSaiu.has(k)) { repetidos++; continue }
-          if (k) jaSaiu.add(k)
-          try {
-            await registrarConsumoEstimado({
-              produto_nome: p.produto_nome,
-              quantidade: p.quantidade,
-              agenda_id: item.id,
-              procedure_id: item.procedure_id,
-              tipo: "estimado",
-            })
-          } catch (e) {
-            erros.push(`${p.produto_nome}: ${e?.message || "não gravou"}`)
-          }
-        }
-        extraEstoque = erros.length
-          ? " Estoque: " + erros.join("; ")
-          : repetidos && repetidos === linhas.length
-            ? " Os materiais deste atendimento já tinham saído do estoque; nada foi baixado de novo."
-            : " Materiais da ficha baixados no estoque (quantidade confirmada)."
-      }
-    } catch (_) {}
-
-    let extraProntuario = ""
-    try {
-      const produtosPront = collectReceitaBaixaLinhas(document.getElementById("baixaReceitaList"))
-      const intercorrencia = document.getElementById("baixaIntercorrencia")?.value?.trim() || ""
-      const criou = await garantirAplicadoNoProntuario(item, { produtos: produtosPront, intercorrencia })
-      if (criou || intercorrencia) {
-        await registrarEventoSessaoProntuario(item, { produtos: produtosPront, intercorrencia })
-      }
-      extraProntuario = " Registro na ficha do paciente."
-    } catch (e) {
-      console.warn("[AGENDA] prontuario sessao", e)
-      extraProntuario = " Não gravou no prontuário: " + (e?.message || "abra a ficha do paciente.")
+      const antes = calcLocal().depoisCredito
+      const r = await valeApi("conferir", { codigo, valor: antes, procedure_id: item.procedure_id || null })
+      est.vale = { codigo, tipo: r.tipo, saldo: Number(r.saldo) || 0, desconto: Number(r.desconto) || 0 }
+      if (info) info.textContent = r.tipo === "procedimento"
+        ? t("Vale de {proc}: desconta {valor}.", { proc: r.procedimento || t("procedimento"), valor: dinheiroSemMilhar(r.desconto) })
+        : t("Saldo {saldo}: desconta {valor} e sobram {resto}.", { saldo: dinheiroSemMilhar(r.saldo), valor: dinheiroSemMilhar(r.desconto), resto: dinheiroSemMilhar(r.saldo_depois) })
+    } catch (err) {
+      if (info) info.textContent = err.message
     }
+    atualizarConta()
+  })
+  atualizarConta()
 
-    const aberto = previstoVsRealizado({ valor, valorRecebido: payload.valor_recebido })
-    const extraAberto = aberto.emAberto
-      ? ` Ficou em aberto ${dinheiroSemMilhar(aberto.aberto)}. Não lança outra entrada sozinha.`
-      : ""
-    let extraEco = ""
-    if (pacoteId) {
-      extraEco = " " + textoEconomiaSessao(economiaSessaoPacote({
-        valorPagoPacote: opt?.dataset?.valorPago,
-        totalSessoes: opt?.dataset?.sessoes,
-        acrescimo: ac,
-        custoMaterialSessao: opt?.dataset?.custo === "" ? null : opt?.dataset?.custo,
-        comissaoPct: opt?.dataset?.comissao,
-        margemAlvoPct: opt?.dataset?.margemAlvo,
-      }))
-    }
-
-    let sessoesRestantes = 0
-    if (pacoteId) {
-      try {
-        const cons = await consumirSessao(pacoteId, item.id)
-        sessoesRestantes = cons.sessoes_restantes ?? 0
-        toast((cons.already
-          ? "Esta sessão do pacote já tinha sido descontada neste horário."
-          : (valor > 0 ? "Sessão do pacote descontada e valor da sessão no financeiro." : "Sessão do pacote descontada.")) + extraAberto + extraEco + extraEstoque + extraProntuario)
-      } catch (e) {
-        console.warn("[AGENDA] consumirSessao", e)
-        toast("Erro ao descontar sessão do pacote: " + (e?.message || "tente no perfil do cliente."))
-      }
-    } else {
-      toast("Pagamento registrado. Entrada criada no Financeiro." + extraClube + extraAberto + extraEstoque + extraProntuario)
-    }
-
-    await audit({
-      action: "financeiro.create",
-      tableName: "financeiro",
-      recordId: null,
-      permissionUsed: "financeiro:manage",
-      metadata: { origem: "agenda_baixa", agenda_id: item.id, valor, pacote_id: pacoteId || null },
-    }).catch(() => {})
-
+  // Depois da baixa (manual ou Pix): pesquisa, indicação, combinado e próxima sessão.
+  const depoisDaBaixa = async (msg) => {
+    pararPix()
+    const opt = pacoteOpt()
+    const restantes = opt && opt.dataset.restantes !== "" ? Math.max(0, Number(opt.dataset.restantes) - 1) : 0
     closeModal()
+    toast(msg)
     renderAgenda()
-    // Pesquisa de satisfação agendada (sai sozinha) e indicação convertida. Sem o SQL novo, segue o jeito antigo.
     const aval = await aposBaixaAvaliacoes(item)
     if (aval.texto) toast(aval.texto.trim())
     if (!aval.disponivel) await pedirAvaliacaoGoogle(item, { silenciosoSeVazio: true })
-    oferecerCombinadoAposBaixa(item, sessoesRestantes)
-  } catch (err) {
-    console.error("[AGENDA] submitDarBaixa", err)
-    toast(err?.message || "Erro ao registrar pagamento.")
+    oferecerCombinadoAposBaixa(item, restantes)
+  }
+
+  const concluirManual = async () => {
+    const forma = $("finForma")?.value || ""
+    const calc = calcLocal()
+    if (!(calc.valorAtendimento > 0) && !pacoteOpt()) {
+      toast(t("Informe o valor do procedimento."))
+      return
+    }
+    if (calc.totalReceber > 0 && !forma) {
+      toast(t("Escolha a forma de pagamento."))
+      $("finForma")?.focus()
+      return
+    }
+    const r = await concluirAtendimentoApi(item.id, escolhas(), {
+      forma,
+      valor_recebido: ($("finValorRecebido")?.value || "").trim() || null,
+      data: $("finData")?.value || getTodayStr(),
+      descricao: ($("finDescricaoFin")?.value || "").trim(),
+    })
+    if (r.ja_feito) {
+      pararPix()
+      closeModal()
+      toast(t("Este atendimento já tinha baixa (o Pix pode ter caído antes). Nada foi lançado de novo."))
+      renderAgenda()
+      return
+    }
+    await audit({
+      action: "financeiro.create",
+      tableName: "financeiro",
+      recordId: r.financeiro_id || null,
+      permissionUsed: "financeiro:manage",
+      metadata: { origem: "finalizar_atendimento", agenda_id: item.id, valor: r.calc?.valorLancar ?? null, pacote_id: escolhas().pacote_id },
+    }).catch(() => {})
+    // Recebeu menos que o total: avisa o que ficou em aberto (não cria outra entrada).
+    const recebidoTxt = ($("finValorRecebido")?.value || "").trim()
+    const aberto = previstoVsRealizado({ valor: calc.totalReceber, valorRecebido: recebidoTxt === "" ? undefined : Number(recebidoTxt) })
+    const extraAberto = aberto.emAberto ? `Ficou em aberto ${dinheiroSemMilhar(aberto.aberto)}. Não lança outra entrada sozinha.` : ""
+    await depoisDaBaixa([t("Atendimento finalizado e pagamento registrado."), ...(r.avisos || []), extraAberto].filter(Boolean).join(" "))
+  }
+
+  const mostrarPix = (cobranca) => {
+    const area = $("finPix")
+    if (!area) return
+    area.hidden = false
+    submitDoModal()?.classList.add("hidden")
+    $("finPixValor").textContent = dinheiroSemMilhar(cobranca.valor)
+    $("finPixCodigo").value = cobranca.copia_e_cola || ""
+    if (cobranca.qr_base64) {
+      $("finPixQr").src = `data:image/png;base64,${cobranca.qr_base64}`
+      $("finPixQr").hidden = false
+    }
+    const wa = $("finPixWhats")
+    if (wa) {
+      let dig = String(telefone).replace(/\D/g, "")
+      if (dig.length === 10 || dig.length === 11) dig = "55" + dig
+      // Só abre no clique: nada sai sozinho.
+      wa.href = `https://wa.me/${dig}?text=${encodeURIComponent(textoPixParaPaciente({ nome: nomeCliente, valor: cobranca.valor, copiaECola: cobranca.copia_e_cola }))}`
+    }
+    $("finPixCopiar").onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(cobranca.copia_e_cola || "")
+        toast(t("Código Pix copiado."))
+      } catch {
+        $("finPixCodigo").select()
+        toast(t("Selecione e copie o código."))
+      }
+    }
+    const pago = () => depoisDaBaixa(t("Pix recebido: atendimento finalizado, com os descontos."))
+    $("finPixSimular")?.addEventListener("click", async () => {
+      try {
+        await simularPagamentoPix(cobranca.id)
+        await pago()
+      } catch (err) {
+        toast(mensagemParaTela(err))
+      }
+    })
+    $("finPixManual").onclick = async () => {
+      if (!(await confirmar(t("Dar baixa sem o Pix? O Pix gerado deixa de valer aqui. Se a paciente pagar mesmo assim, a clínica é avisada.")))) return
+      pararPix()
+      try {
+        await concluirManual()
+      } catch (err) {
+        toast(mensagemParaTela(err))
+      }
+    }
+    pararPix()
+    timerPix = setInterval(async () => {
+      try {
+        const s = await situacaoPix(cobranca.id)
+        if (s.status === "pago") await pago()
+      } catch (_) { /* tenta de novo no próximo ciclo */ }
+    }, 5000)
+  }
+
+  async function enviarPassoPagamento() {
+    if (enviando) return
+    enviando = true
+    try {
+      const forma = $("finForma")?.value || ""
+      const calc = atualizarConta()
+      if (forma === "pix" && pixAtivo && calc.totalReceber > 0) {
+        const r = await gerarPixAtendimentoApi(item.id, escolhas())
+        for (const a of r.avisos || []) toast(a, "warning")
+        if (r.calc && Math.abs(Number(r.calc.totalReceber) - calc.totalReceber) > 0.009) {
+          toast(t("O total foi conferido de novo: {valor}.", { valor: dinheiroSemMilhar(r.calc.totalReceber) }), "warning")
+        }
+        mostrarPix(r.cobranca)
+        return
+      }
+      await concluirManual()
+    } catch (err) {
+      console.error("[AGENDA] finalizar pagamento", err)
+      toast(mensagemParaTela(err))
+    } finally {
+      enviando = false
+    }
   }
 }
 

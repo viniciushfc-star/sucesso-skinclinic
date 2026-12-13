@@ -27,18 +27,25 @@ export function salaEsperaStatus(row, now = new Date()) {
  * Uma ação no painel do horário. Sem WhatsApp automático.
  * @returns {{ primary: 'chegou'|'atendimento'|'baixa'|null, hint: string }}
  */
-export function proximaAcaoDoHorario(row, { temBaixa = false } = {}) {
+export function proximaAcaoDoHorario(row, { temBaixa = false, temRegistro = false } = {}) {
   if (!row || row.item_type === "event") {
     return { primary: null, hint: "" };
   }
-  if (temBaixa) {
+  if (temBaixa || row.baixa_em) {
     return { primary: null, hint: "Baixa já registrada. Prontuário e financeiro estão no cadastro." };
+  }
+  // O que foi feito já está anotado: falta só receber (passo 2 do Finalizar atendimento).
+  if (row.atendido_em || temRegistro) {
+    return {
+      primary: "pagamento",
+      hint: "Atendido, aguardando pagamento.",
+    };
   }
   const st = salaEsperaStatus(row);
   if (st?.key === "atendimento") {
     return {
       primary: "baixa",
-      hint: "Em atendimento. Próximo: anotar o que foi feito e dar baixa no pagamento.",
+      hint: "Em atendimento. Próximo: finalizar o atendimento (o que foi feito e o pagamento).",
     };
   }
   if (st?.key === "sala") {

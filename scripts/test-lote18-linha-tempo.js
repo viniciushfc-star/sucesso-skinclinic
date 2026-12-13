@@ -57,8 +57,8 @@ describe("linha do tempo do prontuário", () => {
     assert.match(view, /montarLinhaDoTempo/);
     assert.match(view, /data-filtro="portal"/);
     const agenda = readFileSync(join(ROOT, "js/views/agenda.views.js"), "utf8");
-    assert.match(agenda, /garantirAplicadoNoProntuario/);
-    assert.match(agenda, /baixaIntercorrencia/);
+    assert.match(agenda, /createProtocoloAplicado/);
+    assert.match(agenda, /finIntercorrencia/);
     assert.doesNotMatch(view, /ia_preliminar/);
   });
 });

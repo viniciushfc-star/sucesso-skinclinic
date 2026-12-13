@@ -565,13 +565,13 @@ describe("Ligações", () => {
 
   it("agenda: crédito na baixa, pesquisa depois da baixa, botão usa a pesquisa", () => {
     const a = src("js/views/agenda.views.js");
-    assert.match(a, /baixaCreditoWrap/);
-    assert.match(a, /creditoNaBaixa\(valorClube\)/);
-    assert.match(a, /registrarCreditoNaBaixa\(valorClube\)/);
+    assert.match(a, /id="finUsarCredito"/);
+    const regra = src("js/utils/finalizar-atendimento.js");
+    assert.match(src("lib/finalizar-atendimento.js"), /usarCreditos\(admin, \{/);
     assert.match(a, /aposBaixaAvaliacoes\(item\)/);
     assert.match(a, /pedirAvaliacaoNoClique\(item\)/);
     // O crédito entra antes do sinal.
-    assert.ok(a.indexOf("creditoNaBaixa(valorClube)") < a.indexOf("restanteNaBaixa(valorBase, sinalPago)"));
+    assert.ok(regra.indexOf("aplicarCreditosNaBaixa(depoisClube") < regra.indexOf("restanteNaBaixa(depoisVale, sinal)"));
   });
 
   it("ficha, Empresa, portal e cadastro ligados", () => {

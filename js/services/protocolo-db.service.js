@@ -169,6 +169,8 @@ export async function createProtocoloAplicado(payload) {
         .map((p) => ({
           produto_nome: (p.produto_nome || "").trim(),
           quantidade: Math.max(0, Number(p.quantidade) || 1),
+          // Lote usado (rastreio do material, ex.: injetáveis). Opcional.
+          ...(String(p.lote || "").trim() ? { lote: String(p.lote).trim().slice(0, 60) } : {}),
         }))
     : [];
 
@@ -221,6 +223,7 @@ export async function createProtocoloAplicado(payload) {
         protocolo_aplicado_id: data.id,
         agenda_id: agendaId || null,
         tipo: "estimado",
+        lote: p.lote,
       });
     } catch (e) {
       console.warn("[protocolo] consumo produto:", p.produto_nome, e);

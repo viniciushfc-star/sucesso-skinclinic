@@ -49,10 +49,11 @@ describe("economia da baixa com insumo real", () => {
     assert.match(agenda, /getProcedureStockUsage/);
     assert.match(agenda, /preencherReceitaNaLista/);
     assert.match(agenda, /collectReceitaBaixaLinhas/);
-    assert.match(agenda, /registrarConsumoEstimado/);
+    // O estoque baixa no passo 1 (prontuário), uma vez só.
+    assert.match(readFileSync(join(ROOT, "js/services/protocolo-db.service.js"), "utf8"), /registrarConsumoEstimado/);
     assert.match(agenda, /custoRealFromBaixaLinhas/);
-    assert.match(agenda, /garantirAplicadoNoProntuario/);
-    assert.match(agenda, /baixaIntercorrencia/);
+    assert.match(agenda, /createProtocoloAplicado/);
+    assert.match(agenda, /finIntercorrencia/);
     assert.match(agenda, /payloadSessaoProntuario/);
     assert.match(agenda, /fonteReal: "sessao"/);
     assert.match(agenda, /simularDescontoParcela/);

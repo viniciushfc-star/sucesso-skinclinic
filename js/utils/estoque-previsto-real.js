@@ -25,7 +25,8 @@ export function itensParaConsumoEstoque(previsto = [], real = []) {
   for (const r of real || []) {
     const nome = String(r.produto_nome || "").trim();
     if (!nome) continue;
-    out.push({ produto_nome: nome, quantidade: qty(r.quantidade) || 1 });
+    const lote = String(r.lote || "").trim();
+    out.push({ produto_nome: nome, quantidade: qty(r.quantidade) || 1, ...(lote ? { lote } : {}) });
     have.add(keyNome(nome));
   }
   for (const p of previsto || []) {
