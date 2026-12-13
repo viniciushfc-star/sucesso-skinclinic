@@ -5,7 +5,7 @@
  * revisão lado a lado → "Aprovar e salvar no prontuário".
  * Sem aprovação nada vai para o prontuário. O áudio não fica guardado.
  */
-import { openModal, closeModal } from "../ui/modal.js";
+import { openModal, closeModal, confirmar } from "../ui/modal.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
 import { AVISO_IA_GRAVACAO_CLINICA, CONSENTIMENTO_IA_GRAVACAO } from "../utils/avisos-legais.js";
@@ -276,7 +276,7 @@ function telaRevisao(estado, r) {
     }
   });
   document.getElementById("transcDescartar")?.addEventListener("click", async () => {
-    if (!confirm(t("Descartar o rascunho? A transcrição também será apagada."))) return;
+    if (!await confirmar(t("Descartar o rascunho? A transcrição também será apagada."))) return;
     try {
       await transcricaoAcao("descartar", { id: estado.registro?.id || r.id });
       toast(t("Rascunho descartado. Nada foi salvo no prontuário."));

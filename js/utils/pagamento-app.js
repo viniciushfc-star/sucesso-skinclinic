@@ -4,7 +4,7 @@
  */
 
 export const MSG_PARCERIA =
-  "A cobrança pelo app só liga quando houver parceria com as maquininhas. Até lá, registre no caixa como hoje.";
+  "A maquininha de cartão pelo app só liga quando houver parceria. O Pix já cobra pela Agenda; o cartão, registre no caixa como hoje.";
 
 export const METODOS_COBRANCA = ["pix", "credito", "debito"];
 

@@ -21,6 +21,9 @@ export const SETUP_STEP_IDS = [
   "empresa",
   "equipe",
   "procedimento",
+  "link_agenda",
+  "pix",
+  "whatsapp",
   "custo",
   "cliente",
   "agenda",
@@ -30,7 +33,7 @@ export const SETUP_STEP_IDS = [
   "financeiro",
 ];
 
-/** Soma 20 min — roteiro do primeiro dia, não vídeo gravado. */
+/** Soma 25 min — roteiro do primeiro dia, não vídeo gravado (Pix e WhatsApp só aparecem no Brasil). */
 export const SETUP_STEP_MINUTES = {
   empresa: 2,
   equipe: 2,
@@ -42,7 +45,13 @@ export const SETUP_STEP_MINUTES = {
   plano: 2,
   aplicado: 1,
   financeiro: 1,
+  link_agenda: 1,
+  pix: 2,
+  whatsapp: 2,
 };
+
+/** Marca, neste aparelho, que o link de agendamento já foi copiado (passo do primeiro dia). */
+export const CHAVE_LINK_AGENDA_COPIADO = "skinclinic_link_agenda_copiado";
 
 /** Primeiro item ainda em aberto — um botão, não dez iguais. */
 export function proximoPassoSetup(steps = []) {

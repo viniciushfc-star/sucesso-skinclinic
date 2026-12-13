@@ -55,11 +55,37 @@ function soCodigoTecnico(raw) {
   return false;
 }
 
+/** O que a clínica vê quando falta algo no banco ou na instalação (o detalhe vai só para o console). */
+export const AVISO_CONFIGURACAO = "Algo não está configurado. Fale com o suporte.";
+
+/** Texto que fala com o programador (Supabase, arquivo .sql, RLS), não com a clínica. */
+export function ehDetalheTecnico(texto) {
+  return /supabase|\.sql\b|\bRLS\b|\bSQL\b|row-level security|schema cache|could not find the table/i.test(String(texto ?? ""));
+}
+
+/** Guarda o detalhe técnico só no console e devolve a frase simples para a tela. */
+export function avisoConfiguracao(detalhe) {
+  if (detalhe && typeof console !== "undefined") console.warn("[SkinClinic · configuração]", detalhe);
+  return AVISO_CONFIGURACAO;
+}
+
+/** Igual a userFacingError, mas pronto para pôr dentro de HTML. */
+export function mensagemParaTela(err, fallback) {
+  return userFacingError(err, fallback)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+
 /**
  * @param {unknown} err
  * @param {string} [fallback]
  */
 export function userFacingError(err, fallback = "Não foi possível concluir. Tente de novo.") {
+  const msg = traduzirErro(err, fallback);
+  if (ehDetalheTecnico(msg)) return avisoConfiguracao(textoDe(err) || msg);
+  return msg;
+}
+
+function traduzirErro(err, fallback) {
   const code = String(err?.code || err?.error_code || "").trim();
   const raw = textoDe(err);
   const status = statusDe(err);
@@ -106,7 +132,7 @@ export function userFacingError(err, fallback = "Não foi possível concluir. Te
     return HTTP_PT[401];
   }
   if (code === "42501" || s.includes("row-level security") || /\brls\b/.test(s) || s.includes("permission denied for")) {
-    return "O banco recusou a operação (permissão). Confirme que está logada e que o SQL de isolamento foi aplicado.";
+    return "O banco recusou a operação. Confira se você entrou na clínica certa e se tem permissão para isso.";
   }
   if (code === "PGRST116" || s.includes("pgrst116") || s.includes("cannot coerce the result to a single json object")) {
     return "Nada foi salvo. Confira se você tem permissão de editar nesta clínica.";

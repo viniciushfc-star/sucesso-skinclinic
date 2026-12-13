@@ -2,6 +2,7 @@
  * Configurações › Empresa: WhatsApp oficial da clínica (lembrete automático).
  * A chave de acesso vai direto para o servidor, que confere na Meta e guarda cifrada.
  */
+import { avisoConfiguracao, mensagemParaTela } from "../core/errors.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { toast } from "../ui/toast.js";
 import { getActiveOrg } from "../core/org.js";
@@ -158,11 +159,11 @@ export async function montarWhatsappClinica(el) {
   try {
     s = await chamar("GET");
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${mensagemParaTela(err)}</p>`;
     return;
   }
   if (s.precisa_sql) {
-    el.innerHTML = `<p class="view-hint">Para conectar o WhatsApp da clínica, rode <code>${esc(s.precisa_sql)}</code> no Supabase.</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(avisoConfiguracao(`WhatsApp da clínica: falta ${s.precisa_sql}`))}</p>`;
     return;
   }
   const desenhar = (estado, trocando = false) => {

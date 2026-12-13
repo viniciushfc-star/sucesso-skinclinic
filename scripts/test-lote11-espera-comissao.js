@@ -68,9 +68,9 @@ describe("sala de espera, comissão, injetáveis, primeiro dia", () => {
     assert.equal(pontoStatus({ status: "planejado" }), "planejado");
   });
 
-  it("primeiro dia soma 20 minutos e o SQL da espera existe", () => {
+  it("primeiro dia soma 25 minutos e o SQL da espera existe", () => {
     const soma = SETUP_STEP_IDS.reduce((n, id) => n + SETUP_STEP_MINUTES[id], 0);
-    assert.equal(soma, 20);
+    assert.equal(soma, 25); // lote 139: + link de agendamento (1), Pix (2) e WhatsApp (2)
     const sql = readFileSync(join(ROOT, "supabase/migrations/20260925220000_p1_sala_espera.sql"), "utf8");
     assert.match(sql, /arrived_at/);
     assert.match(sql, /started_at/);

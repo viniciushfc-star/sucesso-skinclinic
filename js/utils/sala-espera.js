@@ -38,7 +38,7 @@ export function proximaAcaoDoHorario(row, { temBaixa = false } = {}) {
   if (st?.key === "atendimento") {
     return {
       primary: "baixa",
-      hint: "Em atendimento. Próximo: registrar o que foi aplicado e dar baixa no pagamento.",
+      hint: "Em atendimento. Próximo: anotar o que foi feito e dar baixa no pagamento.",
     };
   }
   if (st?.key === "sala") {

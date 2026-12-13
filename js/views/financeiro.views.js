@@ -1,5 +1,5 @@
 
-import { openModal, closeModal, openConfirmModal } from "../ui/modal.js"
+import { openModal, closeModal, openConfirmModal, confirmar } from "../ui/modal.js";
 
 import { supabase }
 from "../core/supabase.js"
@@ -1207,7 +1207,7 @@ async function openEditModal(id){
    () => updateTransacao(id)
   )
   document.getElementById("btnDeleteTransacao")?.addEventListener("click", async () => {
-    if (!confirm("Excluir este lançamento? Esta ação não pode ser desfeita.")) return
+    if (!await confirmar("Excluir este lançamento? Esta ação não pode ser desfeita.")) return
     try {
       await deleteFinanceiro(id)
       closeModal()
@@ -1421,12 +1421,12 @@ function bindEditEvents() {
       }
       dropdown.onclick = (e) => e.stopPropagation()
       dropdown.querySelectorAll(".item-card__dropdown-item").forEach((btn) => {
-        btn.onclick = (e) => {
+        btn.onclick = async (e) => {
           e.stopPropagation()
           dropdown.classList.add("hidden")
           if (btn.dataset.action === "edit") openEditModal(id)
           if (btn.dataset.action === "delete") {
-            if (!confirm("Excluir este lançamento? Não é possível desfazer.")) return
+            if (!await confirmar("Excluir este lançamento? Não é possível desfazer.")) return
             deleteFinanceiro(id).then(() => {
               renderFinanceiro()
               toast("Lançamento excluído")

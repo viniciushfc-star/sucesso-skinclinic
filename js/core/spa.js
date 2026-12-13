@@ -1,5 +1,5 @@
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
-import { checkPermission } from "./permissions.js";
+import { checkPermission, ehDonaDaClinica } from "./permissions.js";
 import { getActiveOrg } from "./org.js";
 import { protectPage, logout, getSession, setupSessionExpiredRedirect } from "./auth.js";
 import { getBase, redirect, replace } from "./base-path.js";
@@ -434,6 +434,10 @@ async function applyMenuPermissions() {
     }
   }
 
+  /* Auditoria, Taxas e Análises de pele já estão em Configurações: quem abre Configurações (a dona) não os vê de novo no menu. */
+  if (await ehDonaDaClinica().catch(() => false)) {
+    document.querySelectorAll(".sidebar [data-menu-em-configuracoes]").forEach((li) => li.classList.add("menu-item-hidden"));
+  }
   const finWrap = document.getElementById("financeiroWrap");
   if (finWrap) {
     let canFin = false;
@@ -570,7 +574,7 @@ async function initMarketingMenu() {
   const calendarioSub = submenu.querySelector("[data-view='calendario-conteudo']")?.closest("li");
   if (marketingSub) marketingSub.classList.toggle("menu-item-hidden", !canMarketing);
   if (calendarioSub) calendarioSub.classList.toggle("menu-item-hidden", !canCalendario);
-  for (const v of ["campanhas", "vale-presente"]) submenu.querySelector(`[data-view='${v}']`)?.closest("li")?.classList.toggle("menu-item-hidden", !canCampanhas);
+  for (const v of ["campanhas"]) submenu.querySelector(`[data-view='${v}']`)?.closest("li")?.classList.toggle("menu-item-hidden", !canCampanhas);
 
   submenu.classList.add("sidebar-submenu--collapsed");
   submenu.classList.remove("sidebar-submenu--hidden");
@@ -956,7 +960,7 @@ function setActive(view) {
   const marketingSubmenu = document.getElementById("marketingSubmenu");
   const btnMarketing = document.getElementById("btnMarketing");
   if (marketingSubmenu && btnMarketing) {
-    if (["marketing", "calendario-conteudo", "campanhas", "vale-presente"].includes(view)) {
+    if (["marketing", "calendario-conteudo", "campanhas"].includes(view)) {
       marketingSubmenu.classList.remove("sidebar-submenu--collapsed");
       btnMarketing.setAttribute("aria-expanded", "true");
       btnMarketing.classList.add("parent-active");
@@ -971,7 +975,7 @@ function setActive(view) {
   const financeiroSubmenu = document.getElementById("financeiroSubmenu");
   const btnFinanceiro = document.getElementById("btnFinanceiro");
   if (financeiroSubmenu && btnFinanceiro) {
-    if (view === "financeiro" || view === "market-radar" || view === "precificacao-taxas") {
+    if (view === "financeiro") {
       financeiroSubmenu.classList.remove("sidebar-submenu--collapsed");
       btnFinanceiro.setAttribute("aria-expanded", "true");
       btnFinanceiro.classList.add("parent-active");
@@ -982,8 +986,8 @@ function setActive(view) {
     }
   }
 
-  const gestaoViews = ["procedimento", "estoque", "team", "export", "financeiro", "market-radar", "precificacao-taxas", "auditoria"];
-  const intelViews = ["copiloto", "marketing", "calendario-conteudo", "campanhas", "vale-presente"];
+  const gestaoViews = ["procedimento", "estoque", "team", "export", "market-radar", "precificacao-taxas", "auditoria"];
+  const intelViews = ["copiloto", "marketing", "calendario-conteudo", "campanhas"];
   const gestaoSub = document.getElementById("gestaoSubmenu");
   const btnGestao = document.getElementById("btnGestao");
   if (gestaoSub && btnGestao) {

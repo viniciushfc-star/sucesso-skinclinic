@@ -9,7 +9,13 @@ import {
 } from "./agenda-portal.service.js";
 import { buildFreeSlots } from "../utils/portal-slots.js";
 import { toast } from "./ui/toast.client.js";
-import { dataHora as fmtDataHora } from "../utils/formato.js";
+import { dataHora as fmtDataHora, data as fmtDataCurta } from "../utils/formato.js";
+
+/** "terça-feira, 16/12, às 14:00" para a confirmação do horário. */
+function quandoLegivel(data, hora) {
+  const dia = fmtDataCurta(new Date(`${data}T12:00:00`), { weekday: "long", day: "2-digit", month: "2-digit" });
+  return { dia, hora: String(hora || "").slice(0, 5) };
+}
 
 const app = document.getElementById("app");
 
@@ -79,7 +85,7 @@ async function render(remarcarId = null) {
     <section class="portal-agenda client-completar-cadastro">
       ${remarcarId ? `<input type="hidden" id="portalRemarcarId" value="${escapeHtml(remarcarId)}">` : `
       <label for="portalProc">Procedimento</label>
-      <select id="portalProc">${procOpts || "<option value=\"\">Nenhum procedimento cadastrado</option>"}</select>`}
+      <select id="portalProc">${procOpts || "<option value=\"\">A clínica ainda não abriu horários online. Fale com ela pelo WhatsApp.</option>"}</select>`}
       <label for="portalData">Data</label>
       <input type="date" id="portalData" min="${minDate}" value="${minDate}">
       <p id="portalSlotsHint" class="client-hint">Carregando horários…</p>
@@ -142,7 +148,7 @@ async function onPickSlot(data, hora) {
   try {
     if (remarcarId) {
       await reschedulePortalAppointment({ agendaId: remarcarId, data, hora: hora.length === 5 ? `${hora}:00` : hora });
-      toast("Horário remarcado.");
+      toast(`Pronto! Seu horário mudou para ${quandoLegivel(data, hora).dia}, às ${quandoLegivel(data, hora).hora}.`);
     } else {
       const procedureId = document.getElementById("portalProc")?.value;
       if (!procedureId) {
@@ -150,7 +156,7 @@ async function onPickSlot(data, hora) {
         return;
       }
       const agendaId = await createPortalAppointment({ data, hora: hora.length === 5 ? `${hora}:00` : hora, procedureId });
-      toast("Horário solicitado. A clínica vê na agenda.");
+      toast(`Pronto! Seu horário está marcado para ${quandoLegivel(data, hora).dia}, às ${quandoLegivel(data, hora).hora}.`);
       if (agendaId && (await mostrarSinal(agendaId, "gerar"))) return;
     }
     await render();

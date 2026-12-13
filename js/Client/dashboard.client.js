@@ -199,18 +199,18 @@ function renderDashboard(
   <details class="portal-mais">
    <summary>Contar uma reação ou mandar uma dúvida</summary>
    <section class="client-actions">
-    <button id="btnRelatarEvento">${icone("mensagem", { tamanho: 18 })} Relatar evento</button>
-    <button id="btnMensagem">${icone("mensagem", { tamanho: 18 })} Relatar reação ou dúvida</button>
+    <button id="btnRelatarEvento">${icone("mensagem", { tamanho: 18 })} Contar uma reação ou dúvida</button>
    </section>
   </details>
 
   <section class="client-relato-form hidden" id="relatoEventoForm">
-   <h3>Relatar evento</h3>
+   <h3>Contar uma reação ou dúvida</h3>
    <p class="client-hint">Conte o que aconteceu (sintoma, reação, dúvida). O profissional verá na sua linha do tempo.</p>
    <input type="text" id="relatoEventoTipo" placeholder="Ex: Reação na pele, Dúvida sobre produto">
    <textarea id="relatoEventoDesc" rows="3" placeholder="Descreva (opcional)"></textarea>
    <button id="btnEnviarRelato">Enviar</button>
    <button type="button" id="btnCancelarRelato" class="btn-secondary">Cancelar</button>
+   <p class="client-hint">Prefere conversar? <a href="#mensagens" id="btnMensagem">Mandar mensagem para a clínica</a></p>
   </section>
  `;
 
@@ -320,7 +320,5 @@ function bindActions() {
     }
   });
 
-  document.getElementById("btnMensagem").onclick = () => {
-    window.location.hash = "#mensagens";
-  };
+
 }

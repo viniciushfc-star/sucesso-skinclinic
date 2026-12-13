@@ -8,6 +8,7 @@
    Filtro de período (Hoje/Semana/Mês/Personalizado) aplicado às métricas e gráficos.
 ========================= */
 
+import { avisoConfiguracao } from "../core/errors.js";
 import {
   getDashboardMetricsForUser,
   getPeriodRange,
@@ -523,7 +524,7 @@ async function renderSalaEsperaHoje(appointments) {
       } catch (err) {
         const msg = String(err?.message || err)
         if (/arrived_at|started_at|schema cache|column/i.test(msg)) {
-          listEl.insertAdjacentHTML("afterbegin", "<p class=\"view-hint\">Cole o SQL <code>supabase-sala-espera-colar.sql</code> no Supabase para ativar a sala de espera.</p>")
+          listEl.insertAdjacentHTML("afterbegin", `<p class="view-hint">${avisoConfiguracao("Sala de espera: falta supabase-sala-espera-colar.sql. " + msg)}</p>`)
           return
         }
         console.warn("[SALA ESPERA]", err)
@@ -906,7 +907,7 @@ async function renderSetupProgress() {
   const minutosRestantes = p.steps.filter((s) => !s.ok).reduce((acc, s) => acc + (Number(s.minutes) || 0), 0)
   const proximo = proximoPassoSetup(p.steps)
   const ahaHtml = faltaAha
-    ? `<p class="setup-progress-aha">Falta o ciclo ouro: anamnese, plano, <strong>protocolo aplicado</strong> (estoque) e um lançamento no financeiro. Atalho na <a href="#" data-view="agenda">Agenda</a>.</p>`
+    ? `<p class="setup-progress-aha">Falta fechar um atendimento do começo ao fim: ficha da paciente, plano, <strong>anotar o que foi feito</strong> (o estoque baixa sozinho) e o pagamento no financeiro. Atalho na <a href="#" data-view="agenda">Agenda</a>.</p>`
     : `<p class="setup-progress-import">Vem de outro app, planilha ou caderno? <a href="#" data-view="export">Traga sua lista</a> — Excel .xlsx, CSV ou colar células; mapeia colunas, vê a prévia, só então grava. WhatsApp não sai daqui.</p>`
   const tempoHtml = minutosRestantes > 0
     ? `<p class="setup-progress-pct"><strong>Primeiro dia (~${minutosRestantes} min)</strong> · ${p.pct}% (${p.done}/${p.total})</p>`

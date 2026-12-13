@@ -21,7 +21,7 @@ import {
   SQL_COBRANCAS_APP,
 } from "../services/pagamento-app.service.js";
 import { toast } from "../ui/toast.js";
-import { userFacingError } from "../core/errors.js";
+import { userFacingError, avisoConfiguracao } from "../core/errors.js";
 import { JORNADA_COBRANCA, MSG_PARCERIA } from "../utils/pagamento-app.js";
 import { dinheiro } from "../utils/formato.js";
 
@@ -67,7 +67,7 @@ function htmlFormCobranca(ativa) {
           <input type="text" name="descricao" maxlength="200" placeholder="Ex.: sessão de limpeza">
         </label>
         <p id="pagamentoLiquidoHint" class="pagamento-actions-hint">${textoComparativoTaxa(1)} Desconto máx. ${DESCONTO_MAXIMO_PCT}% (só referência).</p>
-        <button type="submit" class="btn-primary">${ativa ? "Pedir cobrança à maquininha" : "Ainda não cobra"}</button>
+        <button type="submit" class="btn-primary">${ativa ? "Pedir cobrança à maquininha" : "Maquininha em breve"}</button>
       </fieldset>
     </form>
   `;
@@ -134,7 +134,7 @@ function bindAdesao() {
       }
     } catch (err) {
       const msg = userFacingError(err);
-      toast(msg.includes("tabela") ? `Cole ${SQL_COBRANCAS_APP} no Supabase.` : msg, "error");
+      toast(msg.includes("tabela") ? avisoConfiguracao(`Pagamento pelo app: falta ${SQL_COBRANCAS_APP}.`) : msg, "error");
     }
   });
 }
@@ -177,7 +177,7 @@ function bindCobranca(ativa) {
       await renderLista();
     } catch (err) {
       const msg = userFacingError(err);
-      toast(msg.includes("tabela") ? `Cole ${SQL_COBRANCAS_APP} no Supabase.` : msg, "error");
+      toast(msg.includes("tabela") ? avisoConfiguracao(`Pagamento pelo app: falta ${SQL_COBRANCAS_APP}.`) : msg, "error");
     }
   });
 }

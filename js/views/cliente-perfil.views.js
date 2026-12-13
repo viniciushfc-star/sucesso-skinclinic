@@ -1,3 +1,4 @@
+import { avisoConfiguracao } from "../core/errors.js";
 import { getClientById, marcarCadastroVisto, getOtherClientWithSameCpf, updateClient, updateClientState, uploadClientPhoto, createClientPortalSession, applyRelacaoComercial, CLIENT_STATES } from "../services/clientes.service.js";
 import { getEventsByClient, createClientEvent } from "../services/client-events.service.js";
 import { getSkincareRotinaByClient, upsertSkincareRotina, liberarSkincareRotina } from "../services/skincare-rotina.service.js";
@@ -59,7 +60,7 @@ import { abrirCameraGuiada, abrirMontagem, htmlComparacaoDeslizante, htmlSelectA
 import { isLgpdClientId } from "../utils/lgpd-titular.js";
 import { checkPermission } from "../core/permissions.js";
 import { getActiveOrg, getOrgMembers } from "../core/org.js";
-import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
+import { openModal, closeModal, openConfirmModal, ligarRotulos, confirmar } from "../ui/modal.js";
 import { toast } from "../ui/toast.js";
 import { navigate } from "../core/spa.js";
 import { relacaoComercialLabel } from "../utils/cliente-relacao.js";
@@ -359,7 +360,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
         <button type="button" class="tab-btn active" data-tab="dados">Dados</button>
         <button type="button" class="tab-btn" data-tab="historico">Histórico</button>
         <button type="button" class="tab-btn" data-tab="protocolo">Protocolo</button>
-        <button type="button" class="tab-btn" data-tab="evolucao">Evolução</button>
+        <button type="button" class="tab-btn" data-tab="evolucao">Prontuário e fotos</button>
         <button type="button" class="tab-btn" data-tab="rotina-skincare">Skincare</button>
         <button type="button" class="tab-btn" data-tab="pacotes">Pacotes</button>
         <button type="button" class="tab-btn" data-tab="orcamentos">Orçamentos</button>
@@ -438,7 +439,12 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
               ${renderEvolutionPhotosList(evolutionPhotos, proceduresList)}
             </div>
             ${canEdit ? `
+            <div class="cliente-evolucao-foto-guiada">
+              <button type="button" class="btn-primary" id="btnFotoGuiada">Foto guiada pela câmera</button>
+              <p class="client-hint">A foto anterior do mesmo ângulo aparece transparente sobre a câmera para repetir o enquadramento.</p>
+            </div>
             <form id="clienteEvolutionPhotosForm" class="cliente-evolucao-fotos-form">
+              <p class="client-hint">Ou envie uma foto que já está no aparelho:</p>
               <label>Data da foto</label>
               <input type="date" id="evolutionPhotoDate" required>
               <label>Tipo</label>
@@ -457,9 +463,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
               <input type="file" id="evolutionPhotoFile" accept="image/jpeg,image/png,image/webp" required>
               <label>Observação (opcional)</label>
               <input type="text" id="evolutionPhotoNotes" placeholder="Ex.: área, sessão 3">
-              <button type="submit" class="btn-primary">Adicionar foto</button>
-              <button type="button" class="btn-secondary" id="btnFotoGuiada">Foto guiada pela câmera</button>
-              <p class="client-hint">Foto guiada: a foto anterior do mesmo ângulo aparece transparente sobre a câmera para repetir o enquadramento.</p>
+              <button type="submit" class="btn-secondary">Adicionar foto</button>
             </form>
             ` : ""}
           </div>
@@ -793,7 +797,7 @@ function renderCicloOuroFicha(planosCliente, protocolos, aplicados, extra = {}) 
   if (prox.tipo === "registrar" && cachedCanAgendar && prox.agendaId) {
     const quando = [prox.data, String(prox.hora || "").slice(0, 5)].filter(Boolean).join(" ");
     acao = `<div class="ciclo-ouro-ficha__acao">
-      <button type="button" class="btn-primary btn-sm" id="btnCicloRegistrarAplicado" data-agenda-id="${escapeHtml(prox.agendaId)}">Registrar o que foi aplicado${quando ? ` (${escapeHtml(quando)})` : ""}</button>
+      <button type="button" class="btn-primary btn-sm" id="btnCicloRegistrarAplicado" data-agenda-id="${escapeHtml(prox.agendaId)}">Anotar o que foi feito${quando ? ` (${escapeHtml(quando)})` : ""}</button>
     </div>`;
   } else if (prox.tipo === "baixa" && cachedCanAgendar && prox.agendaId) {
     acao = `<div class="ciclo-ouro-ficha__acao">
@@ -899,7 +903,7 @@ function htmlResumoParesFicha(photos) {
   if (!n) {
     return `<p class="antes-depois-ficha-resumo">Ainda sem par antes/depois. Tire o antes na consulta.</p>`;
   }
-  return `<p class="antes-depois-ficha-resumo">${n} par${n === 1 ? "" : "es"} no prontuário. Abrir Evolução para mostrar na consulta. Sem post automático.</p>`;
+  return `<p class="antes-depois-ficha-resumo">${n} par${n === 1 ? "" : "es"} no prontuário. Abra «Prontuário e fotos» para mostrar na consulta. Sem post automático.</p>`;
 }
 
 function renderParesAntesDepois(photos, proceduresList = []) {
@@ -1229,7 +1233,7 @@ function bindEvolutionPhotoDeletes(clientId) {
     btn.onclick = async () => {
       const id = btn.dataset.id;
       if (!id) return;
-      if (!confirm("Excluir esta foto do prontuário?")) return;
+      if (!await confirmar("Excluir esta foto do prontuário?")) return;
       try {
         await deleteEvolutionPhoto(id);
         toast("Foto removida.");
@@ -1484,7 +1488,7 @@ function hintParcelasInterno(items, extra = {}) {
 function sqlOrcamentoHint(err) {
   const msg = String(err?.message || err || "");
   if (/orcamentos|42P01|PGRST205|schema cache|does not exist/i.test(msg)) {
-    return "Cole supabase-orcamentos-colar.sql no Supabase.";
+    return avisoConfiguracao("Orçamentos: falta supabase-orcamentos-colar.sql. " + msg);
   }
   return msg || "Erro no orçamento.";
 }
@@ -2116,6 +2120,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       })
     );
   }
+  ligarRotulos(evolutionForm);
   if (evolutionForm && canEdit) {
     evolutionForm.addEventListener("submit", async (e) => {
       e.preventDefault();
@@ -2269,7 +2274,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       });
       const proxima =
         prox.titulo ||
-        (prox.tipo === "registrar" ? "Registrar o que foi aplicado" : "") ||
+        (prox.tipo === "registrar" ? "Anotar o que foi feito" : "") ||
         (prox.tipo === "baixa" ? "Conferir baixa no horário" : "") ||
         (prox.tipo === "proxima" ? "Agendar próxima sessão" : "");
       const ctx = contextoFichaCopiloto({
@@ -2827,7 +2832,8 @@ function openEditModal(client) {
               photoSigned = uploaded?.url || null;
             } catch (e) {
               console.warn("[Cliente perfil] Upload da foto falhou:", e);
-              toast("Cliente atualizado, mas a foto não foi enviada. Verifique o bucket 'client-photos' e RLS no Supabase.");
+              console.warn("[SkinClinic · configuração] foto: bucket client-photos / políticas de acesso");
+              toast("Cliente atualizado, mas a foto não foi enviada. Tente de novo; se continuar, fale com o suporte.");
             }
           }
         }

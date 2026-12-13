@@ -1,3 +1,4 @@
+import { avisoConfiguracao, mensagemParaTela } from "../core/errors.js";
 import { toast } from "../ui/toast.js";
 import { CONTABILIDADE_INTERNA_ENABLED } from "../core/feature-flags.js";
 import { REGIMES, TIPOS_DOC_FISCAL } from "../constants/fiscal.js";
@@ -193,6 +194,6 @@ async function renderPasta() {
       })
       .join("");
   } catch (e) {
-    el.innerHTML = `<p class="view-hint">${escapeHtml(e.message || "Rode supabase-fiscal-contador.sql")}</p>`;
+    el.innerHTML = `<p class="view-hint">${mensagemParaTela(e, avisoConfiguracao("Contador: falta supabase-fiscal-contador.sql"))}</p>`;
   }
 }

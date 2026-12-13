@@ -3,6 +3,7 @@
  * histórico de contatos, motivo de perda, conversão em paciente e relatório.
  * O sistema não manda mensagem sozinho: WhatsApp abre pronto para revisar.
  */
+import { avisoConfiguracao } from "../core/errors.js";
 import { toast } from "../ui/toast.js";
 import { dinheiro } from "../utils/formato.js";
 import { perguntar } from "../ui/pergunta.js";
@@ -83,7 +84,7 @@ async function carregar() {
       listaEl.innerHTML = vazioHtml({
         icone: "lista",
         titulo: "Funil de vendas ainda não está ativo",
-        texto: `Falta rodar ${SQL_FUNIL} no Supabase.`,
+        texto: avisoConfiguracao(`Funil: falta ${SQL_FUNIL}.`),
       });
       return;
     }

@@ -1,3 +1,5 @@
+import { ehDetalheTecnico, avisoConfiguracao } from "../../core/errors.js";
+
 let container;
 
 function createContainer() {
@@ -12,6 +14,7 @@ export function toast(msg, type = "info", time = 3000) {
   const t = document.createElement("div");
   t.className = `toast toast-${type}`;
   const icons = { success: "✔", error: "✖", info: "ℹ" };
+  if (ehDetalheTecnico(msg)) msg = avisoConfiguracao(msg);
   t.innerHTML = `
   <span class="toast-icon">${icons[type] || "ℹ"}</span>
   <span>${msg}</span>`;

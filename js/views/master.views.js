@@ -18,7 +18,7 @@ export async function init() {
     cardPagamento.style.display = ""
     const p = cardPagamento.querySelector("p")
     if (p && !PAGAMENTO_APP_ENABLED) {
-      p.textContent = "Maquininhas com ofertas no app. Mercado 1% por parcela; a nossa taxa de uso é menor. Ainda não cobra."
+      p.textContent = "O Pix já cobra pela Agenda. Maquininha de cartão pelo app: em breve, com taxa menor que a do mercado."
     }
   }
 

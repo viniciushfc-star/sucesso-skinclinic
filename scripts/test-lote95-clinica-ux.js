@@ -30,8 +30,8 @@ describe("Lote 95 UX de todos os módulos", () => {
     const crm = html.slice(html.indexOf('id="view-crm"'), html.indexOf('id="view-calendario-conteudo"'));
     assert.match(crm, /<h2>Relacionamento<\/h2>/);
     assert.doesNotMatch(crm, /crm2/);
-    assert.match(crm, /<details class="view-sql-details">/);
-    assert.match(crm, /supabase-fase0-waitlist-colar/);
+    // lote 139: instrução de programador saiu da tela da clínica
+    assert.doesNotMatch(crm, /supabase|\.sql/i);
   });
 
   it("Protocolo, Skincare e Empresa falam com a clínica", () => {
@@ -43,7 +43,7 @@ describe("Lote 95 UX de todos os módulos", () => {
     assert.match(skin, /<h2>Skincare<\/h2>/);
     assert.doesNotMatch(skin, /Skincare IA/);
     const emp = html.slice(html.indexOf('id="view-empresa"'), html.indexOf('id="view-team"'));
-    assert.match(emp, /view-sql-details/);
+    assert.doesNotMatch(emp, /Cole no Supabase|\.sql/); // lote 139
     assert.match(src("js/core/spa.js"), /mapa-anatomico-12/);
   });
 });

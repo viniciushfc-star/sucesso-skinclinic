@@ -10,24 +10,23 @@ const STORAGE_KEY_DONE = "skinclinic_tutorial_done";
 export const TUTORIAL_STEPS = [
   {
     view: "dashboard",
-    title: "Dashboard",
-    body: "Aqui você vê o resumo do dia: quantidade de clientes, agenda e saldo. Use os filtros para mudar o período.",
+    title: "Hoje",
+    body: "O que fazer agora: os horários do dia, quem já chegou e o que falta. A aba «Mês» mostra o resumo do mês.",
   },
   {
     view: "clientes",
-    title: "Clientes",
-    body: "Cadastre seus clientes aqui. Use «Importar em lote» no topo para trazer muitos de uma vez por CSV.",
-  },
-  {
-    view: "financeiro",
-    title: "Custo fixo",
-    body: "No Financeiro, use a aba «Custo fixo» para marcar os custos da clínica (aluguel, luz, etc.) e criar os lançamentos. Depois você ajusta na aba «Visão geral».",
-    openTab: "custo-fixo",
+    title: "Pacientes",
+    body: "Cadastre pelo botão «Novo paciente». Para trazer muitos de uma vez, use «Importar pacientes»: aceita planilha e mostra uma prévia antes de gravar.",
   },
   {
     view: "agenda",
     title: "Agenda",
-    body: "Onde você agenda atendimentos. Abaixo da lista do dia aparecem os aniversariantes; pode enviar mensagem ou oferta de brinde (configurável em Empresa).",
+    body: "Toque num espaço vazio da grade para marcar um horário. Os aniversariantes aparecem embaixo da lista do dia.",
+  },
+  {
+    view: "agenda",
+    title: "Dar baixa e cobrar por Pix",
+    body: "Toque no horário: o painel mostra a próxima ação. No fim do atendimento, «Dar baixa» registra o pagamento; «Cobrar por Pix» gera o código para a paciente pagar. O pagamento entra sozinho no Financeiro.",
   },
   {
     view: "procedimento",
@@ -36,17 +35,23 @@ export const TUTORIAL_STEPS = [
   },
   {
     view: "empresa",
-    title: "Cadastro da empresa",
-    body: "Nome, região, logo, endereço e CNPJ. Aqui você define também se o item Anamnese aparece no menu e se as mensagens de aniversário incluem oferta de brinde.",
+    title: "Dados da empresa",
+    body: "Nome, endereço, logo e o link de agendamento para mandar às pacientes. Em «Recebimentos» você liga o Pix; em «WhatsApp» conecta o número da clínica.",
+  },
+  {
+    view: "financeiro",
+    title: "Custo fixo",
+    body: "No Financeiro, use a aba «Custo fixo» para marcar os custos da clínica (aluguel, luz, etc.) e criar os lançamentos. Depois você ajusta na aba «Visão geral».",
+    openTab: "custo-fixo",
   },
   {
     view: "financeiro",
     title: "Financeiro",
-    body: "Registre entradas e saídas. Vincule transações a procedimentos para ver receita e margem por serviço. Use importar extrato (CSV) se preferir.",
+    body: "Entradas e saídas da clínica. A baixa e o Pix já lançam aqui sozinhos; o resto você lança à mão ou importa o extrato do banco.",
   },
   {
     view: "para-clinicas",
-    title: "Para clínicas",
+    title: "Central de ajuda",
     body: "Dúvidas frequentes e atalhos para as telas. Você pode iniciar este tutorial de novo a qualquer momento pelo menu.",
   },
 ];

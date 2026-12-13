@@ -81,6 +81,16 @@ const permCache = new Map();
 const papelCache = new Map();
 
 /** Limpa a memória (troca de clínica, mudança de papel ou de permissões). */
+/** Dona da clínica (master; legado admin): é quem vê Configurações. */
+export async function ehDonaDaClinica() {
+  try {
+    const role = await getRole();
+    return role === "master" || role === "admin";
+  } catch (_) {
+    return false;
+  }
+}
+
 export function invalidatePermissionCache() {
   permCache.clear();
   papelCache.clear();

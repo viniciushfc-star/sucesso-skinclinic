@@ -3,6 +3,7 @@
  * Canon: referência inteligente; OCR sugere, não decide; entrada facilitada.
  */
 
+import { avisoConfiguracao } from "../core/errors.js";
 import { lerNota, parseTextoNota } from "../services/ocr.service.js"
 import { conferirNomesAntesDeSalvar, montarPendenciasEstoque } from "./estoque-pendencias.js"
 import { listEntradas, createEntrada, getResumoPorProduto, getAcuraciaEstoque, registrarConsumoReal, getProdutosProximosVencer, getProcedimentosQueUsamProduto, getLotesComSaldo, registrarPerda, registrarInventario } from "../services/estoque-entradas.service.js"
@@ -1070,7 +1071,7 @@ async function openCadastroProduto(existente = null) {
           quantidade_minima: document.getElementById("estoqueCatMinimo")?.value,
         })
         if (normalizePosse(posse) === "representacao" && normalizePosse(saved?.posse) !== "representacao") {
-          toast("Produto salvo. Para gravar representação, cole supabase/supabase-produto-posse-colar.sql no Supabase.")
+          toast("Produto salvo, mas a parte de representação não foi gravada. " + avisoConfiguracao("Estoque: falta supabase/supabase-produto-posse-colar.sql"))
         }
         const foto = document.getElementById("estoqueCatFoto")?.files?.[0]
           || document.getElementById("estoqueCatFotoCamUser")?.files?.[0]

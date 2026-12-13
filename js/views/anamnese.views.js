@@ -25,7 +25,7 @@ import { getRole } from "../services/permissions.service.js";
 import { startCameraCapture } from "../utils/camera.js";
 import { isTouchCameraDevice } from "../utils/cliente-cadastro.js";
 import { fileFromClipboardEvent, downloadImageUrl } from "../utils/cliente-cadastro.js";
-import { openModal, closeModal } from "../ui/modal.js";
+import { openModal, closeModal, confirmar } from "../ui/modal.js";
 import { MAPAS_EDIT, PRODUTOS_APLICACAO, svgDoMapa, vistasDoMapa, vistaPadraoDoMapa, vistaDoPonto, labelVista } from "../utils/injetaveis-mapas.js";
 import { bindMapa3d, htmlToolbarMapa3d } from "../utils/mapa-3d.js";
 import { htmlMapaAnatomico, bindMapaAnatomicoFicha } from "../utils/mapa-anatomico-ui.js";
@@ -838,7 +838,7 @@ export async function init() {
     if (canManageCampos) {
       clinicaWrap.querySelectorAll(".anamnese-campo-remover").forEach((btn) => {
         btn.addEventListener("click", async () => {
-          if (!confirm("Remover este campo da ficha? Os dados já preenchidos em outros registros não são apagados.")) return;
+          if (!await confirmar("Remover este campo da ficha? Os dados já preenchidos em outros registros não são apagados.")) return;
           try {
             await deleteCampoPersonalizado(btn.dataset.id);
             toast("Campo removido.");

@@ -4149,6 +4149,9 @@ body.mapa-print-active .mapa-print-sheet{ display: block; }
 .agenda-baixa-economia{ margin:0.4rem 0 0.8rem; font-size:0.85rem; color:#475569; }
 .agenda-baixa-economia--alerta{ color:#9a3412; }
 .agenda-baixa-simulacao{ margin:0.75rem 0 1rem; padding:0.75rem; background:#f8fafc; border-radius:8px; }
+.agenda-baixa-simulacao > summary,
+.agenda-baixa-mais > summary{ cursor:pointer; font-weight:600; color:#0f5c62; padding:0.25rem 0; }
+.agenda-baixa-mais{ margin:0.75rem 0 0; }
 .agenda-baixa-simulacao-txt{ margin:0.45rem 0 0; font-size:0.85rem; color:#475569; }
 .financeiro-fechamento-conferencia{ margin:1rem 0 1.5rem; padding:0.9rem; background:#f8fafc; border-radius:8px; max-width:28rem; }
 .financeiro-fechamento-conferencia label{ display:block; margin-bottom:0.35rem; }

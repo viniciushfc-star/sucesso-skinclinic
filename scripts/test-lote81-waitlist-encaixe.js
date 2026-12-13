@@ -23,7 +23,10 @@ describe("Lote 81 waitlist colar e encaixe", () => {
     assert.match(sql, /ENABLE ROW LEVEL SECURITY/);
     assert.match(sql, /organization_users/);
     assert.doesNotMatch(sql, /service_role/);
-    assert.match(htmlHintWaitlistSql(), /supabase-fase0-waitlist-colar/);
+    // lote 139: a tela mostra o aviso simples; o nome do arquivo vai para o console.
+    assert.match(htmlHintWaitlistSql(), /Algo não está configurado/);
+    assert.doesNotMatch(htmlHintWaitlistSql(), /supabase/i);
+    assert.match(src("js/utils/espera-encaixe.js"), /avisoConfiguracao\("[^"]*supabase-fase0-waitlist-colar/);
   });
 
   it("serviço não esconde tabela ausente; CRM e agenda apontam o colar", () => {
@@ -36,7 +39,8 @@ describe("Lote 81 waitlist colar e encaixe", () => {
     assert.match(crm, /agendaPrefillWaitlistId/);
     assert.match(crm, /crm-agendar/);
     const html = src("dashboard.html");
-    assert.match(html, /supabase-fase0-waitlist-colar/);
+    assert.doesNotMatch(html, /supabase-fase0-waitlist-colar/); // lote 139: sem instrução de programador na tela
+    assert.match(crm, /avisoConfiguracao\(`Lista de espera: falta \$\{SQL_WAITLIST\}/);
     assert.doesNotMatch(html, /Precisa do SQL supabase-crm-waitlist/);
   });
 

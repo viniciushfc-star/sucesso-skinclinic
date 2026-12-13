@@ -10,7 +10,8 @@
  * Regras: o app não aplica filtro nem retoque (a foto gravada é a câmera pura);
  * divulgação só com autorização; sem ela, só uso interno com marca d'água.
  */
-import { openModal, closeModal } from "../ui/modal.js";
+import { avisoConfiguracao } from "../core/errors.js";
+import { openModal, closeModal, confirmar } from "../ui/modal.js";
 import { toast } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
 import { recursoDisponivel } from "../core/regiao.js";
@@ -518,7 +519,7 @@ export async function montarConsentimentoImagemFicha(el, client, { canEdit = fal
     <div class="imagem-consent">
       <h4 class="cliente-evolucao-title">${esc(t("Uso da imagem"))}</h4>
       <p class="client-hint">${esc(t("Autorização separada do prontuário. Sem autorização, as fotos ficam só no prontuário."))}${lgpd ? ` ${esc(t("(LGPD)"))}` : ""}</p>
-      ${r.semTabela ? `<p class="form-warning">${esc(t("Rode o SQL {arquivo} para registrar a autorização de imagem.", { arquivo: SQL_FOTOS_PADRONIZADAS }))}</p>` : ""}
+      ${r.semTabela ? `<p class="form-warning">${esc(t(avisoConfiguracao(`Autorização de imagem: falta ${SQL_FOTOS_PADRONIZADAS}`)))}</p>` : ""}
       <p class="imagem-consent-atual imagem-consent-atual--${esc(nivel)}"><strong>${esc(t(rotuloNivel(nivel)))}</strong>${registro ? ` · ${esc(dataBr(registro.created_at))}` : ""}</p>
       ${canEdit && !r.semTabela ? `<div class="imagem-consent-acoes">
         <button type="button" class="btn-secondary btn-sm" id="btnImagemAutorizar">${esc(t("Registrar autorização"))}</button>
@@ -532,7 +533,7 @@ export async function montarConsentimentoImagemFicha(el, client, { canEdit = fal
   const recarregar = () => montarConsentimentoImagemFicha(el, client, { canEdit });
   el.querySelector("#btnImagemAutorizar")?.addEventListener("click", () => abrirAutorizacaoImagem(client, recarregar));
   el.querySelector("#btnImagemRevogar")?.addEventListener("click", async () => {
-    if (!confirm(t("Revogar a autorização de imagem? As fotos voltam a ficar só no prontuário."))) return;
+    if (!await confirmar(t("Revogar a autorização de imagem? As fotos voltam a ficar só no prontuário."))) return;
     try {
       await registrarConsentimentoImagem({ clientId: client.id, nivel: "prontuario", assinadoNome: "" });
       toast(t("Autorização revogada. As fotos ficam só no prontuário."));
