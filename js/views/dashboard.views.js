@@ -8,6 +8,7 @@
    Filtro de período (Hoje/Semana/Mês/Personalizado) aplicado às métricas e gráficos.
 ========================= */
 
+import { icone } from "../ui/icones.js"
 import { avisoConfiguracao } from "../core/errors.js";
 import {
   getDashboardMetricsForUser,
@@ -258,7 +259,7 @@ async function renderRankings(startDate, endDate) {
   const cardProd = document.getElementById("dashboardRankingProdutos")
   if (!listProc || !listProd) return
 
-  const medals = ["🥇", "🥈", "🥉"]
+  const medals = ["1º", "2º", "3º"]
   try {
     const [procedimentos, produtos] = await Promise.all([
       getRankingProcedimentosComReceita(startDate, endDate, 5),
@@ -809,7 +810,7 @@ async function renderSetupProgress() {
   el.classList.remove("hidden")
   const itens = p.steps
     .map((s) => {
-      const mark = s.ok ? "✓" : "○"
+      const mark = s.ok ? icone("check", { tamanho: 16 }) : "○"
       const cls = s.ok ? "setup-progress-ok" : "setup-progress-pendente"
       const openPlanos = s.openPlanos ? ` data-open-planos="1"` : ""
       return `<li class="${cls}"><button type="button" class="setup-progress-link" data-view="${s.view}"${openPlanos}>${mark} ${escapeHtml(s.label)}</button></li>`

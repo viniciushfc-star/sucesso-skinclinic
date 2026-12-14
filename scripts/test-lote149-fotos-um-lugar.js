@@ -65,7 +65,7 @@ describe("Lote 149 fotos num lugar só", () => {
   it("agenda: botão Tirar foto no painel do horário, ligado à paciente do horário", () => {
     const g = ler("js/views/agenda.views.js");
     assert.match(g, /import \{ abrirCameraGuiada, abrirCameraGuiadaPaciente \} from "\.\/fotos-padronizadas\.views\.js"/);
-    assert.match(g, /id="agendaPanelBtnFoto">📷 \$\{escapeHtml\(t\("Tirar foto"\)\)\}/);
+    assert.match(g, /id="agendaPanelBtnFoto">\$\{icone\("camera"\)\} \$\{escapeHtml\(t\("Tirar foto"\)\)\}/);
     assert.match(g, /clientId && !isEvent && !item\.cancelled_at \? `<button type="button" class="btn-secondary agenda-panel__btn-foto"/);
     const i = g.indexOf('getElementById("agendaPanelBtnFoto")');
     assert.ok(i > 0);

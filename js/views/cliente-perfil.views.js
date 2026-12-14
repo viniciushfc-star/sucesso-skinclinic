@@ -1,3 +1,4 @@
+import { icone } from "../ui/icones.js";
 import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { getClientById, marcarCadastroVisto, getOtherClientWithSameCpf, updateClient, updateClientState, uploadClientPhoto, createClientPortalSession, applyRelacaoComercial, CLIENT_STATES } from "../services/clientes.service.js";
 import { getEventsByClient, createClientEvent } from "../services/client-events.service.js";
@@ -2203,7 +2204,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
     const aberto = !painel?.classList.contains("aberto");
     painel?.classList.toggle("aberto", aberto);
     e.currentTarget.setAttribute("aria-expanded", String(aberto));
-    e.currentTarget.textContent = aberto ? "✕ Fechar" : "⋯ Mais";
+    e.currentTarget.textContent = aberto ? "Fechar" : "⋯ Mais";
   });
 
   montarContratosFicha(document.getElementById("clienteContratosBlock"), client, { canEdit, toast, openModal, closeModal });
@@ -2980,8 +2981,8 @@ function openEventModal(client) {
 
 /** Linhas do resumo de documentos (termo, anamnese assinada, contratos). */
 function htmlResumoDocumentos(itens) {
-  const icone = { ok: "✓", pendente: "!", info: "·" };
-  return (itens || []).map((i) => `<li class="cliente-doc cliente-doc--${i.estado}"><span class="cliente-doc-icone" aria-hidden="true">${icone[i.estado] || "·"}</span><span><strong>${escapeHtml(i.titulo)}:</strong> ${escapeHtml(i.texto)}${i.chave === "anamnese" && i.estado === "pendente" ? ' <button type="button" class="btn-link cliente-doc-assinar">Pedir assinatura</button>' : ""}</span></li>`).join("");
+  const marca = { ok: icone("check", { tamanho: 16 }), pendente: icone("alerta", { tamanho: 16 }), info: "·" };
+  return (itens || []).map((i) => `<li class="cliente-doc cliente-doc--${i.estado}"><span class="cliente-doc-icone" aria-hidden="true">${marca[i.estado] || "·"}</span><span><strong>${escapeHtml(i.titulo)}:</strong> ${escapeHtml(i.texto)}${i.chave === "anamnese" && i.estado === "pendente" ? ' <button type="button" class="btn-link cliente-doc-assinar">Pedir assinatura</button>' : ""}</span></li>`).join("");
 }
 
 /** Completa o resumo com os contratos (busca à parte) e o número de pendências. */

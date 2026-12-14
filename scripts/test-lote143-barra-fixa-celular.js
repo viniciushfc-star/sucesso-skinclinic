@@ -134,7 +134,7 @@ describe("Lote 143 — barra fixa embaixo no celular", () => {
     assert.doesNotMatch(foraDaMedia, /display:block|position:fixed/);
     assert.match(media, /display:block;\s*position:fixed;\s*left:0;\s*right:0;\s*bottom:0;/);
     assert.match(media, /z-index:25;/, "abaixo do menu ☰ e das janelas");
-    assert.match(html, /style\.css\?v=(barra-celular-1|menu-funcao-1|empresa-paginas-1|telas-1)/);
+    assert.match(html, /style\.css\?v=(barra-celular-1|menu-funcao-1|empresa-paginas-1|telas-1|serena-1)/);
   });
 
   it("encaixe: espaço embaixo, área segura do iPhone, some com teclado e janelas", () => {

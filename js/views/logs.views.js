@@ -1,3 +1,4 @@
+import { icone } from "../ui/icones.js";
 import { avisoConfiguracao } from "../core/errors.js";
 import { supabase } from "../core/supabase.js";
 import { withOrg, getActiveOrg } from "../core/org.js";
@@ -195,7 +196,7 @@ export async function renderLogs() {
           const detalhe = resumoMetadataAuditoria(l.metadata);
           const isStarred = !!l.starred_at;
           const okLine = l.acknowledged_at
-            ? `<div class="logs-item-ok">✓ Ok por ${escapeHtml(l.acknowledged_by_email || "gestor")} em ${fmtDataHora(new Date(l.acknowledged_at))}</div>`
+            ? `<div class="logs-item-ok">${icone("check", { tamanho: 14 })} Ok por ${escapeHtml(l.acknowledged_by_email || "gestor")} em ${fmtDataHora(new Date(l.acknowledged_at))}</div>`
             : "";
           const btnOk = canAck && !l.acknowledged_at
             ? ` <button type="button" class="btn-secondary btn-sm btn-log-ok" data-id="${l.id}" title="Registrar que o gestor deu ok">Dar ok</button>`
@@ -204,7 +205,7 @@ export async function renderLogs() {
           const starBtn = canStar
             ? `<button type="button" class="logs-star-btn" data-id="${l.id}" data-starred="${isStarred ? "1" : "0"}" title="${
                 isStarred ? "Remover estrela" : "Marcar como importante"
-              }">${isStarred ? "★" : "☆"}</button>`
+              }" aria-label="${isStarred ? "Remover estrela" : "Marcar como importante"}" aria-pressed="${isStarred ? "true" : "false"}">${icone("estrela", { tamanho: 18 })}</button>`
             : "";
           return `
   <div class="logs-item logs-item--${severity}" data-id="${l.id}">

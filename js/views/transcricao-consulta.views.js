@@ -5,6 +5,7 @@
  * revisão lado a lado → "Aprovar e salvar no prontuário".
  * Sem aprovação nada vai para o prontuário. O áudio não fica guardado.
  */
+import { icone } from "../ui/icones.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
 import { toast, toastErro } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
@@ -42,7 +43,7 @@ function tipoAudio() {
 
 /** Botão "Gravar consulta" (HTML). */
 export function botaoGravarConsulta(id = "btnGravarConsulta") {
-  return `<button type="button" class="btn-secondary btn-gravar-consulta" id="${esc(id)}" title="${esc(t("A IA monta um rascunho da evolução; você revisa e aprova"))}">🎙 ${esc(t("Gravar consulta"))}</button>`;
+  return `<button type="button" class="btn-secondary btn-gravar-consulta" id="${esc(id)}" title="${esc(t("A IA monta um rascunho da evolução; você revisa e aprova"))}">${icone("microfone")} ${esc(t("Gravar consulta"))}</button>`;
 }
 
 /**

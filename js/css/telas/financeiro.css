@@ -143,7 +143,7 @@
 
 .financeiro-ranking-lucro__item{ display:grid; grid-template-columns:auto 1fr auto; gap:0.5rem 0.75rem; align-items:center; padding:0.5rem 0.75rem; background:#f0fdf4; border-radius:8px; font-size:0.9rem; border-left:3px solid #059669; }
 
-.financeiro-ranking-lucro__medal{ font-size:1rem; }
+.financeiro-ranking-lucro__medal{ display:inline-flex; justify-content:center; min-width:2rem; font-size:0.85rem; font-weight:700; color:var(--sc-teal); }
 
 .financeiro-ranking-lucro__name{ font-weight:500; color:#1e293b; }
 

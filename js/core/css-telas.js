@@ -18,7 +18,7 @@ export const TELAS_COM_CSS = [
 ];
 
 /** Muda junto com os arquivos de js/css/telas/ (mesmo jeito do ?v= do style.css). */
-export const VERSAO_CSS_TELAS = "telas-1";
+export const VERSAO_CSS_TELAS = "serena-1";
 
 const pedidos = new Map();
 

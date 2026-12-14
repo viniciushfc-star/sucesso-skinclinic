@@ -2,6 +2,7 @@
    PROCEDIMENTOS – Tipos de serviço da clínica
 ===================== */
 
+import { icone } from "../ui/icones.js";
 import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { t as tr } from "../i18n/index.js";
@@ -946,14 +947,14 @@ async function openEditModal(id) {
           block.innerHTML = "";
         } else {
           block.innerHTML = `
-            <h4>📦 Materiais usados e custo real (calculado)</h4>
+            <h4>${icone("caixa", { tamanho: 18 })} Materiais usados e custo real (calculado)</h4>
             <p class="procedimento-modal-hint">Custo desta ficha = (quanto usa aqui ÷ quanto cabe na embalagem) × valor do produto. Os valores são os que você cadastrou neste procedimento. Compare com o estimado acima.</p>
             <ul class="proc-custo-real-list">${itens.map((i) => `<li><strong>${escapeHtml(usageDisplayName(i.item_ref))}</strong>: ${i.vaga ? "vaga, sem custo até o dia" : i.usa && i.rende ? `${i.usa} ${escapeHtml(labelUnidadeQtd(i.unidade, i.usa))} / ${i.rende} na embalagem = R$ ${(i.subtotal != null ? i.subtotal : 0).toFixed(2).replace(".", ",")}` : `${i.quantity_used} ${escapeHtml(labelUnidadeQtd(i.unidade, i.quantity_used))} × ${i.custo_unitario != null ? "R$ " + i.custo_unitario.toFixed(2).replace(".", ",") : "—"} = R$ ${(i.subtotal != null ? i.subtotal : 0).toFixed(2).replace(".", ",")}`}</li>`).join("")}</ul>
             ${custoReal != null ? `<p class="proc-custo-real-total"><strong>Custo real total: R$ ${custoReal.toFixed(2).replace(".", ",")}</strong></p>` : `<p class="procedimento-modal-hint">Custo real total ainda não informado (vaga ou produto sem custo médio).</p>`}
           `;
         }
       } catch (e) {
-        block.innerHTML = `<h4>📦 Materiais usados e custo real</h4><p class="procedimento-custo-real-empty">Erro ao carregar custo real.</p>`;
+        block.innerHTML = `<h4>${icone("caixa", { tamanho: 18 })} Materiais usados e custo real</h4><p class="procedimento-custo-real-empty">Erro ao carregar custo real.</p>`;
       }
     }
     const plBlock = document.getElementById("procPlBlock");

@@ -1,3 +1,4 @@
+import { icone } from "../ui/icones.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js"
 import {
  getNotificacoes,
@@ -77,7 +78,7 @@ export function initHeaderNotif() {
                 <p class="notif-panel-item-msg">${msg}</p>
                 <span class="notif-panel-item-time">${time}${destinoAviso(n.titulo) ? " · Abrir cadastro →" : ""}</span>
               </button>
-              <button type="button" class="notif-panel-copilot-btn" title="Esclarecer dúvidas com o Copilot" aria-label="Falar com o Copilot">🤖 Perguntar ao Copilot</button>
+              <button type="button" class="notif-panel-copilot-btn" title="Esclarecer dúvidas com o Copilot" aria-label="Falar com o Copilot">${icone("assistente", { tamanho: 16 })} Perguntar ao Copilot</button>
             </div>
           `
         }).join("")
@@ -356,12 +357,13 @@ export async function renderNotificacoes(){
           <button
            class="btn-del"
            data-del="${n.id}"
-           title="Excluir">
-           🗑
+           title="Excluir"
+           aria-label="Excluir aviso">
+           ${icone("lixo", { tamanho: 18 })}
           </button>
         </div>
         <button type="button" class="notif-copilot-btn" title="Esclarecer dúvidas com o Copilot">
-          🤖 Perguntar ao Copilot
+          ${icone("assistente", { tamanho: 16 })} Perguntar ao Copilot
         </button>
        </div>
       `).join("")}

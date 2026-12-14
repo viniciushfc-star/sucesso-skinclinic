@@ -3,6 +3,7 @@
  * Ao abrir, processa agendados vencidos (marca publicado e notifica).
  */
 
+import { icone } from "../ui/icones.js";
 import { vazioHtml } from "../ui/estados.js";
 import { t } from "../i18n/index.js";
 import {
@@ -133,7 +134,7 @@ function renderCard(item) {
       <div class="calendario-conteudo-card-header">
         <span class="calendario-conteudo-titulo">${titulo}</span>
         <span class="calendario-conteudo-status ${statusClass}">${statusLabel}</span>
-        ${agendado ? `<span class="calendario-conteudo-agendado">📅 ${agendado}</span>` : ""}
+        ${agendado ? `<span class="calendario-conteudo-agendado">${icone("calendario", { tamanho: 14 })} ${agendado}</span>` : ""}
       </div>
       <p class="calendario-conteudo-preview">${escapeHtml(preview)}</p>
       <div class="calendario-conteudo-actions">${botoes}</div>

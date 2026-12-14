@@ -9,7 +9,7 @@
   --sc-paper: #f4efe8;
   --sc-paper-2: #faf7f2;
   --sc-surface: #fffcf8;
-  --sc-line: rgba(28, 22, 18, 0.08);
+  --sc-line: rgba(28, 22, 18, 0.10);
   --sc-line-strong: rgba(28, 22, 18, 0.14);
   --sc-teal: #0f5c62;
   --sc-teal-deep: #0a4247;
@@ -21,7 +21,7 @@
   --sc-info: #1d4e6b;
   --sc-opp: #0f5c62;
   --sc-radius-sm: 8px;
-  --sc-radius: 12px;
+  --sc-radius: 14px;
   --sc-radius-lg: 18px;
   --sc-space-1: 0.25rem;
   --sc-space-2: 0.5rem;
@@ -182,7 +182,8 @@ textarea:focus-visible {
 .content-area h2,
 .cockpit-title {
   font-family: var(--sc-display);
-  letter-spacing: -0.03em;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   color: var(--sc-ink);
 }
 
@@ -202,6 +203,8 @@ textarea:focus-visible {
 
 .cockpit-card,
 .view-card,
+.master-settings-card,
+.cockpit-fechar-dia,
 .dashboard-agenda-hoje,
 .dashboard-ranking-card,
 .dashboard-chart-wrap {
