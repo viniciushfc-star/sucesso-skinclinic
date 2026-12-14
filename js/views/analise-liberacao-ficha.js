@@ -34,7 +34,7 @@ export async function montarLiberacaoAnaliseFicha(el, client, { canEdit = false,
       await liberarAnalise(client.id);
       await recarregar();
       const { url } = await createClientPortalSession(client.id);
-      mostrarLinkPortalCadastro({ url: url.split("#")[0] + "#analise-pele", nome: client.name }, { toast, openModal });
+      mostrarLinkPortalCadastro({ url: url.split("#")[0] + "#analise-pele", nome: client.name, telefone: client.phone }, { toast, openModal });
       toast("Análise liberada. Envie o link para a paciente.");
     } catch (err) {
       toast(mensagemDeErro(err, "Não foi possível liberar."));

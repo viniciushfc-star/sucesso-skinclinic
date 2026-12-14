@@ -109,7 +109,7 @@ export async function montarContratosFicha(el, client, { canEdit = false, toast,
     b.addEventListener("click", async () => {
       try {
         const url = await linkParaContratos(client);
-        mostrarLinkPortalCadastro({ url, nome: client.name }, { toast, openModal });
+        mostrarLinkPortalCadastro({ url, nome: client.name, telefone: client.phone }, { toast, openModal });
       } catch (err) {
         toast(mensagemDeErro(err, "Não foi possível gerar o link."));
       }
@@ -166,7 +166,7 @@ async function abrirEnvio(client, { toast, openModal, closeModal, recarregar }) 
         const url = await linkParaContratos(client);
         closeModal();
         recarregar();
-        mostrarLinkPortalCadastro({ url, nome: client.name }, { toast, openModal });
+        mostrarLinkPortalCadastro({ url, nome: client.name, telefone: client.phone }, { toast, openModal });
       } catch (err) {
         toast(mensagemDeErro(err, "Não foi possível gerar o contrato."));
       }

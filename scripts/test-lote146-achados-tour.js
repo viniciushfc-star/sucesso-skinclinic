@@ -100,3 +100,18 @@ describe("Lote 146 — configuração da agenda sem linha no banco", () => {
     assert.match(s, /from\("agenda_config"\)\.select\("\*"\)\.maybeSingle\(\)/);
   });
 });
+
+describe("Lote 146 — enviar o portal pelo WhatsApp", () => {
+  it("janela do link do portal abre o WhatsApp da paciente com a mensagem pronta", async () => {
+    const m = await import("../js/utils/portal-link-cadastro.js");
+    const h = m.htmlPortalLinkPronto({ url: "https://app/portal.html?t=1", nome: "Ana Souza", telefone: "(11) 99833-2939", clinica: "Clínica X" });
+    assert.match(h, /id="btnWhatsappLinkPortal" href="https:\/\/wa\.me\/5511998332939\?text=/);
+    const msg = m.mensagemPortalWhatsapp({ url: "U", nome: "Ana Souza", clinica: "Clínica X" });
+    assert.match(msg, /^Oi, Ana! Este é o seu portal da Clínica X: U/);
+    assert.match(msg, /Adicionar à tela inicial/);
+    assert.match(m.htmlPortalLinkPronto({ url: "u", nome: "x" }), /Sem WhatsApp na ficha/);
+    for (const v of ["js/views/cliente-perfil.views.js", "js/views/clientes.views.js", "js/views/contratos-ficha.js"]) {
+      assert.match(src(v), /telefone: client\.phone \}/, v);
+    }
+  });
+});

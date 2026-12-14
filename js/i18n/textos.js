@@ -214,6 +214,8 @@ export default [
   ["Preferências", "Preferencias", "Preferences"],
   ["Editar cadastro", "Editar datos", "Edit details"],
   ["Copiar link", "Copiar enlace", "Copy link"],
+  ["Enviar no WhatsApp", "Enviar por WhatsApp", "Send on WhatsApp"],
+  ["Sem WhatsApp na ficha: copie o link e envie.", "Sin WhatsApp en la ficha: copie el enlace y envíelo.", "No WhatsApp on file: copy the link and send it."],
   ["Salas e capacidade", "Salas y capacidad", "Rooms and capacity"],
   ["+ Nova sala", "+ Nueva sala", "+ New room"],
   ["Atualizar lista", "Actualizar lista", "Refresh list"],

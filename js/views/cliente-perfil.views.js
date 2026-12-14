@@ -2212,7 +2212,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
   document.getElementById("btnEnviarLinkCadastro")?.addEventListener("click", async () => {
     try {
       const { url } = await createClientPortalSession(client.id);
-      mostrarLinkPortalCadastro({ url, nome: client.name }, { toast, openModal });
+      mostrarLinkPortalCadastro({ url, nome: client.name, telefone: client.phone }, { toast, openModal });
     } catch (err) {
       console.error(err);
       const msg = err?.message || "Erro ao gerar link";

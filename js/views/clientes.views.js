@@ -575,7 +575,7 @@ async function createCliente() {
     if (gerarLink && client?.id) {
       try {
         const { url } = await createClientPortalSession(client.id);
-        mostrarLinkPortalCadastro({ url, nome: client.name }, { toast, onClose: seguirAposCadastro, openModal });
+        mostrarLinkPortalCadastro({ url, nome: client.name, telefone: client.phone }, { toast, onClose: seguirAposCadastro, openModal });
         return;
       } catch (e) {
         console.warn("[Clientes] Link portal:", e);
