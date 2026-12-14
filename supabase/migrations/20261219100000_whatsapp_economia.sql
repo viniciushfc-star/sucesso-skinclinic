@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-whatsapp-economia-colar.sql (entrou no projeto em 2026-12-13).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco.
+-- Aplicado no banco em 2026-12-13 (rodado no SQL Editor).
 -- ============================================================
 -- Economia no WhatsApp oficial: portal primeiro e janela de 24 horas.
 --   whatsapp_conversas.ultima_msg_paciente_em  quando a paciente escreveu por último
