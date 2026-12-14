@@ -10,6 +10,8 @@ import { mensagemParaTela, mensagemDeErro } from "../core/errors.js";
 import { clubeApi, beneficioClube } from "../services/clube.service.js";
 import { listProcedures } from "../services/procedimentos.service.js";
 import { toast, toastErro } from "../ui/toast.js";
+import { vazioHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 import { brl, resumoPlano, rotuloStatus, termoAdesao, valorComBeneficio } from "../utils/clube-assinatura.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -55,7 +57,7 @@ function desenharClube(el, p, procs) {
           <strong>${esc(pl.nome)}</strong> ${pl.ativo ? "" : '<span class="clube-st clube-st--cancelada">Desativado</span>'}
           <span class="view-hint">${esc(resumoPlano(pl))} · créditos não usados ${pl.creditos_regra === "acumula" ? "acumulam" : "expiram no fim do mês"}</span>
           <button type="button" class="btn-secondary btn-sm" data-editar="${esc(pl.id)}">Editar</button>
-        </li>`).join("") || '<li class="view-hint">Nenhum plano ainda. Crie o primeiro abaixo.</li>'}
+        </li>`).join("") || `<li>${vazioHtml({ icone: "estetoscopio", titulo: t("Nenhum plano no clube"), texto: t("Um plano é a mensalidade que a paciente paga para ter sessões ou descontos todo mês."), acao: { rotulo: t("Criar primeiro plano"), alvo: "clubeNome" }, compacto: true })}</li>`}
     </ul>
     <div id="clubeFormPlano"></div>
     <h4>Assinantes</h4>
@@ -68,7 +70,7 @@ function desenharClube(el, p, procs) {
           <button type="button" class="btn-secondary btn-sm" data-historico="${esc(a.id)}">Mensalidades</button>
           ${a.status !== "cancelada" ? `<button type="button" class="btn-secondary btn-sm" data-cancelar="${esc(a.id)}">Cancelar</button>` : ""}
           <div class="clube-historico" id="clubeHist_${esc(a.id)}"></div>
-        </li>`).join("") || '<li class="view-hint">Ninguém assina ainda. A adesão é feita na ficha da paciente ou pelo portal.</li>'}
+        </li>`).join("") || `<li>${vazioHtml({ icone: "pessoa", titulo: t("Ninguém assina ainda"), texto: t("A adesão é feita na ficha da paciente ou pelo portal."), acao: { rotulo: t("Abrir pacientes"), view: "clientes" }, compacto: true })}</li>`}
     </ul>`;
 
   formPlano(el.querySelector("#clubeFormPlano"), null, procs, () => montarClube(el));
@@ -214,7 +216,7 @@ async function formAssinar(el, client) {
     return;
   }
   if (!planos.length) {
-    alvo.innerHTML = '<p class="view-hint">Nenhum plano ativo. Crie em Configurações › Fidelizar pacientes.</p>';
+    alvo.innerHTML = vazioHtml({ icone: "estetoscopio", titulo: t("Nenhum plano ativo"), texto: t("Crie um plano do clube para oferecer à paciente."), acao: { rotulo: t("Criar plano do clube"), view: "empresa-fidelizar" }, compacto: true });
     return;
   }
   const semCpf = String(client.cpf || "").replace(/\D/g, "").length !== 11;

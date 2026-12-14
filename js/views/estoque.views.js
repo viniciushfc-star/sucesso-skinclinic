@@ -23,6 +23,8 @@ import { getOrganizationProfile } from "../services/organization-profile.service
 import { fileFromClipboardEvent } from "../utils/cliente-cadastro.js"
 import { bindGestaoAbas } from "../utils/gestao-abas.js"
 import { normalizePosse, labelPosse, eRepresentacao } from "../utils/produto-posse.js"
+import { vazioHtml } from "../ui/estados.js"
+import { t } from "../i18n/index.js"
 import { data as fmtData } from "../utils/formato.js"
 
 let posseFiltro = "todos"
@@ -44,6 +46,7 @@ export async function init() {
   const abas = document.getElementById("estoqueAbas")
   showEstoqueAba = bindGestaoAbas(abas, "estoque_open_tab", "saldo")
   bindUI()
+  preencherVazios()
   const profile = await getOrganizationProfile().catch(() => null)
   canalVenda = {
     vende_para_cliente: profile?.vende_para_cliente !== false,
@@ -57,6 +60,19 @@ export async function init() {
   await renderProximosVencer()
   await renderAcuracia()
   await renderPendencias()
+}
+
+/** Telas vazias do estoque (padrão de js/ui/estados.js), sempre com o próximo passo. */
+function preencherVazios() {
+  const vazios = {
+    estoqueResumoEmpty: { icone: "caixa", titulo: t("Nada no saldo ainda"), texto: t("Cadastre o produto e registre a caixa que chegou para ver quanto tem."), acao: { rotulo: t("Cadastrar primeiro produto"), alvo: "btnEstoqueCadastrarProduto" } },
+    estoqueCatalogoEmpty: { icone: "caixa", titulo: t("Nenhum produto cadastrado"), texto: t("O catálogo guarda nome, foto e preço de cada produto que a clínica usa ou vende."), acao: { rotulo: t("Cadastrar primeiro produto"), alvo: "btnEstoqueCadastrarProduto" } },
+    estoqueEmpty: { icone: "caixa", titulo: t("Nenhuma entrada ainda"), texto: t("Registre aqui quando a caixa de produto chegar na clínica."), acao: { rotulo: t("Registrar primeira entrada"), alvo: "btnEstoqueEntradaManual" } },
+  }
+  for (const [id, opcoes] of Object.entries(vazios)) {
+    const el = document.getElementById(id)
+    if (el) el.innerHTML = vazioHtml(opcoes)
+  }
 }
 
 /** Pendências do estoque (produtos parecidos e validade/lote faltando). */
@@ -494,7 +510,7 @@ async function renderLotes() {
     }
     const comSaldo = (lotes || []).filter((l) => Number(l.saldo) > 0)
     if (!comSaldo.length) {
-      listEl.innerHTML = "<p class=\"view-hint\">Nenhum lote com saldo. Entradas com lote aparecem aqui depois do consumo (FIFO por validade).</p>"
+      listEl.innerHTML = vazioHtml({ icone: "caixa", titulo: t("Nenhum lote com saldo"), texto: t("Registre a caixa que chegou com lote e validade; o app usa primeiro o que vence antes."), acao: { rotulo: t("Registrar o que chegou"), alvo: "btnEstoqueIrEntrada" }, compacto: true })
       return
     }
     listEl.innerHTML = comSaldo

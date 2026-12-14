@@ -1,4 +1,6 @@
 import { mensagemDeErro } from "../core/errors.js";
+import { vazioHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 /**
  * Estudo de caso — casos anonimizados por protocolo, perguntas pertinentes e esclarecer dúvida após leitura.
  * Objetivo: profissional fazer perguntas para melhor resultado e, após ler artigo, esclarecer para aprender de verdade.
@@ -76,7 +78,7 @@ async function loadCasos() {
 
     const casos = agg.casos || [];
     if (casos.length === 0) {
-      divLista.innerHTML = "<p class=\"estudo-caso-empty\">Nenhum caso registrado para este protocolo. Use o formulário abaixo para registrar.</p>";
+      divLista.innerHTML = vazioHtml({ icone: "documento", titulo: t("Nenhum caso registrado"), texto: t("Cada caso mostra como a pele respondeu a este protocolo; com vários, o app aponta a tendência."), acao: { rotulo: t("Registrar primeiro caso"), alvo: "estudoCasoTipoPele" }, compacto: true });
       return;
     }
 

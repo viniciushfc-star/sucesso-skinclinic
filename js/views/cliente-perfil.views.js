@@ -63,6 +63,8 @@ import { checkPermission } from "../core/permissions.js";
 import { getActiveOrg, getOrgMembers } from "../core/org.js";
 import { openModal, closeModal, openConfirmModal, ligarRotulos, confirmar } from "../ui/modal.js";
 import { toast, toastErro } from "../ui/toast.js";
+import { vazioHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 import { navigate } from "../core/spa.js";
 import { relacaoComercialLabel } from "../utils/cliente-relacao.js";
 import { normalizePosse, labelPosse, eRepresentacao } from "../utils/produto-posse.js";
@@ -523,7 +525,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
           </div>
           <h4 class="protocolo-hist-title">Histórico de registros (por data)</h4>
           <ul class="protocolo-aplicados-list" id="protocoloAplicadosList">
-            ${(protocolosAplicados || []).length ? (protocolosAplicados || []).map((a) => renderProtocoloAplicadoItem(a)) : "<li>Nenhum registro ainda.</li>"}
+            ${(protocolosAplicados || []).length ? (protocolosAplicados || []).map((a) => renderProtocoloAplicadoItem(a)) : `<li>${vazioHtml({ icone: "estetoscopio", titulo: t("Nenhum protocolo registrado"), texto: t("Registre o que foi aplicado em cada sessão para montar o histórico da paciente."), acao: canEdit ? { rotulo: t("Registrar primeira sessão"), alvo: "protocoloSelect" } : null, compacto: true })}</li>`}
           </ul>
           <div class="protocolo-estudo-caso-wrap">
             <h4 class="protocolo-hist-title">Registrar para estudo de caso (anonimizado)</h4>
@@ -602,13 +604,14 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
             <div class="skincare-rotina-actions skincare-rotina-actions--top">
               <button type="button" class="btn-secondary" id="btnGerarRotinaIA" title="Abre Skincare com os dados deste paciente e da anamnese">Gerar rotina com IA</button>
             </div>
+            ${!rotinaConteudo.trim() ? vazioHtml({ icone: "rosto", titulo: t("Nenhuma rotina ainda"), texto: t("A rotina diz à paciente o que usar de manhã e à noite. Escreva abaixo ou peça um rascunho à IA."), acao: { rotulo: t("Gerar primeira rotina"), alvo: "btnGerarRotinaIA" }, compacto: true }) : ""}
             <textarea id="skincareRotinaConteudo" rows="12" placeholder="Ex.: Manhã: limpeza, vitamina C, hidratante, protetor. Noite: limpeza, retinol, hidratante. Orientações: evitar sol forte...">${escapeHtml(rotinaConteudo)}</textarea>
             <div class="skincare-rotina-actions">
               <button type="button" class="btn-primary" id="btnSalvarRotinaSkincare">Salvar rotina</button>
               <button type="button" class="btn-secondary" id="btnLiberarRotinaSkincare" ${!rotinaConteudo.trim() ? "disabled" : ""}>Liberar no portal</button>
             </div>
           ` : `
-            <div class="skincare-rotina-conteudo-readonly">${(rotinaConteudo || "Nenhuma rotina cadastrada.").split("\n").map((p) => `<p>${escapeHtml(p)}</p>`).join("")}</div>
+            ${rotinaConteudo ? `<div class="skincare-rotina-conteudo-readonly">${rotinaConteudo.split("\n").map((p) => `<p>${escapeHtml(p)}</p>`).join("")}</div>` : vazioHtml({ icone: "rosto", titulo: t("Nenhuma rotina ainda"), texto: t("Quem cuida da ficha da paciente monta a rotina aqui."), compacto: true })}
           `}
           ${rotinaUpdated ? `<small class="skincare-rotina-updated">Última atualização: ${formatDateTime(rotinaUpdated)}</small>` : ""}
         </div>
@@ -642,7 +645,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
                 ${p.valor_pago != null ? `<span class="cliente-pacote-valor">${dinheiroSemMilhar(p.valor_pago)}</span>` : ""}
                 <span class="cliente-pacote-economia${ecoCls}">${escapeHtml(textoEconomiaSessao(eco))}</span>
               </li>`;
-            }).join("") : "<li class=\"cliente-pacotes-empty\">Nenhum pacote. Clique em \"Vender pacote\" para registrar.</li>"}
+            }).join("") : `<li class="cliente-pacotes-empty">${vazioHtml({ icone: "lista", titulo: t("Nenhum pacote vendido"), texto: t("O pacote junta várias sessões de um procedimento num preço só."), acao: canEdit ? { rotulo: t("Vender primeiro pacote"), alvo: "btnVenderPacote" } : null, compacto: true })}</li>`}
           </ul>
         </div>
       </div>
@@ -1436,7 +1439,7 @@ function openRelatorioEvolucaoModal(client) {
 
 function renderOrcamentosList(orcamentos, canEdit, extra = {}) {
   if (!orcamentos?.length) {
-    return "<li class=\"cliente-orcamentos-empty\">Nenhum orçamento. Clique em \"Novo orçamento\" para montar a proposta.</li>";
+    return `<li class="cliente-orcamentos-empty">${vazioHtml({ icone: "documento", titulo: t("Nenhum orçamento ainda"), texto: t("O orçamento mostra à paciente o plano de tratamento com preços antes de fechar."), acao: canEdit ? { rotulo: t("Criar primeiro orçamento"), alvo: "btnNovoOrcamento" } : null, compacto: true })}</li>`;
   }
   const vistos = idsOrcamentosVistos(extra.events);
   const pkgMap = contarPacotesPorOrcamento(extra.pacotes);
