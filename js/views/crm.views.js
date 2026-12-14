@@ -1,5 +1,6 @@
 import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 import { toast, toastErro } from "../ui/toast.js";
 import { sendWhatsapp, listWhatsappLogs } from "../services/whatsapp.service.js";
 import { getAniversariantes, getClientes } from "../services/clientes.service.js";
@@ -310,7 +311,7 @@ export async function init() {
       const rows = await listWaitlist("aberta");
       esperaRows = rows;
       if (!rows.length) {
-        listaEspera.innerHTML = "<p class=\"view-hint\">Lista vazia. Quando lotar, coloque a pessoa aqui. Ao abrir vaga a agenda sugere o encaixe; WhatsApp só no clique.</p>";
+        listaEspera.innerHTML = vazioHtml({ icone: "agenda", titulo: t("Ninguém na lista de espera"), texto: t("Quando a agenda lotar, coloque a pessoa aqui. Ao abrir vaga a agenda sugere o encaixe; WhatsApp só no clique."), acao: { rotulo: t("Colocar alguém na espera"), alvo: "crmEsperaNome" }, compacto: true });
         renderFila();
         return;
       }

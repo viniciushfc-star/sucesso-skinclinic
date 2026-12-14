@@ -1,4 +1,5 @@
 import { mensagemDeErro } from "../core/errors.js";
+import { vazioHtml } from "../ui/estados.js";
 /**
  * Vale-presente — telas da equipe.
  *   init()                          Marketing › Vale-presente: painel, vender, link de compra.
@@ -139,7 +140,9 @@ function filtrar(vales) {
 function desenharLista(box) {
   const vales = filtrar(painel?.vales || []);
   if (!vales.length) {
-    box.innerHTML = `<p class="view-hint">${esc(t("Nenhum vale aqui."))}</p>`;
+    box.innerHTML = (painel?.vales || []).length
+      ? vazioHtml({ icone: "presente", titulo: t("Nenhum vale neste filtro"), texto: t("Troque o filtro acima para ver os outros vales."), acao: { rotulo: t("Vender vale na recepção"), alvo: "valeNovo" }, compacto: true })
+      : vazioHtml({ icone: "presente", titulo: t("Nenhum vale-presente vendido"), texto: t("O vale é um presente pago que a pessoa usa depois em procedimentos da clínica."), acao: { rotulo: t("Vender o primeiro vale"), alvo: "valeNovo" }, compacto: true });
     return;
   }
   box.innerHTML = `<ul class="aval-lista vale-lista">${vales

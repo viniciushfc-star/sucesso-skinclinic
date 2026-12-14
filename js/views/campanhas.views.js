@@ -1,4 +1,5 @@
 import { mensagemDeErro } from "../core/errors.js";
+import { vazioHtml } from "../ui/estados.js";
 /**
  * Campanhas de mensagem — Marketing › Campanhas.
  * Monta o grupo por filtros, escreve a mensagem a partir de um modelo, mostra a lista
@@ -211,7 +212,7 @@ async function verPrevia(el) {
 
 function listaHtml() {
   const cs = painel?.campanhas || [];
-  if (!cs.length) return `<p class="view-hint">${esc(t("Nenhuma campanha ainda."))}</p>`;
+  if (!cs.length) return vazioHtml({ icone: "megafone", titulo: t("Nenhuma campanha ainda"), texto: t("Uma campanha manda a mesma mensagem para um grupo de pacientes, como as sumidas ou as aniversariantes."), acao: { rotulo: t("Criar primeira campanha"), alvo: "cpNome" }, compacto: true });
   return `<ul class="aval-lista">${cs
     .map((c) => {
       const r = c.resultado || {};

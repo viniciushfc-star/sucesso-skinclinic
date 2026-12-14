@@ -15,6 +15,10 @@ const ICONES = {
   lista: '<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>',
   busca: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  presente: '<rect x="3.5" y="9" width="17" height="11.5" rx="2"/><path d="M3.5 13h17M12 9v11.5M12 9c-1.5-3.5-5.5-4-5.5-1.5S10 9 12 9zM12 9c1.5-3.5 5.5-4 5.5-1.5S14 9 12 9z"/>',
+  megafone: '<path d="M4 10v4h3l7 4.5v-13L7 10z"/><path d="M17.5 9a4 4 0 0 1 0 6"/>',
+  caixa: '<path d="M3.5 7.5L12 3.5l8.5 4v9L12 20.5l-8.5-4z"/><path d="M3.5 7.5L12 11.5l8.5-4M12 11.5v9"/>',
+  documento: '<path d="M6.5 3.5h7.5l4.5 4.5v12.5h-12z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h6"/>',
 };
 
 function esc(s) {
@@ -33,12 +37,16 @@ export function carregandoHtml(texto = "Carregando…") {
 }
 
 /**
- * Estado vazio. acao = { rotulo, alvo } aciona o botão #alvo que já existe na tela.
+ * Estado vazio. acao = { rotulo, alvo } aciona o botão #alvo que já existe na tela
+ * (se #alvo for um campo, leva até ele e põe o cursor nele);
+ * acao = { rotulo, view } abre outra tela do menu (o mesmo data-view do menu).
  * compacto = versão menor para listas dentro de cartões.
  */
 export function vazioHtml({ icone = "lista", titulo, texto = "", acao = null, compacto = false } = {}) {
   const botao = acao?.rotulo && acao?.alvo
     ? `<button type="button" class="btn-secondary btn-sm" data-vazio-acao="${esc(acao.alvo)}">${esc(acao.rotulo)}</button>`
+    : acao?.rotulo && acao?.view
+    ? `<button type="button" class="btn-secondary btn-sm" data-view="${esc(acao.view)}">${esc(acao.rotulo)}</button>`
     : "";
   return `<div class="sc-vazio${compacto ? " sc-vazio--compacto" : ""}">
     <span class="sc-vazio-icone">${iconeApp(icone, compacto ? 22 : 28)}</span>
@@ -55,6 +63,13 @@ if (typeof document !== "undefined" && !globalThis.__scVazioLigado) {
     const b = e.target.closest?.("[data-vazio-acao]");
     if (!b) return;
     e.preventDefault();
-    document.getElementById(b.dataset.vazioAcao)?.click();
+    const alvo = document.getElementById(b.dataset.vazioAcao);
+    if (!alvo) return;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(alvo.tagName)) {
+      alvo.scrollIntoView?.({ behavior: "smooth", block: "center" });
+      alvo.focus?.();
+    } else {
+      alvo.click();
+    }
   });
 }

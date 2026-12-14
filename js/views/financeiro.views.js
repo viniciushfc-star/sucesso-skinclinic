@@ -1,4 +1,6 @@
 import { mensagemDeErro } from "../core/errors.js";
+import { vazioHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 
 import { openModal, closeModal, openConfirmModal, confirmar } from "../ui/modal.js";
 
@@ -1482,7 +1484,7 @@ async function renderMasterSection(data, totalEntradas, totalSaidas, saldo) {
 
   if (listaContas) {
     if (!contas || contas.length === 0) {
-      listaContas.innerHTML = "<p class=\"financeiro-master-empty\">Nenhuma conta a pagar. Clique em \"+ Nova conta\".</p>"
+      listaContas.innerHTML = vazioHtml({ icone: "documento", titulo: t("Nenhuma conta a pagar"), texto: t("Anote aluguel, fornecedores e boletos com vencimento para não esquecer."), acao: { rotulo: t("Lançar primeira conta"), alvo: "btnNovaContaAPagar" }, compacto: true })
     } else {
       listaContas.innerHTML = (contas || []).map((c) => {
         const venc = c.data_vencimento || ""
@@ -1530,7 +1532,7 @@ async function renderMasterSection(data, totalEntradas, totalSaidas, saldo) {
   const labelsMeta = { reserva_emergencia: "Reserva de emergência", receita_mensal: "Receita mensal", lucro_mensal: "Lucro mensal", outro: "Outro" }
   if (listaMetas) {
     if (!metas || metas.length === 0) {
-      listaMetas.innerHTML = "<p class=\"financeiro-master-empty\">Nenhuma meta. Clique em \"+ Nova meta\". Receita e lucro usam o financeiro do mês (YYYY-MM). Projeção, não garantia.</p>"
+      listaMetas.innerHTML = vazioHtml({ icone: "check", titulo: t("Nenhuma meta ainda"), texto: t("Defina quanto quer faturar ou lucrar no mês; o app compara com o financeiro. Projeção, não garantia."), acao: { rotulo: t("Criar primeira meta"), alvo: "btnNovaMeta" }, compacto: true })
     } else {
       listaMetas.innerHTML = (metas || []).map((m) => {
         const r = m.ritmo
@@ -1562,7 +1564,7 @@ async function renderMasterSection(data, totalEntradas, totalSaidas, saldo) {
 
   if (listaPart) {
     if (!participacao || participacao.length === 0) {
-      listaPart.innerHTML = "<p class=\"financeiro-master-empty\">Nenhuma participação nos lucros. Clique em \"+ Nova participação\" (master ou sócio).</p>"
+      listaPart.innerHTML = vazioHtml({ icone: "equipe", titulo: t("Nenhuma participação nos lucros"), texto: t("Registre quanto do lucro vai para cada sócio."), acao: { rotulo: t("Registrar participação"), alvo: "btnNovaParticipacao" }, compacto: true })
     } else {
       listaPart.innerHTML = (participacao || []).map((p) => `
         <div class="participacao-card" data-id="${p.id}">
@@ -2020,7 +2022,7 @@ async function renderContasVinculadas() {
   try {
     const contas = await listContasVinculadas()
     if (!contas || contas.length === 0) {
-      listEl.innerHTML = "<p class=\"financeiro-contas-vinculadas-empty\">Nenhuma conta ou cartão vinculado. Clique em \"Vincular cartão ou conta\" para receber transações em tempo real.</p>"
+      listEl.innerHTML = vazioHtml({ icone: "documento", titulo: t("Nenhuma conta ou cartão vinculado"), texto: t("Vincule para as transações do banco chegarem sozinhas no financeiro."), acao: { rotulo: t("Vincular cartão ou conta"), alvo: "btnVincularConta" }, compacto: true })
     } else {
       listEl.innerHTML = contas.map((c) => {
         const lastSync = c.last_sync_at ? fmtDataHora(new Date(c.last_sync_at), { dateStyle: "short", timeStyle: "short" }) : "—"
