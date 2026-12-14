@@ -1,5 +1,7 @@
 /**
- * Cadastro da empresa — perfil da organização.
+ * Cadastro da empresa — perfil da organização, dividido em páginas curtas
+ * (Minha clínica, Receber pagamentos, WhatsApp, Fidelizar…; ver utils/empresa-secoes.js).
+ * Cada rota empresa-* abre esta tela com a seção dela; só os blocos e os campos dela aparecem e são gravados.
  * Inclui quantidade de salas e tipos de procedimento por sala (para agendamento sem gargalo).
  */
 
@@ -21,6 +23,25 @@ import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { TIPOS_PROCEDIMENTO } from "../constants/tipos-procedimento.js";
 import { montarClube } from "./clube.views.js";
 import { montarAvaliacoesIndicacao } from "./avaliacoes-indicacao.views.js";
+import { SECOES_EMPRESA, SECAO_PADRAO, secaoTemSalvar, payloadDaSecao } from "../utils/empresa-secoes.js";
+
+/** A tela é aberta de novo a cada navegação: os ouvintes da vez anterior saem antes de ligar os novos. */
+let ouvintes = null;
+
+/** Mostra só os blocos da seção, troca título e frase, e esconde Salvar quando a página não tem campo. */
+function aplicarSecao(secao) {
+  const view = document.getElementById("view-empresa");
+  if (!view) return;
+  const info = SECOES_EMPRESA[secao] || SECOES_EMPRESA[SECAO_PADRAO];
+  view.querySelectorAll("[data-secao]").forEach((el) => {
+    el.classList.toggle("empresa-secao-oculta", el.dataset.secao !== secao);
+  });
+  const titulo = document.getElementById("empresaTitulo");
+  const lead = document.getElementById("empresaLead");
+  if (titulo) titulo.textContent = info.titulo;
+  if (lead) lead.textContent = info.frase;
+  document.getElementById("empresaFormAcoes")?.classList.toggle("empresa-secao-oculta", !secaoTemSalvar(secao));
+}
 
 export async function init() {
   const orgId = getActiveOrg();
@@ -28,6 +49,13 @@ export async function init() {
     toast("Selecione uma organização");
     return;
   }
+
+  const secaoPedida = document.getElementById("view-empresa")?.dataset?.secao;
+  const secao = SECOES_EMPRESA[secaoPedida] ? secaoPedida : SECAO_PADRAO;
+  aplicarSecao(secao);
+  ouvintes?.abort();
+  ouvintes = new AbortController();
+  const signal = ouvintes.signal;
 
   const form = document.getElementById("empresaForm");
   const nome = document.getElementById("empresaNome");
@@ -66,11 +94,11 @@ export async function init() {
         linkAgendaEl.select();
         toast("Selecione o link e copie.");
       }
-    });
+    }, { signal });
     document.getElementById("empresaBtnWhatsAgenda")?.addEventListener("click", () => {
       const t = `Olá! Para agendar na clínica, use este link: ${bookingUrl}`;
       window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener");
-    });
+    }, { signal });
   }
 
   const linkCadastroEl = document.getElementById("empresaLinkCadastro");
@@ -85,11 +113,11 @@ export async function init() {
         linkCadastroEl.select();
         toast("Selecione o link e copie.");
       }
-    });
+    }, { signal });
     document.getElementById("empresaBtnWhatsCadastro")?.addEventListener("click", () => {
       const t = textoWhatsCadastro(cadastroUrl, nome?.value?.trim() || "");
       window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener");
-    });
+    }, { signal });
   }
 
   function getProfileForResumo() {
@@ -128,14 +156,11 @@ export async function init() {
         ${linha("Endereço", p.endereco)}
         ${linha("Complemento", p.complemento)}
         ${linha("CNPJ", p.cnpj)}
-        ${linha("Link para emitir nota fiscal", p.nota_fiscal_emitir_url || "—")}
       </div>
       <div class="empresa-resumo-card">
         <h3 class="empresa-resumo-card-title">Preferências</h3>
         <p class="empresa-resumo-line"><strong>Anamnese no menu</strong> ${p.menu_anamnese_visible ? "Sim" : "Não"}</p>
         <p class="empresa-resumo-line"><strong>Brinde aniversário</strong> ${p.brinde_aniversario_habilitado ? "Sim" : "Não"}</p>
-        ${linha("Google (avaliações)", p.google_review_url || "—")}
-        ${linha("Fidelidade (visita nº)", String(p.fidelidade_visitas || 10))}
       </div>`;
   }
 
@@ -152,7 +177,7 @@ export async function init() {
   }
 
   if (empresaBtnEditar) {
-    empresaBtnEditar.addEventListener("click", () => showForm());
+    empresaBtnEditar.addEventListener("click", () => showForm(), { signal });
   }
 
   let logoFile = null;
@@ -204,7 +229,7 @@ export async function init() {
         toast(err?.message || "Não foi possível abrir esta imagem.");
         empresaLogoFile.value = "";
       }
-    });
+    }, { signal });
   }
 
   function maskTelefone(el) {
@@ -227,12 +252,12 @@ export async function init() {
     el.value = v;
   }
   if (telefone) {
-    telefone.addEventListener("input", () => maskTelefone(telefone));
-    telefone.addEventListener("blur", () => maskTelefone(telefone));
+    telefone.addEventListener("input", () => maskTelefone(telefone), { signal });
+    telefone.addEventListener("blur", () => maskTelefone(telefone), { signal });
   }
   if (cnpj) {
-    cnpj.addEventListener("input", () => maskCnpj(cnpj));
-    cnpj.addEventListener("blur", () => maskCnpj(cnpj));
+    cnpj.addEventListener("input", () => maskCnpj(cnpj), { signal });
+    cnpj.addEventListener("blur", () => maskCnpj(cnpj), { signal });
   }
 
   async function executarBuscaCep(overwrite = false, showToasts = true) {
@@ -256,13 +281,13 @@ export async function init() {
   }
 
   if (empresaCep) {
-    empresaCep.addEventListener("input", () => maskCepInput(empresaCep));
-    empresaCep.addEventListener("blur", () => maskCepInput(empresaCep));
-    empresaCep.addEventListener("blur", () => executarBuscaCep(false, false));
+    empresaCep.addEventListener("input", () => maskCepInput(empresaCep), { signal });
+    empresaCep.addEventListener("blur", () => maskCepInput(empresaCep), { signal });
+    empresaCep.addEventListener("blur", () => executarBuscaCep(false, false), { signal });
   }
   const empresaCepBuscar = document.getElementById("empresaCepBuscar");
   if (empresaCepBuscar) {
-    empresaCepBuscar.addEventListener("click", () => executarBuscaCep(true, true));
+    empresaCepBuscar.addEventListener("click", () => executarBuscaCep(true, true), { signal });
   }
 
   const empresaMenuAnamnese = document.getElementById("empresaMenuAnamnese");
@@ -290,7 +315,7 @@ export async function init() {
     if (profile.logo_url && empresaLogoPreview) {
       empresaLogoPreview.innerHTML = `<img src="${escapeHtml(profile.logo_url)}" alt="Logo atual" class="empresa-logo-preview-img">`;
     }
-    if (profile.name && profile.name.trim()) {
+    if (secao === "clinica" && profile.name && profile.name.trim()) {
       showResumo();
     } else {
       showForm();
@@ -374,16 +399,16 @@ export async function init() {
       return false;
     }
   }
-  await refreshSalasCount();
+  if (secao === "clinica") await refreshSalasCount();
 
   if (empresaBtnNovaSala) {
-    empresaBtnNovaSala.addEventListener("click", () => openSalaModal());
+    empresaBtnNovaSala.addEventListener("click", () => openSalaModal(), { signal });
   }
   if (empresaBtnGerenciarSalas) {
     empresaBtnGerenciarSalas.addEventListener("click", () => {
       refreshSalasCount();
       if (empresaSalasLista) empresaSalasLista.scrollIntoView({ behavior: "smooth", block: "nearest" });
-    });
+    }, { signal });
   }
 
   function openSalaModal(salaId = null) {
@@ -451,8 +476,8 @@ export async function init() {
     btnSalvar.disabled = true;
     btnSalvar.textContent = "Salvando…";
     try {
-      // Se houver um arquivo de logo selecionado, faz upload antes de salvar o perfil
-      if (logoFile) {
+      // Se houver um arquivo de logo selecionado, faz upload antes de salvar o perfil (o logo é de Minha clínica)
+      if (secao === "clinica" && logoFile) {
         try {
           const publicUrl = await uploadOrgLogo(logoFile);
           if (publicUrl && logoUrl) {
@@ -467,7 +492,7 @@ export async function init() {
 
       const menuAnamnese = empresaMenuAnamnese?.checked ?? false;
       const brindeAniversario = empresaBrindeAniversario?.checked ?? false;
-      await updateOrganizationProfile({
+      const valores = {
         name: nome?.value?.trim(),
         cidade: cidade?.value?.trim(),
         estado: estado?.value?.trim(),
@@ -482,12 +507,16 @@ export async function init() {
         nota_fiscal_emitir_url: empresaNotaFiscalEmitirUrl?.value?.trim() || null,
         google_review_url: document.getElementById("empresaGoogleReviewUrl")?.value?.trim() || "",
         fidelidade_visitas: document.getElementById("empresaFidelidadeVisitas")?.value || 10
-      });
-      toast("Cadastro da empresa atualizado.");
-      const menuWrap = document.getElementById("menuWrapAnamnese");
-      if (menuWrap) menuWrap.classList.toggle("menu-item-hidden", !menuAnamnese);
+      };
+      // Só o que esta página mostra: o que fica nas outras páginas não é tocado.
+      await updateOrganizationProfile(payloadDaSecao(secao, valores));
+      toast("Salvo.");
+      if (secao === "clinica") {
+        const menuWrap = document.getElementById("menuWrapAnamnese");
+        if (menuWrap) menuWrap.classList.toggle("menu-item-hidden", !menuAnamnese);
+      }
       btnSalvar.textContent = "Salvar";
-      showResumo();
+      if (secao === "clinica") showResumo();
     } catch (err) {
       console.error("[EMPRESA] erro salvar", err);
       toast(err.message || "Erro ao salvar");
@@ -495,27 +524,27 @@ export async function init() {
     } finally {
       btnSalvar.disabled = false;
     }
-  });
+  }, { signal });
 
-  montarAssinatura(document.getElementById("empresaAssinatura"));
-  montarRegiao(document.getElementById("empresaRegiao"));
+  if (secao === "assinatura") montarAssinatura(document.getElementById("empresaAssinatura"));
+  if (secao === "idioma") montarRegiao(document.getElementById("empresaRegiao"));
   // WhatsApp da Meta (+55), Pix e nota fiscal pelo Asaas: só para clínica no Brasil.
-  if (recursoDisponivel("whatsapp_cloud")) {
-    bindIntegracoes(orgId);
+  if (secao === "whatsapp" && recursoDisponivel("whatsapp_cloud")) {
+    bindIntegracoes(orgId, signal);
     montarWhatsappClinica(document.getElementById("empresaWhatsappClinica"));
   }
-  if (recursoDisponivel("asaas")) montarPagamentoConta(document.getElementById("empresaPagamentoConta"));
+  if (secao === "pagamentos" && recursoDisponivel("asaas")) montarPagamentoConta(document.getElementById("empresaPagamentoConta"));
   // Clube de assinatura cobra pelo Asaas: só para clínica no Brasil.
-  if (recursoDisponivel("asaas")) montarClube(document.getElementById("empresaClube"));
+  if (secao === "fidelizar" && recursoDisponivel("asaas")) montarClube(document.getElementById("empresaClube"));
   // Avaliação no Google e indicação valem em qualquer país.
-  montarAvaliacoesIndicacao(document.getElementById("empresaAvaliacoes"));
+  if (secao === "fidelizar") montarAvaliacoesIndicacao(document.getElementById("empresaAvaliacoes"));
 }
 
 function linhaStatus(ok, sim, nao) {
   return ok ? sim : nao;
 }
 
-async function bindIntegracoes(orgId) {
+async function bindIntegracoes(orgId, signal) {
   const statusEl = document.getElementById("empresaIntegracoesStatus");
   const btnStatus = document.getElementById("empresaBtnStatusIntegracoes");
   const btnRun = document.getElementById("empresaBtnLembretesAgora");
@@ -541,7 +570,7 @@ async function bindIntegracoes(orgId) {
     }
   }
 
-  btnStatus?.addEventListener("click", refreshStatus);
+  btnStatus?.addEventListener("click", refreshStatus, { signal });
   btnRun?.addEventListener("click", async () => {
     btnRun.disabled = true;
     try {
@@ -560,7 +589,7 @@ async function bindIntegracoes(orgId) {
     } finally {
       btnRun.disabled = false;
     }
-  });
+  }, { signal });
 
   await refreshStatus();
 }

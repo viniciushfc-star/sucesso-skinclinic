@@ -82,7 +82,7 @@ async function desenhar(el) {
     <details class="aval-config"${c.venda_link_ativa ? "" : " open"}>
       <summary>${esc(t("Venda pelo link (Pix)"))}</summary>
       <p class="view-hint">${esc(t("Quem quiser presentear compra pelo link, paga por Pix e o vale é emitido sozinho quando o pagamento cai. O dinheiro vai para a conta Asaas da clínica."))}</p>
-      ${painel.pix ? "" : `<p class="view-hint">${esc(t("Ligue o Pix (conta Asaas) em Configurações › Empresa › Recebimentos para vender pelo link."))}</p>`}
+      ${painel.pix ? "" : `<p class="view-hint">${esc(t("Ligue o Pix (conta Asaas) em Configurações › Receber pagamentos para vender pelo link."))}</p>`}
       <label class="pg-sinal-liga"><input type="checkbox" id="valeLinkAtivo"${c.venda_link_ativa ? " checked" : ""}> ${esc(t("Vender vale pelo link"))}</label>
       <div class="aval-linha">
         <label>${esc(t("Validade (dias)"))}<input type="number" id="valeValidade" min="30" max="730" value="${esc(c.validade_dias ?? 180)}"></label>

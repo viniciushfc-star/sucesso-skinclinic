@@ -100,7 +100,7 @@ export async function init() {
   if (reviewHint) {
     reviewHint.textContent = reviewUrl
       ? `Link de avaliação: ${reviewUrl}`
-      : "Cadastre o link do Google em Empresa para pedir avaliação com um toque.";
+      : "Cadastre o link do Google em Configurações › Fidelizar pacientes para pedir avaliação com um toque.";
   }
 
   async function loadInativos() {
@@ -261,7 +261,7 @@ export async function init() {
       const rows = await listLoyaltyClients(meta);
       fidelRows = rows;
       if (!rows.length) {
-        listaFidel.innerHTML = `<p class="view-hint">Ninguém perto da ${meta}ª visita ainda. A meta se configura em Empresa.</p>`;
+        listaFidel.innerHTML = `<p class="view-hint">Ninguém perto da ${meta}ª visita ainda. A meta se configura em Configurações › Fidelizar pacientes.</p>`;
         renderFila();
         return;
       }
@@ -433,7 +433,7 @@ export async function init() {
 
   document.getElementById("crmBtnReviewLote")?.addEventListener("click", async () => {
     if (!reviewUrl) {
-      toast("Cole o link do Google em Empresa e salve.");
+      toast("Cole o link do Google em Configurações › Fidelizar pacientes e salve.");
       return;
     }
     try {

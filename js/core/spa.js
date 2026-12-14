@@ -11,6 +11,7 @@ import { iniciarIdiomaNaPagina } from "../i18n/iniciar.js";
 import { carregarRegiaoClinica } from "../services/regiao-clinica.service.js";
 import { iniciarBarraCelular, atualizarBarraCelular, marcarBarraAtiva } from "../ui/barra-celular.js";
 import { aplicarMenuPorFuncao } from "../ui/menu-funcao.js";
+import { SECOES_EMPRESA, ROTAS_EMPRESA } from "../utils/empresa-secoes.js";
 
 /** Títulos exibidos no header ao trocar de view */
 const VIEW_TITLES = {
@@ -25,7 +26,8 @@ const VIEW_TITLES = {
   notificacoes: "Notificações",
   team: "Equipe",
   planos: "Planos",
-  empresa: "Empresa",
+  empresa: "Minha clínica",
+  ...Object.fromEntries(Object.values(SECOES_EMPRESA).map((s) => [s.rota, s.titulo])),
   auditoria: "Auditoria",
   backup: "Backup",
   export: "Exportar e importar",
@@ -111,7 +113,12 @@ const routes = {
   empresa: {
     view: "empresa.views.js",
     permission: "team:view",
+    tela: "empresa",
   },
+  /* "Dados da empresa" em páginas curtas: mesma tela e mesma permissão, uma rota por página. */
+  ...Object.fromEntries(
+    Object.values(SECOES_EMPRESA).map((s) => [s.rota, { view: "empresa.views.js", permission: "team:view", tela: "empresa" }])
+  ),
   auditoria: {
     view: "logs.views.js",
     permission: "auditoria:view",
@@ -917,7 +924,10 @@ function hideAllViews() {
 }
 
 function showView(name) {
-  const viewEl = document.getElementById("view-" + name);
+  /* Rotas que dividem uma tela (ex.: empresa-clinica → #view-empresa) dizem qual seção mostrar. */
+  const tela = routes[name]?.tela || name;
+  const viewEl = document.getElementById("view-" + tela);
+  if (viewEl && ROTAS_EMPRESA[name]) viewEl.dataset.secao = ROTAS_EMPRESA[name];
   if (viewEl) viewEl.classList.remove("hidden");
   const contentArea = document.getElementById("mainContent");
   if (contentArea) {

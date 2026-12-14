@@ -53,12 +53,12 @@ export function cnpjValido(cnpj) {
  */
 export function pendenciasClinica(org = {}) {
   const p = [];
-  if (!cnpjValido(org.cnpj)) p.push("CNPJ da clínica (em Empresa)");
+  if (!cnpjValido(org.cnpj)) p.push("CNPJ da clínica (em Configurações › Minha clínica)");
   if (!String(org.nfse_inscricao_municipal || "").trim()) p.push("Inscrição municipal");
   if (!String(org.nfse_codigo_servico || "").trim()) p.push("Código do serviço");
   const aliq = Number(org.nfse_aliquota_iss);
   if (!(aliq >= 2 && aliq <= 5)) p.push("Alíquota do ISS (entre 2% e 5%)");
-  if (!String(org.cidade || "").trim() || !String(org.estado || "").trim()) p.push("Cidade e estado da clínica (em Empresa)");
+  if (!String(org.cidade || "").trim() || !String(org.estado || "").trim()) p.push("Cidade e estado da clínica (em Configurações › Minha clínica)");
   return p;
 }
 

@@ -90,7 +90,7 @@ describe("Lote 121 regras da nota", () => {
   it("diz em português o que falta na clínica", () => {
     assert.deepEqual(pendenciasClinica(ORG), []);
     const p = pendenciasClinica({ cnpj: "123" });
-    assert.ok(p.includes("CNPJ da clínica (em Empresa)"));
+    assert.ok(p.includes("CNPJ da clínica (em Configurações › Minha clínica)"));
     assert.ok(p.includes("Inscrição municipal"));
     assert.ok(p.includes("Alíquota do ISS (entre 2% e 5%)"));
   });

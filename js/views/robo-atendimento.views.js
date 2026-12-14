@@ -41,8 +41,8 @@ export async function init() {
 
 function avisos(s) {
   const a = [];
-  if (!s.plano_ok) a.push("O robô faz parte do plano <strong>Com IA</strong>. Veja em Configurações › Empresa › Assinatura.");
-  if (!s.whatsapp_conectado) a.push('Conecte o WhatsApp da clínica em <a href="#" data-view="empresa">Configurações › Empresa</a>.');
+  if (!s.plano_ok) a.push("O robô faz parte do plano <strong>Com IA</strong>. Veja em Configurações › Assinatura do SkinClinic.");
+  if (!s.whatsapp_conectado) a.push('Conecte o WhatsApp da clínica em <a href="#" data-view="empresa-whatsapp">Configurações › WhatsApp</a>.');
   else if (!s.recebe_mensagens) a.push("O WhatsApp está conectado, mas ainda não recebe as mensagens das pacientes. Reconecte informando o ID da conta do WhatsApp Business.");
   if (s.config.ativo && !s.config.voz_aprovada) a.push("A voz da clínica ainda não foi aprovada: o robô está usando um tom padrão.");
   return a.map((t) => `<p class="form-warning">${t}</p>`).join("");

@@ -112,6 +112,6 @@ export function dentroDoLimite(plano, recurso, uso) {
 
 /** Texto para quando a IA está bloqueada pelo plano. */
 export function mensagemSemIA(sit) {
-  if (sit && !sit.liberado) return sit.aviso || "Assinatura suspensa. Regularize em Empresa → Assinatura.";
-  return "O plano Essencial não inclui IA. Troque para o plano Com IA em Empresa → Assinatura.";
+  if (sit && !sit.liberado) return sit.aviso || "Assinatura suspensa. Regularize em Configurações › Assinatura do SkinClinic.";
+  return "O plano Essencial não inclui IA. Troque para o plano Com IA em Configurações › Assinatura do SkinClinic.";
 }

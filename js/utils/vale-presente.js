@@ -187,7 +187,7 @@ export function mensagemVale(motivo) {
       so_brasil: "Vale-presente está disponível só para clínicas no Brasil.",
       link_desligado: "A venda de vale pelo link está desligada nesta clínica.",
       pix_desligado: "A cobrança por Pix ainda não está ligada.",
-      sem_conta: "Conecte a conta Asaas da clínica em Configurações › Empresa › Recebimentos.",
+      sem_conta: "Conecte a conta Asaas da clínica em Configurações › Receber pagamentos.",
       sem_cpf: "Informe o CPF de quem paga: o Asaas pede o CPF.",
       provedor_recusou: "A operadora recusou o Pix. Tente de novo em instantes.",
       tem_uso: "Este vale já foi usado em parte e não pode ser cancelado.",

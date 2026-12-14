@@ -37,7 +37,7 @@ function tabelaHtml(escolha) {
         const rotulo = `${t(item.rotulo)} · ${t(f.rotulo)}`;
         return `<td><input type="checkbox" data-menu-funcao="${f.id}" data-menu-item="${item.chave}" aria-label="${esc(rotulo)}"${marcado ? " checked" : ""}></td>`;
       }).join("");
-      const nota = item.chave === "anamnese" ? `<br><small class="view-hint">${esc(t("Só aparece se a Anamnese estiver ligada em Dados da empresa."))}</small>` : "";
+      const nota = item.chave === "anamnese" ? `<br><small class="view-hint">${esc(t("Só aparece se a Anamnese estiver ligada em Configurações › Minha clínica."))}</small>` : "";
       return `<tr><th scope="row">${esc(t(item.rotulo))}${nota}</th>${celulas}</tr>`;
     })
     .join("");

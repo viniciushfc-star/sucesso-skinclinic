@@ -214,7 +214,7 @@ async function formAssinar(el, client) {
     return;
   }
   if (!planos.length) {
-    alvo.innerHTML = '<p class="view-hint">Nenhum plano ativo. Crie em Configurações › Empresa › Clube de assinatura.</p>';
+    alvo.innerHTML = '<p class="view-hint">Nenhum plano ativo. Crie em Configurações › Fidelizar pacientes.</p>';
     return;
   }
   const semCpf = String(client.cpf || "").replace(/\D/g, "").length !== 11;
