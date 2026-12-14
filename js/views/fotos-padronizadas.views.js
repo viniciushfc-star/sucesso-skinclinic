@@ -10,9 +10,9 @@
  * Regras: o app não aplica filtro nem retoque (a foto gravada é a câmera pura);
  * divulgação só com autorização; sem ela, só uso interno com marca d'água.
  */
-import { avisoConfiguracao } from "../core/errors.js";
+import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { startCameraCapture } from "../utils/camera.js";
@@ -133,7 +133,7 @@ export function abrirCameraGuiada({ clientId, photos = [], procedures = [], addP
         toast(t("Foto gravada com o ângulo. Ela vira a guia da próxima sessão."));
         await onSalvo?.();
       } catch (err) {
-        toast(err?.message || t("Erro ao adicionar foto."));
+        toastErro(err, t("Erro ao adicionar foto."));
       }
       if (btn) btn.disabled = false;
     },
@@ -520,7 +520,7 @@ export async function montarConsentimentoImagemFicha(el, client, { canEdit = fal
   try {
     r = await listarConsentimentosImagem(client.id);
   } catch (err) {
-    el.innerHTML = `<p class="client-hint">${esc(err?.message || "")}</p>`;
+    el.innerHTML = `<p class="client-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   const { nivel, registro } = consentimentoAtual(r.historico);
@@ -549,7 +549,7 @@ export async function montarConsentimentoImagemFicha(el, client, { canEdit = fal
       toast(t("Autorização revogada. As fotos ficam só no prontuário."));
       recarregar();
     } catch (err) {
-      toast(err?.message || t("Não foi possível concluir agora."));
+      toastErro(err, t("Não foi possível concluir agora."));
     }
   });
 }
@@ -590,7 +590,7 @@ function abrirAutorizacaoImagem(client, aoSalvar) {
         toast(t("Autorização registrada."));
         aoSalvar?.();
       } catch (err) {
-        toast(err?.message || t("Não foi possível concluir agora."));
+        toastErro(err, t("Não foi possível concluir agora."));
       }
     },
     () => quadro?.destruir?.(),

@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 import { confirmar } from "../ui/modal.js";
 import { exportarBackupUnico } from "../services/export.service.js";
 import { importarBackupUnico } from "../services/importacao-lote.service.js";
@@ -7,7 +8,7 @@ import {
   confirmRestoreMessage,
   formatRestoreSummary,
 } from "../utils/backup-restore.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { checkPermission } from "../core/permissions.js";
 
 const DATA_NOME = () => "backup_" + new Date().toISOString().slice(0, 10);
@@ -72,7 +73,7 @@ async function baixarBackupJson() {
     toast("Backup (JSON) baixado!");
   } catch (err) {
     console.error("[BACKUP] json", err);
-    toast(err?.message || "Erro ao gerar backup.");
+    toastErro(err, "Erro ao gerar backup.");
   }
 }
 
@@ -116,7 +117,7 @@ async function baixarBackupPdf() {
     toast("PDF baixado!");
   } catch (err) {
     console.error("[BACKUP] pdf", err);
-    toast(err?.message || "Erro ao gerar PDF.");
+    toastErro(err, "Erro ao gerar PDF.");
   }
 }
 
@@ -137,7 +138,7 @@ async function baixarBackupWord() {
     toast("Word baixado!");
   } catch (err) {
     console.error("[BACKUP] word", err);
-    toast(err?.message || "Erro ao gerar Word.");
+    toastErro(err, "Erro ao gerar Word.");
   }
 }
 
@@ -171,7 +172,7 @@ async function executarRestaurar(fileInput, resultEl) {
   } catch (err) {
     resultEl.classList.remove("hidden");
     resultEl.innerHTML =
-      "<p class=\"backup-result-err\">" + (err?.message || String(err)).replace(/</g, "&lt;") + "</p>";
+      "<p class=\"backup-result-err\">" + mensagemDeErro(err).replace(/</g, "&lt;") + "</p>";
     toast("Erro ao restaurar backup.");
   }
 }

@@ -2,12 +2,12 @@
    PROCEDIMENTOS – Tipos de serviço da clínica
 ===================== */
 
-import { avisoConfiguracao } from "../core/errors.js";
+import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { t as tr } from "../i18n/index.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import {
   listProcedures,
   listProcedureCategories,
@@ -814,7 +814,7 @@ async function submitNovaCategoria() {
     toast("Categoria criada!");
   } catch (err) {
     console.error("[PROCEDIMENTO] erro criar categoria", err);
-    toast(err.message || "Erro ao criar categoria");
+    toastErro(err, "Erro ao criar categoria");
   }
 }
 
@@ -1043,7 +1043,7 @@ async function submitCreate() {
         await replaceProcedureStockUsage(created.id, collectUsageFromForm());
       } catch (uErr) {
         console.warn("[PROCEDIMENTO] receita", uErr);
-        toast(uErr.message || "Procedimento criado; a receita de materiais não salvou.");
+        toastErro(uErr, "Procedimento criado; a receita de materiais não salvou.");
         closeModal();
         renderProcedimentos();
         return;
@@ -1054,7 +1054,7 @@ async function submitCreate() {
     toast("Procedimento criado!");
   } catch (err) {
     console.error("[PROCEDIMENTO] erro create", err);
-    toast(err.message || "Erro ao criar procedimento");
+    toastErro(err, "Erro ao criar procedimento");
   }
 }
 
@@ -1108,7 +1108,7 @@ async function submitEdit(id) {
       try {
         await setPreparoProcedimento(id, preparoEl.value);
       } catch (pErr) {
-        toast(pErr.message || tr("Procedimento salvo; as orientações de preparo não gravaram."));
+        toastErro(pErr, tr("Procedimento salvo; as orientações de preparo não gravaram."));
       }
     }
     const sinalEl = document.getElementById("procSinalFixo");
@@ -1116,14 +1116,14 @@ async function submitEdit(id) {
       try {
         await setSinalFixoProcedimento(id, sinalEl.value.trim());
       } catch (sErr) {
-        toast(sErr.message || "Procedimento salvo; o sinal fixo não gravou.");
+        toastErro(sErr, "Procedimento salvo; o sinal fixo não gravou.");
       }
     }
     try {
       await replaceProcedureStockUsage(id, collectUsageFromForm());
     } catch (uErr) {
       console.warn("[PROCEDIMENTO] receita", uErr);
-      toast(uErr.message || "Procedimento salvo; a receita de materiais não atualizou.");
+      toastErro(uErr, "Procedimento salvo; a receita de materiais não atualizou.");
       closeModal();
       renderProcedimentos();
       return;
@@ -1133,7 +1133,7 @@ async function submitEdit(id) {
     toast("Procedimento atualizado!");
   } catch (err) {
     console.error("[PROCEDIMENTO] erro update", err);
-    toast(err.message || "Erro ao atualizar");
+    toastErro(err, "Erro ao atualizar");
   }
 }
 
@@ -1144,7 +1144,7 @@ async function toggleActive(id, currentlyActive) {
     toast(currentlyActive ? "Procedimento desativado" : "Procedimento ativado");
   } catch (err) {
     console.error("[PROCEDIMENTO] erro toggle", err);
-    toast(err.message || "Erro ao alterar status");
+    toastErro(err, "Erro ao alterar status");
   }
 }
 
@@ -1156,7 +1156,7 @@ async function confirmDelete(id) {
     toast("Procedimento excluído");
   } catch (err) {
     console.error("[PROCEDIMENTO] erro delete", err);
-    toast(err.message || "Erro ao excluir");
+    toastErro(err, "Erro ao excluir");
   }
   });
 }
@@ -1327,7 +1327,7 @@ async function submitCreatePlano() {
     toast("Plano criado!");
   } catch (err) {
     console.error("[PLANOS TERAPÊUTICOS] erro create", err);
-    toast(err.message || "Erro ao criar plano");
+    toastErro(err, "Erro ao criar plano");
   }
 }
 
@@ -1349,7 +1349,7 @@ async function submitEditPlano(id) {
     toast("Plano atualizado!");
   } catch (err) {
     console.error("[PLANOS TERAPÊUTICOS] erro update", err);
-    toast(err.message || "Erro ao atualizar");
+    toastErro(err, "Erro ao atualizar");
   }
 }
 
@@ -1361,7 +1361,7 @@ function confirmDeletePlano(id) {
       toast("Plano excluído");
     } catch (err) {
       console.error("[PLANOS TERAPÊUTICOS] erro delete", err);
-      toast(err.message || "Erro ao excluir");
+      toastErro(err, "Erro ao excluir");
     }
   });
 }
@@ -1388,7 +1388,7 @@ async function pedirOpiniao() {
     resultEl.innerHTML = `<div class="procedimento-discussao__markdown">${simpleMarkdownToHtml(content)}</div>`;
   } catch (err) {
     console.error("[DISCUSSÃO CASO]", err);
-    resultEl.innerHTML = `<p class="procedimento-discussao__error">${escapeHtml(err.message || "Erro ao pedir opinião da IA.")}</p>`;
+    resultEl.innerHTML = `<p class="procedimento-discussao__error">${escapeHtml(mensagemDeErro(err, "Erro ao pedir opinião da IA."))}</p>`;
   }
   if (btnEl) btnEl.disabled = false;
 }

@@ -4,7 +4,7 @@
  */
 import { avisoConfiguracao, mensagemParaTela } from "../core/errors.js";
 import { apiFetch } from "../core/api-fetch.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { getActiveOrg } from "../core/org.js";
 import { t } from "../i18n/index.js";
 import { dinheiro } from "../utils/formato.js";
@@ -203,7 +203,7 @@ export async function montarWhatsappClinica(el) {
       }
       desenhar(novo);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
       botao.disabled = false;
     }
   };
@@ -228,7 +228,7 @@ export async function montarWhatsappClinica(el) {
         const r = await cadastroFacebook(estado.cadastro_embutido);
         await acao(botao, { acao: "embutido", ...r }, "WhatsApp conectado pela Meta.");
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
         botao.disabled = false;
       }
     });

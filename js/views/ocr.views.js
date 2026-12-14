@@ -4,7 +4,7 @@
  * A emissão pelo app fica em stand by até o emissor ser contratado (NFSE_PROVEDOR).
  */
 import { avisoConfiguracao } from "../core/errors.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { dinheiro } from "../utils/formato.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { t } from "../i18n/index.js";
@@ -105,7 +105,7 @@ async function salvar(ev) {
     toast("Dados fiscais salvos.", "success");
     await carregarDados();
   } catch (e) {
-    toast(e?.message || "Não foi possível salvar.", "error");
+    toastErro(e, "Não foi possível salvar.", "error");
   } finally {
     btn.disabled = false;
   }
@@ -200,7 +200,7 @@ async function cliqueSemNota(ev) {
     toast(r.ja_emitida ? "Esse recebimento já tinha nota." : r.nota?.teste ? "Nota de teste emitida." : "Nota emitida.", "success");
     await carregarListas();
   } catch (e) {
-    toast(e?.message || "Não foi possível emitir.", "error", 6000);
+    toastErro(e, "Não foi possível emitir.", "error", 6000);
   } finally {
     btn.disabled = false;
   }
@@ -227,7 +227,7 @@ async function cliqueEmitidas(ev) {
     toast("Nota cancelada.", "success");
     await carregarListas();
   } catch (e) {
-    toast(e?.message || "Não foi possível cancelar.", "error");
+    toastErro(e, "Não foi possível cancelar.", "error");
     btn.disabled = false;
   }
 }

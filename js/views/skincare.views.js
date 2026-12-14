@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Skincare IA — gera rotina a partir de análise/contexto.
  * Pesquisar cliente, ficha rápida para a IA e fotos em cabine.
@@ -15,7 +16,7 @@ import { getSkincareRotinaByClient, upsertSkincareRotina } from "../services/ski
 import { createAfazer } from "../services/afazeres.service.js";
 import { supabase } from "../core/supabase.js";
 import { openModal, closeModal } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { listProdutosCatalogo } from "../services/estoque-produtos.service.js";
 import { agruparMarcasCasa, filtrarMarcasSelecionadas, htmlMarcasCasa } from "../utils/marcas-casa.js";
 import { htmlDestaquesMercado, payloadDestaquesParaIa } from "../utils/skincare-mercado.js";
@@ -181,7 +182,7 @@ async function bindDestaquesMercado() {
         toast("Destaque salvo. Só entra na IA se a fonte estiver completa e você deixar marcado.");
         await refresh();
       } catch (err) {
-        toast(err?.message || "Não foi possível salvar o destaque.");
+        toastErro(err, "Não foi possível salvar o destaque.");
       }
     };
   }
@@ -466,8 +467,8 @@ function bindGerar() {
       }
     } catch (err) {
       console.error(err);
-      resultadoSkincare.innerText = "Erro: " + (err?.message || "não foi possível gerar.");
-      toast(err?.message || "Erro ao gerar rotina", "error");
+      resultadoSkincare.innerText = mensagemDeErro(err, "Não foi possível gerar.");
+      toastErro(err, "Erro ao gerar rotina", "error");
     }
   };
 }
@@ -506,7 +507,7 @@ function bindSalvarCliente() {
       if (skincareSalvarWrap) skincareSalvarWrap.classList.add("hidden");
     } catch (err) {
       console.error(err);
-      toast(err?.message || "Erro ao salvar", "error");
+      toastErro(err, "Erro ao salvar", "error");
     }
   };
 }

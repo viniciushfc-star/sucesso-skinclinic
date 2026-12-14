@@ -13,7 +13,7 @@ import { clearActiveOrg }
 import { redirect }
   from "../core/base-path.js";
 
-import { toast } 
+import { toast, toastErro } 
   from "../ui/toast.js";
 
 import { showLoader, hideLoader }
@@ -172,7 +172,7 @@ function bindLogin() {
       } else if (msg.includes("Invalid login credentials") || msg.includes("invalid_credentials") || msg.toLowerCase().includes("invalid")) {
         toast("E-mail ou senha incorretos. Tente novamente ou use \"Esqueci minha senha\".", "error");
       } else {
-        toast(msg || "Erro ao entrar. Tente novamente.", "error");
+        toastErro(err, "Erro ao entrar. Tente novamente.", "error");
       }
     } finally {
       hideLoader();

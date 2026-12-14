@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Robô de atendimento no WhatsApp: ligar, ver as conversas, assumir/devolver,
  * e revisar o que ele aprendeu com a atendente (voz da clínica e exemplos).
@@ -5,7 +6,7 @@
 import { confirmar } from "../ui/modal.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { rotuloConversa, textoUsoRobo } from "../utils/robo-tela.js";
 import { dataHora as fmtDataHora } from "../utils/formato.js";
 
@@ -33,7 +34,7 @@ export async function init() {
   try {
     estado = await api("GET");
   } catch (err) {
-    raiz.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    raiz.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   desenhar();
@@ -126,7 +127,7 @@ async function agir(params, msg, recarregar = true) {
     } else if (recarregar) await init();
     return r;
   } catch (err) {
-    toast(err.message);
+    toastErro(err);
     return null;
   }
 }
@@ -159,7 +160,7 @@ async function listarExemplos(status) {
   try {
     r = await api("GET", { parte: "exemplos", status });
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   if (!r.exemplos.length) {
@@ -203,7 +204,7 @@ async function abrirConversa(id) {
   try {
     r = await api("GET", { parte: "conversa", id });
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   const quem = { paciente: "Paciente", robo: "Robô", atendente: "Equipe" };

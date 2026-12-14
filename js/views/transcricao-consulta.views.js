@@ -6,7 +6,7 @@
  * Sem aprovação nada vai para o prontuário. O áudio não fica guardado.
  */
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
 import { AVISO_IA_GRAVACAO_CLINICA, CONSENTIMENTO_IA_GRAVACAO } from "../utils/avisos-legais.js";
 import {
@@ -59,7 +59,7 @@ export async function abrirGravacaoConsulta({ client, agendaId = null, aoSalvar 
     pendentes = s.pendentes || [];
   } catch (e) {
     if (e?.motivo === "plano" || e?.status === 403) {
-      toast(e.message || t("A transcrição da consulta faz parte do plano Com IA."));
+      toastErro(e, t("A transcrição da consulta faz parte do plano Com IA."));
       return;
     }
   }
@@ -98,7 +98,7 @@ function telaConsentimento(estado, pendentes = []) {
       toast(t("Recusa registrada. Nada foi gravado."));
       closeModal();
     } catch (e) {
-      toast(e.message);
+      toastErro(e);
     }
   });
   document.getElementById("transcAceita")?.addEventListener("click", async (ev) => {
@@ -115,7 +115,7 @@ function telaConsentimento(estado, pendentes = []) {
       estado.registro = await transcricaoAcao("consentir", { client_id: estado.client.id, agenda_id: estado.agendaId, resposta: "aceito" });
     } catch (e) {
       stream.getTracks().forEach((tr) => tr.stop());
-      toast(e.message);
+      toastErro(e);
       ev.currentTarget.disabled = false;
       return;
     }
@@ -218,7 +218,7 @@ async function enviar(estado, blob, segundos) {
     const r = await enviarAudioConsulta({ id: estado.registro.id, blob, duracaoSeg: segundos });
     telaRevisao(estado, r);
   } catch (e) {
-    toast(e.message || t("Não foi possível transcrever agora."));
+    toastErro(e, t("Não foi possível transcrever agora."));
     closeModal();
   }
 }
@@ -271,7 +271,7 @@ function telaRevisao(estado, r) {
       closeModal();
       await estado.aoSalvar?.();
     } catch (e) {
-      toast(e.message);
+      toastErro(e);
       ev.currentTarget.disabled = false;
     }
   });
@@ -282,7 +282,7 @@ function telaRevisao(estado, r) {
       toast(t("Rascunho descartado. Nada foi salvo no prontuário."));
       closeModal();
     } catch (e) {
-      toast(e.message);
+      toastErro(e);
     }
   });
 }

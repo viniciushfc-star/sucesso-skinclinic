@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Bloco "Contratos" na ficha da paciente (clínica).
  * Enviar contrato a partir de um modelo, copiar o link, cancelar, ver a cópia assinada
@@ -62,7 +63,7 @@ export async function montarContratosFicha(el, client, { canEdit = false, toast,
   try {
     lista = await listarContratosDoCliente(client.id);
   } catch (err) {
-    el.innerHTML = `<h4 class="cliente-contratos-titulo">Contratos</h4><p class="client-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<h4 class="cliente-contratos-titulo">Contratos</h4><p class="client-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   const recarregar = () => montarContratosFicha(el, client, { canEdit, toast, openModal, closeModal });
@@ -110,7 +111,7 @@ export async function montarContratosFicha(el, client, { canEdit = false, toast,
         const url = await linkParaContratos(client);
         mostrarLinkPortalCadastro({ url, nome: client.name }, { toast, openModal });
       } catch (err) {
-        toast(err.message || "Não foi possível gerar o link.");
+        toast(mensagemDeErro(err, "Não foi possível gerar o link."));
       }
     })
   );
@@ -122,7 +123,7 @@ export async function montarContratosFicha(el, client, { canEdit = false, toast,
         toast("Contrato cancelado.");
         recarregar();
       } catch (err) {
-        toast(err.message);
+        toast(mensagemDeErro(err));
       }
     })
   );
@@ -134,7 +135,7 @@ async function abrirEnvio(client, { toast, openModal, closeModal, recarregar }) 
   try {
     [modelos, clinica] = await Promise.all([listarModelos(), nomeDaClinica()]);
   } catch (err) {
-    toast(err.message);
+    toast(mensagemDeErro(err));
     return;
   }
   if (!modelos.length) {
@@ -167,7 +168,7 @@ async function abrirEnvio(client, { toast, openModal, closeModal, recarregar }) 
         recarregar();
         mostrarLinkPortalCadastro({ url, nome: client.name }, { toast, openModal });
       } catch (err) {
-        toast(err.message || "Não foi possível gerar o contrato.");
+        toast(mensagemDeErro(err, "Não foi possível gerar o contrato."));
       }
     },
     null,
@@ -201,7 +202,7 @@ async function abrirVisualizacao(id, { toast, openModal }) {
   try {
     [c, clinica] = await Promise.all([obterContrato(id), nomeDaClinica()]);
   } catch (err) {
-    toast(err.message);
+    toast(mensagemDeErro(err));
     return;
   }
   if (!c) return;
@@ -229,7 +230,7 @@ async function abrirModelos({ toast, openModal, closeModal }) {
   try {
     modelos = await listarModelos();
   } catch (err) {
-    toast(err.message);
+    toast(mensagemDeErro(err));
     return;
   }
   const campos = CAMPOS_CONTRATO.map((c) => `<code>{${c.chave}}</code> ${esc(c.rotulo)}`).join(" · ");
@@ -261,7 +262,7 @@ async function abrirModelos({ toast, openModal, closeModal }) {
         toast(id ? "Modelo atualizado (nova versão)." : "Modelo criado.");
         closeModal();
       } catch (err) {
-        toast(err.message);
+        toast(mensagemDeErro(err));
       }
     },
     null,
@@ -282,7 +283,7 @@ async function abrirModelos({ toast, openModal, closeModal }) {
       toast("Modelo retirado da lista.");
       closeModal();
     } catch (err) {
-      toast(err.message);
+      toast(mensagemDeErro(err));
     }
   });
   carregar();

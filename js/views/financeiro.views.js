@@ -1,10 +1,11 @@
+import { mensagemDeErro } from "../core/errors.js";
 
 import { openModal, closeModal, openConfirmModal, confirmar } from "../ui/modal.js";
 
 import { supabase }
 from "../core/supabase.js"
 
-import { toast }
+import { toast, toastErro }
 from "../ui/toast.js"
 
 import { gerarPdf }
@@ -348,7 +349,7 @@ async function renderComissoesPanel() {
     }</tbody></table><p class="view-hint">Aplicar = profissional do horário. Vendeu = quem fechou (campo Quem vendeu). Sem esse campo, os dois coincidem. Comissão no recebido (quem aplica): <strong>${brl(total)}</strong>${totalAberto > 0.009 ? ` · em aberto ${brl(totalAberto)}` : ""}. O sistema não paga sozinho.</p>`
   } catch (err) {
     console.warn("[COMISSOES]", err)
-    listEl.innerHTML = `<p class="view-hint">${escapeHtml(err?.message || "Não foi possível apurar.")}</p>`
+    listEl.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Não foi possível apurar."))}</p>`
   }
 }
 
@@ -445,7 +446,7 @@ async function renderFechamentoPanel() {
     }
   } catch (err) {
     console.warn("[FECHAMENTO]", err)
-    resumoEl.innerHTML = `<p class="view-hint">${escapeHtml(err?.message || "Não foi possível montar o fechamento.")}</p>`
+    resumoEl.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Não foi possível montar o fechamento."))}</p>`
     abertoEl.innerHTML = ""
   }
 }
@@ -607,7 +608,7 @@ async function renderDreRateio(start, end, fmt) {
     `
   } catch (err) {
     console.warn("[Financeiro] rateio DRE", err)
-    el.innerHTML = `<p class="view-hint">${escapeDre(err.message || "Não carregou o rateio.")}</p>`
+    el.innerHTML = `<p class="view-hint">${escapeDre(mensagemDeErro(err, "Não carregou o rateio."))}</p>`
   }
 }
 
@@ -1214,7 +1215,7 @@ async function openEditModal(id){
       renderFinanceiro()
       toast("Lançamento excluído")
     } catch (e) {
-      toast(e?.message || "Erro ao excluir")
+      toastErro(e, "Erro ao excluir")
     }
   })
   document.getElementById("tipo")?.addEventListener("change", () => {
@@ -1430,7 +1431,7 @@ function bindEditEvents() {
             deleteFinanceiro(id).then(() => {
               renderFinanceiro()
               toast("Lançamento excluído")
-            }).catch((err) => toast(err?.message || "Erro ao excluir"))
+            }).catch((err) => toastErro(err, "Erro ao excluir"))
           }
         }
       })
@@ -1634,7 +1635,7 @@ async function submitNovaConta() {
     renderFinanceiro()
     toast("Conta a pagar criada")
   } catch (e) {
-    toast(e.message || "Erro ao criar conta")
+    toastErro(e, "Erro ao criar conta")
   }
 }
 
@@ -1706,7 +1707,7 @@ async function submitEditConta(id) {
     renderFinanceiro()
     toast("Conta atualizada")
   } catch (e) {
-    toast(e.message || "Erro ao atualizar")
+    toastErro(e, "Erro ao atualizar")
   }
 }
 
@@ -1717,7 +1718,7 @@ function confirmDeleteConta(id) {
       renderFinanceiro()
       toast("Conta excluída")
     } catch (e) {
-      toast(e.message || "Erro ao excluir")
+      toastErro(e, "Erro ao excluir")
     }
   })
 }
@@ -1755,7 +1756,7 @@ async function submitNovaMeta() {
     renderFinanceiro()
     toast("Meta criada")
   } catch (e) {
-    toast(e.message || "Erro ao criar meta")
+    toastErro(e, "Erro ao criar meta")
   }
 }
 
@@ -1795,7 +1796,7 @@ async function submitEditMeta(id) {
     renderFinanceiro()
     toast("Meta atualizada")
   } catch (e) {
-    toast(e.message || "Erro ao atualizar")
+    toastErro(e, "Erro ao atualizar")
   }
 }
 
@@ -1806,7 +1807,7 @@ function confirmDeleteMeta(id) {
       renderFinanceiro()
       toast("Meta excluída")
     } catch (e) {
-      toast(e.message || "Erro ao excluir")
+      toastErro(e, "Erro ao excluir")
     }
   })
 }
@@ -1848,7 +1849,7 @@ async function submitNovaParticipacao() {
     renderFinanceiro()
     toast("Participação criada")
   } catch (e) {
-    toast(e.message || "Erro ao criar participação")
+    toastErro(e, "Erro ao criar participação")
   }
 }
 
@@ -1899,7 +1900,7 @@ async function submitEditParticipacao(id) {
     renderFinanceiro()
     toast("Participação atualizada")
   } catch (e) {
-    toast(e.message || "Erro ao atualizar")
+    toastErro(e, "Erro ao atualizar")
   }
 }
 
@@ -1910,7 +1911,7 @@ function confirmDeleteParticipacao(id) {
       renderFinanceiro()
       toast("Participação excluída")
     } catch (e) {
-      toast(e.message || "Erro ao excluir")
+      toastErro(e, "Erro ao excluir")
     }
   })
 }
@@ -1979,7 +1980,7 @@ function openImportarExtratoModal() {
             `
           }
         } catch (e) {
-          erroEl.textContent = e.message || "Erro ao ler o arquivo."
+          erroEl.textContent = mensagemDeErro(e, "Erro ao ler o arquivo.")
           erroEl.classList.remove("hidden")
         }
       }
@@ -2002,7 +2003,7 @@ async function submitImportacaoExtrato() {
     renderFinanceiro()
     toast(` ${inseridas} transação(ões) importada(s). Aparecem em cor diferente; você pode editar a descrição quando quiser.`)
   } catch (e) {
-    toast(e.message || "Erro ao importar.")
+    toastErro(e, "Erro ao importar.")
   }
 }
 
@@ -2102,7 +2103,7 @@ async function submitVincularConta() {
     renderFinanceiro()
     toast("Conta vinculada. Configure o webhook para receber transações em tempo real.")
   } catch (e) {
-    toast(e.message || "Erro ao vincular.")
+    toastErro(e, "Erro ao vincular.")
   }
 }
 
@@ -2113,7 +2114,7 @@ function confirmDesvincularConta(id) {
       renderFinanceiro()
       toast("Conta desvinculada.")
     } catch (e) {
-      toast(e.message || "Erro ao desvincular.")
+      toastErro(e, "Erro ao desvincular.")
     }
   })
 }

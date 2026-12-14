@@ -7,7 +7,7 @@
 import { supabase } from "../core/supabase.js";
 import { navigate } from "../core/spa.js";
 import { tornarSelectBuscavel } from "../ui/busca-select.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { getClientes, getClientById } from "../services/clientes.service.js";
 import {
   listFuncoes,
@@ -844,7 +844,7 @@ export async function init() {
             toast("Campo removido.");
             await renderFichaCampos(slug);
           } catch (e) {
-            toast(e.message || "Erro ao remover.");
+            toastErro(e, "Erro ao remover.");
           }
         });
       });
@@ -918,7 +918,7 @@ export async function init() {
         toast("Campo adicionado. Ele já aparece na ficha.");
         await renderFichaCampos(slug);
       } catch (e) {
-        toast(e.message || "Erro ao adicionar campo.");
+        toastErro(e, "Erro ao adicionar campo.");
       }
     });
   }
@@ -1471,7 +1471,7 @@ export async function init() {
             toast("Resumo de resultado salvo no registro 'Depois'.");
           } catch (e) {
             console.error("[ANAMNESE] updateResultadoResumo", e);
-            toast(e.message || "Erro ao salvar resumo de resultado.");
+            toastErro(e, "Erro ao salvar resumo de resultado.");
           }
         });
       }
@@ -1712,8 +1712,7 @@ export async function init() {
       await loadRegistros();
     } catch (e) {
       console.error("[ANAMNESE] createRegistro", e);
-      const msg = e?.message || e?.error_description || "Erro ao salvar.";
-      toast(msg.length > 80 ? msg.slice(0, 80) + "…" : msg, "error");
+      toastErro(e, "Erro ao salvar.", "error");
     }
   });
 }

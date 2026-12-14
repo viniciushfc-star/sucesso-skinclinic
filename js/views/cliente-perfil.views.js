@@ -1,4 +1,4 @@
-import { avisoConfiguracao } from "../core/errors.js";
+import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { getClientById, marcarCadastroVisto, getOtherClientWithSameCpf, updateClient, updateClientState, uploadClientPhoto, createClientPortalSession, applyRelacaoComercial, CLIENT_STATES } from "../services/clientes.service.js";
 import { getEventsByClient, createClientEvent } from "../services/client-events.service.js";
 import { getSkincareRotinaByClient, upsertSkincareRotina, liberarSkincareRotina } from "../services/skincare-rotina.service.js";
@@ -62,7 +62,7 @@ import { isLgpdClientId } from "../utils/lgpd-titular.js";
 import { checkPermission } from "../core/permissions.js";
 import { getActiveOrg, getOrgMembers } from "../core/org.js";
 import { openModal, closeModal, openConfirmModal, ligarRotulos, confirmar } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { navigate } from "../core/spa.js";
 import { relacaoComercialLabel } from "../utils/cliente-relacao.js";
 import { normalizePosse, labelPosse, eRepresentacao } from "../utils/produto-posse.js";
@@ -1255,7 +1255,7 @@ function bindEvolutionPhotoDeletes(clientId) {
         updateCompararFotosWrap(photos);
         await refreshEvolutionPhotosUi(clientId);
       } catch (err) {
-        toast(err?.message || "Erro ao excluir.");
+        toastErro(err, "Erro ao excluir.");
       }
     };
   });
@@ -1501,7 +1501,7 @@ function sqlOrcamentoHint(err) {
   if (/orcamentos|42P01|PGRST205|schema cache|does not exist/i.test(msg)) {
     return avisoConfiguracao("Orçamentos: falta supabase-orcamentos-colar.sql. " + msg);
   }
-  return msg || "Erro no orçamento.";
+  return mensagemDeErro(err, "Erro no orçamento.");
 }
 
 function openOrcamentoModal(client, proceduresList) {
@@ -1794,7 +1794,7 @@ function oferecerAgendaAposAceite(client, packages, proceduresList) {
         sessionStorage.setItem("agendaDefaultDate", slots[0].data);
         navigate("agenda");
       } catch (err) {
-        toast(err.message || "Não foi possível agendar.");
+        toastErro(err, "Não foi possível agendar.");
         return false;
       }
     }
@@ -1982,7 +1982,7 @@ function openVenderPacoteModal(client, proceduresList = []) {
         sessionStorage.setItem("clientePerfilOpenTab", "pacotes");
         await init();
       } catch (err) {
-        toast(err?.message || "Não foi possível registrar o pacote.");
+        toastErro(err, "Não foi possível registrar o pacote.");
       }
     }
   );
@@ -2038,7 +2038,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       toast("Plano na coluna combinado. Horário continua opcional.");
       await init();
     } catch (err) {
-      toast(err?.message || "Não foi possível gravar o plano na ficha.");
+      toastErro(err, "Não foi possível gravar o plano na ficha.");
     }
   });
   document.getElementById("btnCicloCriarPlano")?.addEventListener("click", () => {
@@ -2071,7 +2071,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       await exportTitularJson(client.id);
       toast("Arquivo do titular baixado.");
     } catch (err) {
-      toast(err?.message || "Não foi possível exportar.");
+      toastErro(err, "Não foi possível exportar.");
     }
   });
   document.getElementById("btnLgpdErase")?.addEventListener("click", () => {
@@ -2093,7 +2093,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
           sessionStorage.removeItem("clientePerfilId");
           navigate("clientes");
         } catch (err) {
-          toast(err?.message || "Não foi possível excluir.");
+          toastErro(err, "Não foi possível excluir.");
         }
       }
     );
@@ -2170,7 +2170,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         );
       } catch (err) {
         console.error(err);
-        toast(err?.message || "Erro ao adicionar foto.");
+        toastErro(err, "Erro ao adicionar foto.");
       }
       if (btn) btn.disabled = false;
     });
@@ -2189,7 +2189,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         toast(on ? "WhatsApp liberado. Continua só no clique." : "Silêncio gravado. Lembrete automático não manda WhatsApp.");
         init();
       } catch (err) {
-        toast(err.message || "Não atualizou o silêncio.");
+        toastErro(err, "Não atualizou o silêncio.");
       }
     });
   }
@@ -2214,7 +2214,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       console.error(err);
       const msg = err?.message || "Erro ao gerar link";
       const hint = (msg.includes("rota") || msg.includes("Servidor") || msg.includes("404")) ? " Tente novamente ou acesse Configurações." : "";
-      toast(msg + hint, "error");
+      toast(mensagemDeErro(err, "Erro ao gerar link.") + hint, "error");
     }
   });
 
@@ -2414,7 +2414,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       mostrarPreviewIa(texto, rotuloFonteIa(payload));
       toast("Sugestão da IA abaixo do campo. Use ou descarte. Nada foi gravado.");
     } catch (err) {
-      toast(err?.message || "Não foi possível sugerir com IA.");
+      toastErro(err, "Não foi possível sugerir com IA.");
     } finally {
       if (btn) btn.disabled = false;
     }
@@ -2501,7 +2501,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
       renderPerfil(currentClient, events, canEditClient, skincareRotina, protocolos, aplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther);
     } catch (err) {
       console.error(err);
-      toast(err?.message || "Erro ao registrar");
+      toastErro(err, "Erro ao registrar");
     }
   });
 
@@ -2529,7 +2529,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         document.querySelector(".tab-btn[data-tab=\"rotina-skincare\"]")?.click();
       } catch (err) {
         console.error(err);
-        toast(err?.message || "Erro ao salvar rotina");
+        toastErro(err, "Erro ao salvar rotina");
       }
     });
     document.getElementById("btnLiberarRotinaSkincare")?.addEventListener("click", async () => {
@@ -2555,7 +2555,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         document.querySelector(".tab-btn[data-tab=\"rotina-skincare\"]")?.click();
       } catch (err) {
         console.error(err);
-        toast(err?.message || "Erro ao liberar rotina");
+        toastErro(err, "Erro ao liberar rotina");
       }
     });
     document.getElementById("btnGerarRotinaIA")?.addEventListener("click", () => {
@@ -2588,7 +2588,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         document.getElementById("estudoCasoAnalisePelePerfil").value = "";
         document.getElementById("estudoCasoNSessoesPerfil").value = "";
       } catch (err) {
-        toast(err?.message || "Erro ao registrar", "error");
+        toastErro(err, "Erro ao registrar", "error");
       }
     });
   }
@@ -2623,7 +2623,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         renderPerfil(currentClient, events, canEditClient, skincareRotina, protocolos, aplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther);
       } catch (err) {
         console.error(err);
-        toast(err?.message || "Erro ao atualizar estado");
+        toastErro(err, "Erro ao atualizar estado");
       }
     });
   });
@@ -2658,7 +2658,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
     } catch (e) {
       const msg = e?.message || "Erro ao gerar link";
       const hint = (msg.includes("rota") || msg.includes("Servidor") || msg.includes("404")) ? " Tente novamente ou acesse Configurações." : "";
-      toast(msg + hint, "error");
+      toast(mensagemDeErro(e, "Erro ao gerar link.") + hint, "error");
     }
   });
 
@@ -2694,7 +2694,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
           currentClient = { ...currentClient, consent_terms_accepted_at: new Date().toISOString(), consent_image_use: imageUse, consent_terms_version: "v1", consent_signed_name: nome, consent_signature_method: "presencial_digital" };
           renderPerfil(currentClient, events, canEdit, skincareRotina, protocolos, protocolosAplicados, registrosAnamnese, cachedEvolutionPhotos, cachedProceduresList, cachedProdutosEstoque, null);
         } catch (e) {
-          toast(e?.message || "Erro ao salvar");
+          toastErro(e, "Erro ao salvar");
         }
       }
     );
@@ -2729,7 +2729,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
           currentClient = { ...currentClient, consent_terms_accepted_at: dateIso, consent_image_use: imageUse, consent_terms_version: "v1", consent_signature_method: "papel" };
           renderPerfil(currentClient, events, canEdit, skincareRotina, protocolos, protocolosAplicados, registrosAnamnese, cachedEvolutionPhotos, cachedProceduresList, cachedProdutosEstoque, null);
         } catch (e) {
-          toast(e?.message || "Erro ao salvar");
+          toastErro(e, "Erro ao salvar");
         }
       }
     );
@@ -2881,7 +2881,7 @@ function openEditModal(client) {
         renderPerfil(currentClient, events, canEditClient, skincareRotina, protocolos, aplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther);
       } catch (err) {
         console.error(err);
-        toast(err?.message || "Erro ao atualizar cliente");
+        toastErro(err, "Erro ao atualizar cliente");
       }
     },
     fecharCameraEdit
@@ -2927,7 +2927,7 @@ function openCombinadoModal(client) {
         sessionStorage.setItem("clientePerfilOpenTab", "historico");
         await init();
       } catch (err) {
-        toast(err?.message || "Erro ao gravar.");
+        toastErro(err, "Erro ao gravar.");
       }
     }
   );
@@ -2969,7 +2969,7 @@ function openEventModal(client) {
         await init();
       } catch (err) {
         console.error(err);
-        toast(err?.message || "Erro ao registrar evento");
+        toastErro(err, "Erro ao registrar evento");
       }
     }
   );

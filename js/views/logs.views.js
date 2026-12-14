@@ -1,7 +1,7 @@
 import { avisoConfiguracao } from "../core/errors.js";
 import { supabase } from "../core/supabase.js";
 import { withOrg, getActiveOrg } from "../core/org.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { checkPermission } from "../core/permissions.js";
 import { redirect } from "../core/base-path.js";
 import { apiFetch } from "../core/api-fetch.js";
@@ -339,7 +339,7 @@ async function acknowledgeLog(auditId) {
     renderLogs();
   } catch (err) {
     console.error("[LOGS] acknowledge", err);
-    toast(err?.message || "Erro ao registrar ok");
+    toastErro(err, "Erro ao registrar ok");
   }
 }
 
@@ -361,7 +361,7 @@ async function toggleStar(auditId, currentStarred) {
     renderLogs();
   } catch (err) {
     console.error("[LOGS] toggleStar", err);
-    toast(err?.message || "Erro ao atualizar estrela");
+    toastErro(err, "Erro ao atualizar estrela");
   }
 }
 

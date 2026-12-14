@@ -1,4 +1,4 @@
-import { userFacingError } from "../core/errors.js";
+import { userFacingError, mensagemDeErro } from "../core/errors.js";
 
 let container;
 
@@ -48,4 +48,12 @@ export function toast(
   t.classList.remove("show");
   setTimeout(()=>t.remove(),300);
  }, time);
+}
+
+/**
+ * Mostra um erro em português simples (o que aconteceu e o que fazer), nunca o texto técnico cru.
+ * `contexto` é a frase usada quando o erro não diz nada útil (ex.: "Não foi possível salvar.").
+ */
+export function toastErro(err, contexto, type = "info", time = 3000) {
+ toast(mensagemDeErro(err, contexto), type, time);
 }

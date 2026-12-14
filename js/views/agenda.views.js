@@ -2,7 +2,7 @@
    IMPORTS
 ===================== */
 
-import { avisoConfiguracao, mensagemParaTela } from "../core/errors.js";
+import { avisoConfiguracao, mensagemParaTela, mensagemDeErro } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js"
 import { openModal, closeModal, openConfirmModal, confirmar }
 from "../ui/modal.js"
@@ -11,7 +11,7 @@ import { supabase }
 from "../core/supabase.js"
 
 import { tornarSelectBuscavel, normalizarBusca } from "../ui/busca-select.js"
-import { toast }
+import { toast, toastErro }
 from "../ui/toast.js"
 
 import { sendWhatsapp }
@@ -526,7 +526,7 @@ async function openBloqueioModal({ date, hora } = {}) {
         renderCalendarAndDay()
       } catch (e) {
         console.error("[AGENDA] bloqueio", e)
-        toast(e?.message?.includes("supabase-agenda-bloqueio") ? e.message : "Não foi possível bloquear o horário.")
+        toastErro(e, "Não foi possível bloquear o horário.")
       }
     },
     null,
@@ -1100,7 +1100,7 @@ function bindAgendaEsperaWa(scope) {
         })
         toast("WhatsApp aberto. Confira antes de enviar.")
       } catch (e) {
-        toast(e?.message || "Não foi possível abrir o WhatsApp.")
+        toastErro(e, "Não foi possível abrir o WhatsApp.")
       }
     })
   })
@@ -1631,7 +1631,7 @@ async function openCreateModal(opts = {}){
   })
  } catch (err) {
   console.error("[AGENDA] abrir novo horário", err)
-  toast(err?.message || "Não foi possível abrir o agendamento.")
+  toastErro(err, "Não foi possível abrir o agendamento.")
  }
 }
 
@@ -1667,7 +1667,7 @@ function bindAgendaCadastroRapido(clienteSelect) {
       clienteSelect.dispatchEvent(new Event("change"))
       toast("Paciente cadastrado. Confira o horário e salve.")
     } catch (err) {
-      toast(err?.message || "Não foi possível cadastrar.")
+      toastErro(err, "Não foi possível cadastrar.")
     }
   })
 }
@@ -2023,7 +2023,7 @@ async function openSlotPanel(id){
           toast(avisoConfiguracao("Sala de espera: falta supabase-sala-espera-colar.sql. " + msg))
           return
         }
-        toast(msg || "Não foi possível atualizar a espera.")
+        toastErro(err, "Não foi possível atualizar a espera.")
       }
     }
   }
@@ -2094,7 +2094,7 @@ async function openEditModal(id){
   })
  }catch(err){
   console.error("[AGENDA] erro edit", err)
-  toast(err?.message || "Não foi possível abrir o agendamento.")
+  toastErro(err, "Não foi possível abrir o agendamento.")
  }
 }
 
@@ -2121,7 +2121,7 @@ async function cancelarHorarioComEspera(item) {
       toast("O cancelamento precisa da coluna cancelled_at na agenda. Confira o SQL de confirmação.")
       return
     }
-    toast(msg || "Não foi possível cancelar.")
+    toastErro(err, "Não foi possível cancelar.")
     return
   }
   occupyProfessionalCalendar(item.id, "release").catch(() => {})
@@ -2761,7 +2761,7 @@ async function openPassoPagamento(item, { podeFinanceiro = true, produtos = null
         ? t("Vale de {proc}: desconta {valor}.", { proc: r.procedimento || t("procedimento"), valor: dinheiroSemMilhar(r.desconto) })
         : t("Saldo {saldo}: desconta {valor} e sobram {resto}.", { saldo: dinheiroSemMilhar(r.saldo), valor: dinheiroSemMilhar(r.desconto), resto: dinheiroSemMilhar(r.saldo_depois) })
     } catch (err) {
-      if (info) info.textContent = err.message
+      if (info) info.textContent = mensagemDeErro(err)
     }
     atualizarConta()
   })
@@ -2926,7 +2926,7 @@ function oferecerCombinadoAposBaixa(item, sessoesRestantes) {
           await createClientEvent({ client_id: clientId, ...payload })
           toast("Combinado no prontuário.")
         } catch (e) {
-          toast(e?.message || "Não foi possível gravar o combinado.")
+          toastErro(e, "Não foi possível gravar o combinado.")
         }
       }
       closeModal()
@@ -3229,7 +3229,7 @@ async function createAgenda(){
  }catch(err){
 
   console.error("[AGENDA] erro create", err)
-  toast(err?.message || "Erro ao criar o horário.")
+  toastErro(err, "Erro ao criar o horário.")
  }
 }
 

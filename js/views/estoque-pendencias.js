@@ -2,7 +2,7 @@
  * Estoque: conferência de nomes na entrada ("é o mesmo produto?") e painel
  * "Pendências do estoque" (produtos que podem ser o mesmo + validade/lote faltando).
  */
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { perguntar } from "../ui/pergunta.js";
 import {
   classificarNomeEntrada,
@@ -82,7 +82,7 @@ export async function conferirNomesAntesDeSalvar(itens) {
     } catch (err) {
       // Sem o SQL novo: a escolha vale para esta entrada, só não fica lembrada.
       if (resp.startsWith("mesmo:")) item.produto_nome = c.candidatos[Number(resp.slice(6))].produto.nome;
-      toast(err?.message || "A escolha valeu para esta entrada, mas não ficou lembrada.");
+      toastErro(err, "A escolha valeu para esta entrada, mas não ficou lembrada.");
     }
   }
   return true;
@@ -178,7 +178,7 @@ export async function montarPendenciasEstoque(el, { aoMudar } = {}) {
         toast(`Produtos juntados em “${manter.nome}” (${r?.entradas ?? 0} entradas, ${r?.baixas ?? 0} baixas).`);
         await recarregar();
       } catch (err) {
-        toast(err?.message || "Não foi possível juntar agora.");
+        toastErro(err, "Não foi possível juntar agora.");
       }
     });
     li.querySelector('[data-acao="diferentes"]').addEventListener("click", async () => {
@@ -187,7 +187,7 @@ export async function montarPendenciasEstoque(el, { aoMudar } = {}) {
         toast("Certo: são produtos diferentes. Não vamos perguntar de novo.");
         await recarregar();
       } catch (err) {
-        toast(err?.message || "Não foi possível salvar agora.");
+        toastErro(err, "Não foi possível salvar agora.");
       }
     });
   });
@@ -202,7 +202,7 @@ export async function montarPendenciasEstoque(el, { aoMudar } = {}) {
         toast("Validade e lote salvos.");
         await recarregar();
       } catch (err) {
-        toast(err?.message || "Não foi possível salvar agora.");
+        toastErro(err, "Não foi possível salvar agora.");
       }
     });
     li.querySelector('[data-acao="sem-validade"]')?.addEventListener("click", async () => {
@@ -211,7 +211,7 @@ export async function montarPendenciasEstoque(el, { aoMudar } = {}) {
         toast(`“${e.produto.nome}” marcado como sem validade.`);
         await recarregar();
       } catch (err) {
-        toast(err?.message || "Não foi possível salvar agora.");
+        toastErro(err, "Não foi possível salvar agora.");
       }
     });
   });

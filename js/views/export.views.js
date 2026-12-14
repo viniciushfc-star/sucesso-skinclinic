@@ -21,9 +21,9 @@ import { listProcedures } from "../services/procedimentos.service.js";
 import { getOrgMembers } from "../core/org.js";
 import { toCSV } from "../utils/csv.js";
 import { relatorioContadorToReadable } from "../utils/contador-report.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { openConfirmModal, confirmar } from "../ui/modal.js";
-import { userFacingError } from "../core/errors.js";
+import { userFacingError, mensagemDeErro } from "../core/errors.js";
 import { textoConfirmarImportacao, textoErroPlanilha } from "../utils/import-ritmo.js";
 
 let pendingImportFile = null;
@@ -187,7 +187,7 @@ async function baixarRelatorioContadorPdf() {
     toast("PDF baixado!");
   } catch (err) {
     console.error("[EXPORT] contador pdf", err);
-    toast(err?.message || "Erro ao gerar PDF.");
+    toastErro(err, "Erro ao gerar PDF.");
   }
 }
 
@@ -212,7 +212,7 @@ async function baixarRelatorioContadorWord() {
     toast("Word baixado!");
   } catch (err) {
     console.error("[EXPORT] contador word", err);
-    toast(err?.message || "Erro ao gerar Word.");
+    toastErro(err, "Erro ao gerar Word.");
   }
 }
 
@@ -278,7 +278,7 @@ async function gerarRelatorioProcedimentos() {
   } catch (e) {
     console.error("[RELATORIO-PROC]", e);
     resultEl.classList.remove("hidden");
-    resultEl.innerHTML = "<p class=\"import-result-err\">" + (e.message || "Erro ao gerar relatório.").replace(/</g, "&lt;") + "</p>";
+    resultEl.innerHTML = "<p class=\"import-result-err\">" + mensagemDeErro(e, "Erro ao gerar relatório.").replace(/</g, "&lt;") + "</p>";
   }
 }
 

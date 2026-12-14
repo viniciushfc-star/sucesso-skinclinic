@@ -29,7 +29,7 @@ import { getCockpitSnapshot, getCockpitMesSnapshot } from "../services/cockpit.s
 import { textoContextoReuniao, diaCalmoHoje } from "../utils/reuniao-hoje.js"
 import { chaveSessaoFecharDia, payloadAuditoriaFecharDia } from "../utils/fechar-dia.js"
 import { audit } from "../services/audit.service.js"
-import { toast } from "../ui/toast.js"
+import { toast, toastErro } from "../ui/toast.js"
 import { getSetupProgress } from "../services/setup-progress.service.js"
 import { proximoPassoSetup } from "../utils/golden-flow.js"
 import { navigate } from "../core/spa.js"
@@ -770,7 +770,7 @@ function renderFecharDia(resumo, lembretes = []) {
       renderFecharDia(lastFecharDia, lembretes)
     } catch (err) {
       console.warn("[FECHAR-DIA]", err)
-      toast(err?.message || "Não foi possível registrar o fechamento.", "error")
+      toastErro(err, "Não foi possível registrar o fechamento.", "error")
     }
   })
 }

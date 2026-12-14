@@ -16,7 +16,7 @@ import {
   marcarPublicado,
   processarAgendadosVencidos
 } from "../services/conteudo-calendario.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { dataHora as fmtDataHora } from "../utils/formato.js";
 
@@ -91,7 +91,7 @@ async function renderList() {
     });
   } catch (err) {
     console.error("[CALENDARIO]", err);
-    toast(err.message || "Erro ao carregar calendário.");
+    toastErro(err, "Erro ao carregar calendário.");
     listEl.innerHTML = '<p class="calendario-conteudo-empty">Erro ao carregar.</p>';
   }
 }
@@ -185,7 +185,7 @@ async function handleAction(action, id) {
     }
   } catch (err) {
     console.error("[CALENDARIO]", err);
-    toast(err.message || "Erro na ação.");
+    toastErro(err, "Erro na ação.");
   }
 }
 
@@ -238,7 +238,7 @@ function openFormModal(editId = null, prefillConteudo = null) {
       if (tituloEl) tituloEl.value = item.titulo || "";
       if (conteudoEl) conteudoEl.value = item.conteudo || "";
       if (canalEl) canalEl.value = item.canal || "geral";
-    }).catch((e) => toast(e.message));
+    }).catch((e) => toastErro(e));
   }
 }
 

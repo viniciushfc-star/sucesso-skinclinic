@@ -4,17 +4,30 @@
 
 const HTTP_PT = {
   400: "O pedido não pôde ser aceito. Falta algum dado ou o formato não serve.",
-  401: "Sua sessão acabou. Entre de novo para continuar.",
+  401: "Sua sessão expirou. Entre de novo.",
   403: "Este perfil não pode fazer isso. Peça à administradora se precisar.",
   404: "Não encontramos isso. Pode ter sido removido ou o endereço mudou.",
-  408: "A espera passou do tempo. Tente de novo.",
+  408: "Demorou demais para responder. Tente de novo em instantes.",
   409: "Isso já existe ou está em conflito com outro registro.",
   422: "Algum campo está inválido. Confira o que foi preenchido.",
   429: "Muitas tentativas seguidas. Espere um minuto e tente de novo.",
   500: "O servidor falhou agora. Tente de novo em instantes.",
   502: "O servidor não respondeu direito. Tente de novo em instantes.",
   503: "O serviço está temporariamente fora. Tente de novo em instantes.",
-  504: "O servidor demorou demais. Tente de novo em instantes.",
+  504: "Demorou demais para responder. Tente de novo em instantes.",
+};
+
+/** Frases curtas que dizem o que aconteceu e o que fazer (também em js/i18n/textos.js). */
+export const ERRO_PT = {
+  rede: "Sem internet. Confira a conexão e tente de novo.",
+  permissao: "Você não tem permissão para isso. Peça à dona da clínica.",
+  sessao: "Sua sessão expirou. Entre de novo.",
+  bancoDesatualizado: "O banco precisa de uma atualização. Avise o suporte.",
+  duplicado: "Isso já está cadastrado. Confira se não é repetido.",
+  ligado: "Esse item está ligado a outro registro. Apague ou troque o outro primeiro.",
+  demora: "Demorou demais para responder. Tente de novo em instantes.",
+  servidor: "O sistema teve um problema agora. Tente de novo em alguns minutos.",
+  generico: "Não foi possível concluir. Tente de novo.",
 };
 
 function textoDe(err) {
@@ -52,7 +65,15 @@ function soCodigoTecnico(raw) {
   if (/^[a-z][a-z0-9_]{2,48}$/i.test(t) && /_/.test(t)) return true;
   if (/permission denied|jwt expired|not authorized|row-level security|failed to fetch/i.test(t)) return true;
   if (/^[A-Z][A-Z0-9_]{2,40}$/.test(t)) return true;
+  if (pareceIngles(t)) return true;
   return false;
+}
+
+/** Mensagem crua em inglês (do navegador, do banco ou de uma biblioteca): a clínica não deve ver. */
+function pareceIngles(t) {
+  if (/[áàãâéêíóôõúçÁÀÃÂÉÊÍÓÔÕÚÇ]/.test(t)) return false;
+  if (/\b(de|do|da|dos|das|para|com|nao|um|uma|seu|sua|ao|no|na|em|ou|por|tente|confira|preencha|erro)\b/i.test(t)) return false;
+  return /\b(the|is|are|not|of|for|failed|invalid|cannot|could|unable|error|unexpected|undefined|null|token|reading|function|violates|denied|exist|exists|missing|request|response|aborted|timeout)\b/i.test(t);
 }
 
 /** O que a clínica vê quando falta algo no banco ou na instalação (o detalhe vai só para o console). */
@@ -79,10 +100,20 @@ export function mensagemParaTela(err, fallback) {
  * @param {unknown} err
  * @param {string} [fallback]
  */
-export function userFacingError(err, fallback = "Não foi possível concluir. Tente de novo.") {
+export function userFacingError(err, fallback = ERRO_PT.generico) {
   const msg = traduzirErro(err, fallback);
   if (ehDetalheTecnico(msg)) return avisoConfiguracao(textoDe(err) || msg);
   return msg;
+}
+
+/**
+ * A função comum das telas: frase em português simples dizendo o que aconteceu e o que fazer.
+ * `contexto` é a frase usada quando o erro não diz nada útil (ex.: "Não foi possível salvar.").
+ * @param {unknown} err
+ * @param {string} [contexto]
+ */
+export function mensagemDeErro(err, contexto) {
+  return userFacingError(err, contexto || ERRO_PT.generico);
 }
 
 function traduzirErro(err, fallback) {
@@ -125,29 +156,43 @@ function traduzirErro(err, fallback) {
   if (s.includes("redirect") && (s.includes("not allowed") || s.includes("whitelist") || s.includes("allow"))) {
     return "URL de retorno não autorizada. Em Authentication → URL Configuration, inclua https://skinclinic-one.vercel.app/** e /new-password.html";
   }
-  if (s.includes("failed to fetch") || s.includes("networkerror") || s.includes("load failed") || s.includes("network request failed")) {
-    return "Falha de conexão. Verifique a internet e tente de novo.";
+  if (
+    s.includes("failed to fetch") || s.includes("networkerror") || s.includes("load failed") ||
+    s.includes("network request failed") || s.includes("err_internet_disconnected")
+  ) {
+    return ERRO_PT.rede;
   }
-  if (s.includes("jwt expired") || s.includes("invalid jwt") || s.includes("session") && s.includes("expired")) {
-    return HTTP_PT[401];
+  if (s.includes("jwt expired") || s.includes("invalid jwt") || code === "PGRST301" || code === "PGRST303" || (s.includes("session") && s.includes("expired"))) {
+    return ERRO_PT.sessao;
   }
   if (code === "42501" || s.includes("row-level security") || /\brls\b/.test(s) || s.includes("permission denied for")) {
-    return "O banco recusou a operação. Confira se você entrou na clínica certa e se tem permissão para isso.";
+    return ERRO_PT.permissao;
+  }
+  if (
+    code === "57014" || err?.name === "AbortError" || err?.name === "TimeoutError" ||
+    s.includes("timed out") || s.includes("timeout") || status === 408 || status === 504
+  ) {
+    return ERRO_PT.demora;
   }
   if (code === "PGRST116" || s.includes("pgrst116") || s.includes("cannot coerce the result to a single json object")) {
     return "Nada foi salvo. Confira se você tem permissão de editar nesta clínica.";
   }
+  if (
+    code === "PGRST204" || code === "42703" ||
+    (s.includes("could not find the") && s.includes("column")) ||
+    (s.includes("column") && s.includes("does not exist"))
+  ) {
+    if (typeof console !== "undefined") console.warn("[SkinClinic · banco desatualizado]", raw || code);
+    return ERRO_PT.bancoDesatualizado;
+  }
   if (code === "PGRST205" || code === "42P01" || s.includes("pgrst205") || s.includes("42p01") || s.includes("schema cache") || s.includes("could not find the table")) {
     return "Falta uma tabela no banco. Cole o SQL correspondente no Editor SQL do Supabase.";
   }
-  if (code === "PGRST204" || (s.includes("could not find the") && s.includes("column"))) {
-    return "Falta uma coluna no banco. O SQL desta funcionalidade ainda não foi colado.";
-  }
   if (code === "23505" || s.includes("duplicate")) {
-    return "Já existe um registro com esses dados.";
+    return ERRO_PT.duplicado;
   }
-  if (code === "23503") {
-    return "Esse registro está ligado a outro. Não dá para apagar assim.";
+  if (code === "23503" || s.includes("foreign key")) {
+    return ERRO_PT.ligado;
   }
   if (code === "23514" || s.includes("check constraint")) {
     if (s.includes("role")) {
@@ -166,6 +211,7 @@ function traduzirErro(err, fallback) {
   }
 
   if (HTTP_PT[status]) return HTTP_PT[status];
+  if (status >= 500) return ERRO_PT.servidor;
 
   if (raw && !soCodigoTecnico(raw)) return raw;
   return fallback;

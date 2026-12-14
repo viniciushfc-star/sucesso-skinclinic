@@ -11,7 +11,7 @@ import { perguntarCopiloto } from "../services/copiloto.service.js"
 import { supabase } from "../core/supabase.js"
 import { getActiveOrg } from "../core/org.js"
 
-import { toast } from "../ui/toast.js"
+import { toast, toastErro } from "../ui/toast.js"
 import { navigate } from "../core/spa.js"
 import { destinoAviso } from "../utils/avisos-clinica.js"
 import { truncarPerguntaCopiloto, explicarFichaLocal, respostaLocalCopiloto } from "../utils/copiloto-coeso.js"
@@ -327,7 +327,7 @@ export async function renderNotificacoes(){
    await getNotificacoes()
 
   if(error){
-   toast(error.message)
+   toastErro(error)
    return
   }
 

@@ -3,7 +3,7 @@ import {
  createAssinatura
 } from "../services/payments.service.js"
 
-import { toast }
+import { toast, toastErro }
 from "../ui/toast.js"
 
 /* =====================
@@ -35,7 +35,7 @@ export async function renderPlanos(){
    await getPlanos()
 
   if(error){
-   toast(error.message)
+   toastErro(error)
    return
   }
 

@@ -16,7 +16,7 @@ import { linkCadastro, textoWhatsCadastro } from "../utils/cadastro-publico.js";
 import { getOrganizationProfile, updateOrganizationProfile, uploadOrgLogo } from "../services/organization-profile.service.js";
 import { listSalas, createSala, updateSala, desativarSala } from "../services/salas.service.js";
 import { buscarCep, maskCepInput, fillAddressFields } from "../utils/cep.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { getActiveOrg } from "../core/org.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
@@ -226,7 +226,7 @@ export async function init() {
         dica.textContent = "Pronto. O logo vai junto quando você salvar.";
         empresaLogoPreview.append(img, dica);
       } catch (err) {
-        toast(err?.message || "Não foi possível abrir esta imagem.");
+        toastErro(err, "Não foi possível abrir esta imagem.");
         empresaLogoFile.value = "";
       }
     }, { signal });
@@ -369,7 +369,7 @@ export async function init() {
                   toast("Sala excluída. Ela não aparecerá mais na agenda.");
                   await refreshSalasCount();
                 } catch (e) {
-                  toast(e?.message || "Erro ao excluir sala");
+                  toastErro(e, "Erro ao excluir sala");
                 }
               }
             );
@@ -383,7 +383,7 @@ export async function init() {
               toast("Sala reativada.");
               await refreshSalasCount();
             } catch (e) {
-              toast(e?.message || "Erro ao reativar sala");
+              toastErro(e, "Erro ao reativar sala");
             }
           });
         });
@@ -448,7 +448,7 @@ export async function init() {
           closeModal();
           await refreshSalasCount();
         } catch (e) {
-          toast(e.message || "Erro ao salvar sala");
+          toastErro(e, "Erro ao salvar sala");
         }
       }
     );
@@ -519,7 +519,7 @@ export async function init() {
       if (secao === "clinica") showResumo();
     } catch (err) {
       console.error("[EMPRESA] erro salvar", err);
-      toast(err.message || "Erro ao salvar");
+      toastErro(err, "Erro ao salvar");
       btnSalvar.textContent = "Salvar";
     } finally {
       btnSalvar.disabled = false;

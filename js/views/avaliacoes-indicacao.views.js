@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Avaliações no Google e indicação com recompensa — telas da equipe.
  *   montarAvaliacoesIndicacao(el)   Configurações › Empresa: configuração e painel.
@@ -10,7 +11,7 @@
 import { confirmar } from "../ui/modal.js";
 import { avaliacoesApi } from "../services/avaliacoes.service.js";
 import { sendWhatsapp } from "../services/whatsapp.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
 import { dinheiro } from "../utils/formato.js";
 import { aplicarCreditosNaBaixa, linkPesquisa, resumoCreditos, textoWhatsPesquisa } from "../utils/avaliacoes-indicacao.js";
@@ -30,7 +31,7 @@ export async function montarAvaliacoesIndicacao(el) {
   try {
     p = await avaliacoesApi("painel");
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   const c = p.config || {};
@@ -99,7 +100,7 @@ export async function montarAvaliacoesIndicacao(el) {
         toast(t("Reclamação marcada como resolvida."));
         montarAvaliacoesIndicacao(el);
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
       }
     }),
   );
@@ -131,7 +132,7 @@ export async function montarAvaliacoesIndicacao(el) {
       toast(t("Configuração salva."));
       montarAvaliacoesIndicacao(el);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
       ev.target.disabled = false;
     }
   });
@@ -207,7 +208,7 @@ export async function registrarCreditoNaBaixa(valorAntes) {
     const r = await avaliacoesApi("usar_creditos", { client_id: e.clientId, agenda_id: e.agendaId, valor: valorAntes });
     return r.desconto > 0 ? ` ${t("Crédito de indicação usado")}: ${fmt(r.desconto)}.` : "";
   } catch (err) {
-    return ` ${t("Crédito")}: ${err.message}`;
+    return ` ${t("Crédito")}: ${mensagemDeErro(err)}`;
   }
 }
 
@@ -252,14 +253,14 @@ export async function pedirAvaliacaoNoClique(item) {
   } catch (err) {
     if (err.motivo === "falta_sql") return false;
     if (err.motivo !== "pedido_recente") {
-      toast(err.message);
+      toastErro(err);
       return true;
     }
     if (!await confirmar(t("Esta paciente já recebeu um pedido de avaliação em {d}. Mandar de novo mesmo assim?", { d: dataBr(err.ultima) }))) return true;
     try {
       r = await avaliacoesApi("pedir_no_clique", { client_id: clientId, agenda_id: item.id || null, forcar: true });
     } catch (e2) {
-      toast(e2.message);
+      toastErro(e2);
       return true;
     }
   }

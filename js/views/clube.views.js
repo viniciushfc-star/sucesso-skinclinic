@@ -6,10 +6,10 @@
  * Mensalidade atrasada só aparece como aviso: nada é bloqueado.
  */
 import { confirmar } from "../ui/modal.js";
-import { mensagemParaTela } from "../core/errors.js";
+import { mensagemParaTela, mensagemDeErro } from "../core/errors.js";
 import { clubeApi, beneficioClube } from "../services/clube.service.js";
 import { listProcedures } from "../services/procedimentos.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { brl, resumoPlano, rotuloStatus, termoAdesao, valorComBeneficio } from "../utils/clube-assinatura.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -30,7 +30,7 @@ export async function montarClube(el) {
   try {
     p = await clubeApi("painel");
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   const procs = await listProcedures(true).catch(() => []);
@@ -87,7 +87,7 @@ function desenharClube(el, p, procs) {
         toast("Assinatura cancelada.");
         montarClube(el);
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
       }
     })
   );
@@ -106,7 +106,7 @@ async function mostrarHistorico(alvo, assinaturaId) {
       ? `<ul>${r.cobrancas.map((c) => `<li>${data(c.pago_em || c.created_at)} · ${brl(c.valor_pago ?? c.valor)} · ${c.status === "pago" ? "paga (já no Financeiro)" : "aguardando"}</li>`).join("")}</ul>`
       : '<p class="view-hint">Nenhuma mensalidade paga ainda.</p>';
   } catch (err) {
-    alvo.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    alvo.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
   }
 }
 
@@ -172,7 +172,7 @@ function formPlano(el, plano, procs, depois) {
       toast(plano ? "Plano salvo." : "Plano criado.");
       depois();
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
       ev.target.disabled = false;
     }
   });
@@ -210,7 +210,7 @@ async function formAssinar(el, client) {
   try {
     planos = ((await clubeApi("painel")).planos || []).filter((p) => p.ativo);
   } catch (err) {
-    alvo.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    alvo.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   if (!planos.length) {
@@ -241,7 +241,7 @@ async function formAssinar(el, client) {
       toast("Adesão gerada. Mostre o QR Code ou envie o link para a paciente.");
       montarClubeFicha(el, client);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
       ev.target.disabled = false;
     }
   });
@@ -273,7 +273,7 @@ function desenharAssinaturaFicha(el, client, a, r) {
       toast("Pagamento simulado: mensalidade no Financeiro.");
       montarClubeFicha(el, client);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
     }
   });
   el.querySelector("#clubeCancelarFicha").addEventListener("click", async () => {
@@ -283,7 +283,7 @@ function desenharAssinaturaFicha(el, client, a, r) {
       toast("Assinatura cancelada.");
       montarClubeFicha(el, client);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
     }
   });
 }
@@ -361,7 +361,7 @@ export async function registrarClubeNaBaixa(valorOriginal) {
     await clubeApi("usar", { client_id: e.clientId, procedure_id: e.procedureId, agenda_id: e.agendaId, tipo: e.usarCredito ? "credito" : "desconto", valor_desconto: r.desconto });
     return e.usarCredito ? " 1 sessão do clube usada." : " Desconto do clube registrado.";
   } catch (err) {
-    return ` Clube: ${err.message}`;
+    return ` Clube: ${mensagemDeErro(err)}`;
   }
 }
 
