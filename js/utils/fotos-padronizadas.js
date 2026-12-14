@@ -243,3 +243,32 @@ export function faixaOlhos(posicao = 0.38) {
   const y = Math.min(0.7, Math.max(0.15, Number(posicao) || 0.38));
   return { y, altura: 0.11 };
 }
+
+/* =========================================================
+   Um lugar só para fotos (ficha, anamnese, agenda)
+========================================================= */
+
+const semAcento = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+
+/**
+ * Procedimento pelo nome (o horário da agenda e a anamnese guardam o nome, a foto guarda o id).
+ * Igual primeiro; depois o nome do horário que começa com o do cadastro (ex.: "Botox — retorno").
+ * @returns {string|null}
+ */
+export function procedimentoIdPorNome(procedures = [], nome = "") {
+  const alvo = semAcento(nome);
+  if (!alvo) return null;
+  const lista = (procedures || []).filter((p) => p && p.id);
+  const nomeDe = (p) => semAcento(p.name ?? p.nome);
+  const igual = lista.find((p) => nomeDe(p) === alvo);
+  if (igual) return igual.id;
+  const comeca = lista
+    .filter((p) => nomeDe(p) && alvo.startsWith(nomeDe(p)))
+    .sort((a, b) => nomeDe(b).length - nomeDe(a).length)[0];
+  return comeca ? comeca.id : null;
+}
+
+/** Tipo da foto: só "antes" ou "depois" (qualquer outra coisa vira "antes"). */
+export function tipoFotoValido(tipo) {
+  return tipo === "depois" ? "depois" : "antes";
+}

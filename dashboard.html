@@ -1976,27 +1976,21 @@
           </div>
             <div class="anamnese-fotos-block" tabindex="0">
             <label>Fotos desta sessão</label>
-            <p class="anamnese-fotos-hint">Na mesma ficha: foto de <strong>antes</strong> e de <strong>depois</strong> do procedimento. Cole do WhatsApp, envie arquivo ou tire foto. O comparativo (quais fotos entram no lado a lado) fica na aba <strong>Antes e depois</strong>.</p>
+            <p class="anamnese-fotos-hint">A <strong>foto guiada</strong> é a mesma câmera da ficha (com ângulo e a foto anterior por cima) e já grava em <strong>Antes e depois</strong> da paciente. Arquivo ou foto colada do WhatsApp também vai para lá quando você salva a ficha. Divulgar só com a autorização de uso da imagem.</p>
             <div class="anamnese-fotos-ad">
               <div class="anamnese-fotos-col" data-momento="antes">
                 <h3 class="anamnese-fotos-col-title">Antes do procedimento</h3>
                 <div class="anamnese-fotos-actions">
+                  <button type="button" class="btn-primary btn-anamnese-camera" data-momento="antes">Tirar foto guiada</button>
                   <input type="file" id="anamneseFotosAntes" accept="image/*" multiple aria-label="Fotos de antes">
-                  <input type="file" id="anamneseFotosAntesCamUser" accept="image/*" capture="user" class="clientes-foto-input" aria-label="Câmera frontal antes">
-                  <input type="file" id="anamneseFotosAntesCamEnv" accept="image/*" capture="environment" class="clientes-foto-input" aria-label="Câmera traseira antes">
-                  <button type="button" class="btn-secondary btn-anamnese-camera" data-momento="antes" data-facing="user">Câmera frontal</button>
-                  <button type="button" class="btn-secondary btn-anamnese-camera" data-momento="antes" data-facing="environment">Câmera traseira</button>
                 </div>
                 <div id="anamneseFotosPreviewAntes" class="anamnese-fotos-preview"></div>
               </div>
               <div class="anamnese-fotos-col" data-momento="depois">
                 <h3 class="anamnese-fotos-col-title">Depois do procedimento</h3>
                 <div class="anamnese-fotos-actions">
+                  <button type="button" class="btn-primary btn-anamnese-camera" data-momento="depois">Tirar foto guiada</button>
                   <input type="file" id="anamneseFotosDepois" accept="image/*" multiple aria-label="Fotos de depois">
-                  <input type="file" id="anamneseFotosDepoisCamUser" accept="image/*" capture="user" class="clientes-foto-input" aria-label="Câmera frontal depois">
-                  <input type="file" id="anamneseFotosDepoisCamEnv" accept="image/*" capture="environment" class="clientes-foto-input" aria-label="Câmera traseira depois">
-                  <button type="button" class="btn-secondary btn-anamnese-camera" data-momento="depois" data-facing="user">Câmera frontal</button>
-                  <button type="button" class="btn-secondary btn-anamnese-camera" data-momento="depois" data-facing="environment">Câmera traseira</button>
                 </div>
                 <div id="anamneseFotosPreviewDepois" class="anamnese-fotos-preview"></div>
               </div>

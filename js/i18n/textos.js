@@ -1236,4 +1236,11 @@ export default [
   ["Demorou demais para responder. Tente de novo em instantes.", "Tardó demasiado en responder. Inténtelo de nuevo en un momento.", "It took too long to respond. Try again in a moment."],
   ["O sistema teve um problema agora. Tente de novo em alguns minutos.", "El sistema tuvo un problema ahora. Inténtelo de nuevo en unos minutos.", "The system had a problem just now. Try again in a few minutes."],
   ["Não foi possível concluir. Tente de novo.", "No se pudo completar. Inténtelo de nuevo.", "Couldn’t finish. Try again."],
+  // ---- Um lugar só para fotos (anamnese e agenda usam a câmera guiada da ficha) ----
+  ["Tirar foto", "Tomar foto", "Take photo"],
+  ["Tirar foto guiada", "Tomar foto guiada", "Take guided photo"],
+  ["Escolha a paciente antes de tirar a foto.", "Elija la paciente antes de tomar la foto.", "Choose the patient before taking the photo."],
+  ["Selecione a paciente antes de tirar a foto.", "Seleccione la paciente antes de tomar la foto.", "Select the patient before taking the photo."],
+  ["Foto gravada em Antes e depois da paciente.", "Foto guardada en Antes y después de la paciente.", "Photo saved to the patient’s Before and after."],
+  ["Fotos desta sessão", "Fotos de esta sesión", "Photos from this session"],
 ];

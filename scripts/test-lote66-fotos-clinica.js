@@ -23,20 +23,14 @@ describe("Lote 66 fotos na clínica", () => {
     assert.match(readFileSync(join(ROOT, "js/views/clientes.views.js"), "utf8"), /htmlClientAvatar\(/);
   });
 
-  it("anamnese e cadastro oferecem frontal e traseira", () => {
+  it("cadastro oferece frontal e traseira; anamnese usa a câmera guiada (que vira a câmera)", () => {
     const view = readFileSync(join(ROOT, "js/views/anamnese.views.js"), "utf8");
     const cad = readFileSync(join(ROOT, "js/utils/cliente-cadastro.js"), "utf8");
     const cam = readFileSync(join(ROOT, "js/utils/camera.js"), "utf8");
     const dash = readFileSync(join(ROOT, "dashboard.html"), "utf8");
-    assert.match(view, /dataset\.facing/);
-    assert.match(view, /anamneseFotosAntesCamUser/);
-    assert.match(view, /anamneseFotosAntesCamEnv/);
-    assert.match(dash, /data-facing="user"/);
-    assert.match(dash, /data-facing="environment"/);
-    assert.match(dash, /capture="user"/);
-    assert.match(dash, /capture="environment"/);
-    assert.match(dash, /Câmera frontal/);
-    assert.match(dash, /Câmera traseira/);
+    // Lote 149: a anamnese passou para a câmera guiada da ficha (um lugar só para fotos).
+    assert.match(view, /abrirCameraGuiadaPaciente\(/);
+    assert.match(dash, /btn-anamnese-camera/);
     assert.match(cad, /btnTirarEnv/);
     assert.match(cad, /Câmera frontal/);
     assert.match(cam, /Usar traseira/);
