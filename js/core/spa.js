@@ -10,6 +10,7 @@ import { getRegiao, t } from "../i18n/index.js";
 import { iniciarIdiomaNaPagina } from "../i18n/iniciar.js";
 import { carregarRegiaoClinica } from "../services/regiao-clinica.service.js";
 import { iniciarBarraCelular, atualizarBarraCelular, marcarBarraAtiva } from "../ui/barra-celular.js";
+import { aplicarMenuPorFuncao } from "../ui/menu-funcao.js";
 
 /** Títulos exibidos no header ao trocar de view */
 const VIEW_TITLES = {
@@ -390,6 +391,8 @@ async function refreshSidebarMenus() {
   initSidebarGroup("inteligenciaWrap", "btnInteligencia", "inteligenciaSubmenu");
   await initMenuAnamneseVisibility();
   await applyCopilotFab();
+  // Menu enxuto por função: só reorganiza o que a permissão já deixou à vista (o resto vai para "Mais").
+  await aplicarMenuPorFuncao().catch((e) => console.warn("[SPA] Menu por função:", e));
   await atualizarBarraCelular().catch(() => {});
 }
 

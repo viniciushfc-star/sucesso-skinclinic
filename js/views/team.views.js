@@ -56,21 +56,41 @@ let showManageMode = false
 export async function init() {
   const fromMaster = !!sessionStorage.getItem("teamShowManage")
   if (fromMaster) sessionStorage.removeItem("teamShowManage")
+  let ehDona = false
   try {
     const role = await getRole()
     showManageMode = role === "master" || role === "gestor"
+    ehDona = role === "master" || role === "admin"
   } catch (_) {
     showManageMode = false
   }
 
+  prepararAbaMenu(ehDona)
   bindUI()
   bindGestaoAbas(document.getElementById("teamAbas"), "team_open_tab", "pessoas")
+  if (ehDona) {
+    import("../ui/menu-funcao-editor.js")
+      .then((m) => m.renderEditorMenuFuncao(document.getElementById("teamMenuFuncaoWrap")))
+      .catch((e) => console.warn("[TEAM] Menu por função:", e))
+  }
   toggleTeamManageUI()
   checkGoogleCalendarCallback()
   await renderTeam()
   renderAfazeres()
   renderTeamPaymentIfMaster()
   renderIndiceCuidado()
+}
+
+/** Aba "Menu" (menu de cada função, relatório de UX item 20): só a dona vê; para os demais a aba some da página. */
+function prepararAbaMenu(ehDona) {
+  const aba = document.getElementById("teamAbaMenu")
+  const painel = document.querySelector('#teamAbas [data-gestao-pane="menu"]')
+  if (ehDona) {
+    aba?.classList.remove("hidden")
+    return
+  }
+  aba?.remove()
+  painel?.remove()
 }
 
 function toggleTeamManageUI() {

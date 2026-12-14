@@ -6458,3 +6458,16 @@ body .barra-folha .barra-folha-acao .sc-ico{ color:var(--sc-teal); }
 body.dark .barra-folha .barra-folha-acao{ background:transparent; color:var(--sc-ink); }
 body.dark .barra-folha .barra-folha-acao .sc-ico{ color:#8fd8dc; }
 body .barra-folha .barra-folha-fechar{ width:100%; min-height:44px; margin:0.25rem 0 0; }
+
+/* ---------- Menu enxuto por função (relatório de UX, item 20) ----------
+   O que não é do dia a dia da função fica atrás do "Mais" (só o que a permissão deixa).
+   A tela aberta continua visível no menu mesmo com o "Mais" fechado. */
+.sidebar:not(.menu-mais-aberto) .sidebar-menu li.menu-item-mais:not(:has(.sidebar-item.active)){ display:none; }
+.sidebar-menu li.menu-mais-wrap{ margin-top:0.25rem; border-top:1px solid rgba(203,213,225,0.15); }
+.menu-funcao-tabela{ width:100%; border-collapse:collapse; font-size:0.95rem; }
+.menu-funcao-tabela th, .menu-funcao-tabela td{ padding:0.45rem 0.5rem; border-bottom:1px solid var(--sc-line, #e2e8f0); text-align:center; }
+.menu-funcao-tabela th:first-child, .menu-funcao-tabela td:first-child{ text-align:left; }
+.menu-funcao-tabela input[type="checkbox"]{ width:20px; height:20px; }
+.menu-funcao-tabela .menu-funcao-sem{ color:var(--sc-muted, #94a3b8); }
+.menu-funcao-tabela-wrap{ overflow-x:auto; }
+.menu-funcao-acoes{ display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem; }
