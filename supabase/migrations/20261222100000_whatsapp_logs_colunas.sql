@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-whatsapp-logs-colunas-colar.sql (entrou no projeto em 2026-12-14).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco.
+-- Aplicado no banco em 2026-12-14 (rodado no SQL Editor).
 -- ============================================================
 -- Registro do WhatsApp: colunas que bancos antigos não têm (achado ao juntar os itens 21–23).
 --   Sem elas, abrir "Chamar de volta" dava erro 400 antes de mostrar as últimas mensagens.
