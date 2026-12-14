@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-aluguel-equipamento-colar.sql (entrou no projeto em 2026-12-13).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco.
+-- Aplicado no banco em 2026-12-14 (rodado no SQL Editor).
 -- ============================================================
 -- Aluguel de equipamento por dia nos procedimentos (achado do tour no navegador).
 --   O app já lê e grava estas colunas (utils/aluguel-dia.js, Procedimentos);
