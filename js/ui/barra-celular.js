@@ -7,6 +7,7 @@ import { checkPermission } from "../core/permissions.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { t } from "../i18n/index.js";
 import { ITENS_BARRA, BARRA_MEDIA, itensVisiveis, acoesVisiveis, itemAtivo } from "../utils/barra-celular.js";
+import { estaNoMenuPrincipal } from "./menu-funcao.js";
 
 let navegar = null;
 let ligada = false;
@@ -56,12 +57,12 @@ export async function atualizarBarraCelular() {
   );
   permissoes = Object.fromEntries(lidas);
 
-  const visiveis = new Set(itensVisiveis(pode).map((i) => i.id));
+  const visiveis = new Set(itensVisiveis(pode, estaNoMenuPrincipal).map((i) => i.id));
   el.querySelectorAll("[data-barra-item]").forEach((btn) => {
     btn.closest("li").hidden = !visiveis.has(btn.dataset.barraItem);
   });
   const mais = document.getElementById("barraCelularMais");
-  if (mais) mais.closest("li").hidden = acoesVisiveis(pode, recursoDisponivel).length === 0;
+  if (mais) mais.closest("li").hidden = acoesVisiveis(pode, recursoDisponivel, estaNoMenuPrincipal).length === 0;
   el.dataset.itens = String(el.querySelectorAll("li:not([hidden])").length);
   el.hidden = visiveis.size === 0;
   marcarBarraAtiva(rotaAtual);
@@ -94,7 +95,7 @@ function esc(s) {
 }
 
 export function abrirFolhaMais() {
-  const acoes = acoesVisiveis(pode, recursoDisponivel);
+  const acoes = acoesVisiveis(pode, recursoDisponivel, estaNoMenuPrincipal);
   if (!acoes.length) return;
   document.getElementById("barraFolhaMais")?.remove();
   const d = document.createElement("dialog");

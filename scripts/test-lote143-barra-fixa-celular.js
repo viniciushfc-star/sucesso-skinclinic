@@ -80,7 +80,7 @@ describe("Lote 143 — barra fixa embaixo no celular", () => {
     assert.equal(ITENS_BARRA.find((i) => i.id === "financeiro").permissao, "financeiro:view");
     // A tela usa as mesmas regras e as permissões de verdade.
     assert.match(ui, /checkPermission\(p\)/);
-    assert.match(ui, /itensVisiveis\(pode\)/);
+    assert.match(ui, /itensVisiveis\(pode[,)]/);
     assert.match(spa, /await atualizarBarraCelular\(\)/);
   });
 
@@ -92,7 +92,7 @@ describe("Lote 143 — barra fixa embaixo no celular", () => {
     assert.deepEqual(acoesVisiveis(todas, pt).map((a) => a.id), ["novo-horario", "nova-paciente"], "fora do Brasil não tem Pix");
     assert.deepEqual(acoesVisiveis(podeDoPapel("recepcao"), br).map((a) => a.id), ["novo-horario", "nova-paciente"], "recepção não cobra Pix");
     assert.deepEqual(acoesVisiveis(podeDoPapel("funcionario"), br).map((a) => a.id), [], "só olhar: nada no '+'");
-    assert.match(ui, /acoesVisiveis\(pode, recursoDisponivel\)/);
+    assert.match(ui, /acoesVisiveis\(pode, recursoDisponivel[,)]/);
     assert.match(ui, /if \(!recursoDisponivel\("pix"\) \|\| !pode\("financeiro:manage"\)\) return;/, "confere de novo antes de abrir o Pix");
   });
 
@@ -133,7 +133,7 @@ describe("Lote 143 — barra fixa embaixo no celular", () => {
     assert.doesNotMatch(foraDaMedia, /display:block|position:fixed/);
     assert.match(media, /display:block;\s*position:fixed;\s*left:0;\s*right:0;\s*bottom:0;/);
     assert.match(media, /z-index:25;/, "abaixo do menu ☰ e das janelas");
-    assert.match(html, /style\.css\?v=barra-celular-1/);
+    assert.match(html, /style\.css\?v=(barra-celular-1|menu-funcao-1)/);
   });
 
   it("encaixe: espaço embaixo, área segura do iPhone, some com teclado e janelas", () => {
