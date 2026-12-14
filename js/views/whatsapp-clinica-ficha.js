@@ -6,6 +6,8 @@ import { avisoConfiguracao, mensagemParaTela } from "../core/errors.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { toast } from "../ui/toast.js";
 import { getActiveOrg } from "../core/org.js";
+import { t } from "../i18n/index.js";
+import { dinheiro } from "../utils/formato.js";
 
 function esc(s) {
   return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -118,6 +120,26 @@ function cadastroFacebook(cfg) {
   });
 }
 
+/**
+ * Cartão "Economia no WhatsApp" do mês: pacientes que recebem pelo portal, avisos que
+ * foram de graça (portal e janela de 24h) e a economia estimada em dinheiro.
+ */
+export function cartaoEconomiaHtml(e) {
+  if (!e) return "";
+  if (e.falta_sql) return `<div class="view-card wa-economia"><p class="view-hint">${esc(t("Economia no WhatsApp"))}: ${esc(avisoConfiguracao(`Economia no WhatsApp: falta ${e.falta_sql}`))}</p></div>`;
+  const gratis = (e.pelo_portal || 0) + (e.janela_gratis || 0);
+  return `<div class="view-card wa-economia">
+    <h4 class="view-card-title">${esc(t("Economia no WhatsApp (este mês)"))}</h4>
+    <div class="aval-metricas">
+      <div><strong>${esc(e.pacientes_portal || 0)}</strong><span>${esc(t("pacientes já recebem pelo portal"))}</span></div>
+      <div><strong>${esc(e.pelo_portal || 0)}</strong><span>${esc(t("avisos pelo portal em vez do WhatsApp"))}</span></div>
+      <div><strong>${esc(e.janela_gratis || 0)}</strong><span>${esc(t("WhatsApp grátis (paciente escreveu há menos de 24h)"))}</span></div>
+      <div><strong>${esc(dinheiro(e.economia_estimada || 0))}</strong><span>${esc(t("economia estimada"))}</span></div>
+    </div>
+    <p class="view-hint">${esc(t("Estimativa: {n} mensagens grátis × {c} (custo por mensagem configurado em Marketing › Campanhas). O valor real está na fatura da Meta.", { n: gratis, c: dinheiro(e.custo_por_mensagem || 0) }))} ${esc(t("{n} mensagens pagas no mês.", { n: e.pagas || 0 }))}</p>
+  </div>`;
+}
+
 function painelConectado(s) {
   const linhaModelo = (nome, st) => {
     const [rot, tipo] = rotuloModelo(st);
@@ -167,7 +189,7 @@ export async function montarWhatsappClinica(el) {
     return;
   }
   const desenhar = (estado, trocando = false) => {
-    el.innerHTML = estado.conectado && !trocando ? painelConectado(estado) : formularioConexao(trocando, estado);
+    el.innerHTML = (estado.conectado && !trocando ? painelConectado(estado) : formularioConexao(trocando, estado)) + cartaoEconomiaHtml(s.economia);
     ligar(estado);
   };
   const acao = async (botao, corpo, sucesso) => {

@@ -223,6 +223,8 @@ export async function aposBaixaAvaliacoes(item) {
     let texto = "";
     if (r.pesquisa?.agendada) texto += ` ${t("A pesquisa de satisfação sai sozinha mais tarde.")}`;
     if (r.indicacao?.convertida) texto += ` ${t("Indicação convertida: crédito criado para quem indicou.")}`;
+    // Convite no fim do atendimento: com os avisos do portal, os próximos lembretes saem de graça.
+    if (r.avisos_portal === false) texto += ` ${t("Convide a paciente a ligar os avisos no portal (botão “Receber avisos no celular”): os próximos lembretes chegam de graça, sem gastar WhatsApp.")}`;
     return { disponivel: true, texto };
   } catch (err) {
     return { disponivel: err.motivo !== "falta_sql", texto: "" };

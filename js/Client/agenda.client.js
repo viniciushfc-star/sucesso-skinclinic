@@ -12,6 +12,7 @@ import { toast } from "./ui/toast.client.js";
 import { dataHora as fmtDataHora, data as fmtDataCurta, dinheiro } from "../utils/formato.js";
 import { perguntar } from "../ui/pergunta.js";
 import { t } from "../i18n/index.js";
+import { convidarParaAvisos } from "./avisos-celular.client.js";
 
 /** "terça-feira, 16/12, às 14:00" para a confirmação do horário. */
 function quandoLegivel(data, hora) {
@@ -208,6 +209,10 @@ async function onPickSlot(data, hora, { procedures = [], mine = [] } = {}) {
       toast(t("Pronto! Seu horário está marcado para {dia}, às {hora}.", q));
       // Se a clínica cobra sinal, a tela do Pix vem em seguida.
       if (agendaId && (await mostrarSinal(agendaId, "gerar"))) return;
+      await render();
+      // Acabou de marcar: convite para receber o lembrete de graça no celular.
+      convidarParaAvisos({ momento: "marcou" }).catch(() => {});
+      return;
     }
     await render();
   } catch (e) {

@@ -276,6 +276,26 @@ export async function getSinalFixoProcedimento(id) {
   return data?.sinal_valor_fixo != null ? Number(data.sinal_valor_fixo) : null;
 }
 
+/** Orientações de preparo (vão junto no lembrete do horário). Banco sem a coluna devolve "". */
+export async function getPreparoProcedimento(id) {
+  if (!id) return "";
+  const { data, error } = await withOrg(supabase.from("procedures").select("preparo").eq("id", id).maybeSingle());
+  if (error) return "";
+  return data?.preparo || "";
+}
+
+export async function setPreparoProcedimento(id, texto) {
+  const v = String(texto || "").trim().slice(0, 600) || null;
+  const { error } = await withOrg(supabase.from("procedures").update({ preparo: v }).eq("id", id));
+  if (error) {
+    if (/preparo|schema cache|column/i.test(String(error.message || ""))) {
+      if (v == null) return;
+      throw new Error("Rode o SQL supabase-whatsapp-economia-colar.sql para gravar as orientações de preparo.");
+    }
+    throw error;
+  }
+}
+
 export async function setSinalFixoProcedimento(id, valor) {
   const v = valor === "" || valor == null ? null : Math.round(Number(valor) * 100) / 100;
   if (v != null && !(v > 0)) throw new Error("Sinal fixo deve ser maior que zero (ou vazio).");

@@ -19,6 +19,7 @@ import {
   telefoneMeta,
 } from "../lib/whatsapp-clinica.js";
 import { concluirCadastroEmbutido, configPublica } from "../lib/whatsapp-embedded.js";
+import { painelEconomia } from "../lib/whatsapp-economia.js";
 
 const SQL = "supabase/supabase-whatsapp-clinica-colar.sql";
 
@@ -86,7 +87,11 @@ export default async function whatsappConexao(req, res) {
         if (semTabela(error)) return res.status(200).json({ conectado: false, precisa_sql: SQL });
         throw error;
       }
-      return res.status(200).json(situacaoPublica(data, await usoDoMes(admin, orgId)));
+      let economia = null;
+      try {
+        economia = await painelEconomia(admin, { orgId });
+      } catch (_) {}
+      return res.status(200).json({ ...situacaoPublica(data, await usoDoMes(admin, orgId)), economia });
     }
     if (req.method !== "POST") return res.status(405).json({ error: "Método não permitido" });
 
