@@ -34,7 +34,7 @@ const DEFAULT_CONFIG = {
 export async function getAgendaConfig() {
   const orgId = getOrgOrThrow();
   const { data, error } = await withOrg(
-    supabase.from("agenda_config").select("*").single()
+    supabase.from("agenda_config").select("*").maybeSingle()
   );
   if (error && (error.code === "PGRST116" || missingAgendaConfig(error))) {
     return { ...DEFAULT_CONFIG, org_id: orgId };

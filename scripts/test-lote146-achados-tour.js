@@ -93,3 +93,10 @@ describe("Lote 146 — coluna ausente no banco", () => {
     assert.equal((fn.match(/from\("whatsapp_logs"\)/g) || []).length, 1, "uma consulta só, sempre com org_id");
   });
 });
+
+describe("Lote 146 — configuração da agenda sem linha no banco", () => {
+  it("clínica sem configuração salva não gera erro 406", () => {
+    const s = src("js/services/agenda-config.service.js");
+    assert.match(s, /from\("agenda_config"\)\.select\("\*"\)\.maybeSingle\(\)/);
+  });
+});
