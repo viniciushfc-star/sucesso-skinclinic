@@ -6,6 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { lerCssDoApp } from "./lib-css-app.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ITENS_BARRA, ACOES_RAPIDAS, BARRA_LARGURA_MAX, itensVisiveis, acoesVisiveis, itemAtivo } from "../js/utils/barra-celular.js";
@@ -18,7 +19,7 @@ const ler = (p) => readFileSync(join(ROOT, p), "utf8").replace(/\r\n/g, "\n");
 const html = ler("dashboard.html");
 const spa = ler("js/core/spa.js");
 const ui = ler("js/ui/barra-celular.js");
-const css = ler("js/css/style.css");
+const css = lerCssDoApp(ROOT).replace(/\r\n/g, "\n");
 const agenda = ler("js/views/agenda.views.js");
 const clientes = ler("js/views/clientes.views.js");
 const pkg = JSON.parse(ler("package.json"));
@@ -133,7 +134,7 @@ describe("Lote 143 — barra fixa embaixo no celular", () => {
     assert.doesNotMatch(foraDaMedia, /display:block|position:fixed/);
     assert.match(media, /display:block;\s*position:fixed;\s*left:0;\s*right:0;\s*bottom:0;/);
     assert.match(media, /z-index:25;/, "abaixo do menu ☰ e das janelas");
-    assert.match(html, /style\.css\?v=(barra-celular-1|menu-funcao-1|empresa-paginas-1)/);
+    assert.match(html, /style\.css\?v=(barra-celular-1|menu-funcao-1|empresa-paginas-1|telas-1)/);
   });
 
   it("encaixe: espaço embaixo, área segura do iPhone, some com teclado e janelas", () => {

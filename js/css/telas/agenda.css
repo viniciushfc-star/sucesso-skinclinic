@@ -1,0 +1,457 @@
+/* Tela "agenda": carregada só quando a tela abre (js/core/spa.js → carregarCssDaTela). Blocos movidos inteiros de style.css, na mesma ordem. */
+
+.agenda-novo-paciente{
+  padding: 0.75rem;
+  margin: 0.5rem 0 1rem;
+  border: 1px solid var(--sc-line);
+  border-radius: var(--sc-radius-sm);
+  background: var(--sc-paper-2);
+}
+
+.agenda-aluguel-dia{
+  padding:8px 10px;
+  background:#f8fafc;
+  border:1px solid #e2e8f0;
+  border-radius:8px;
+  margin-bottom:10px;
+}
+
+.agenda-week-hint{
+  margin:0 0 0.55rem;
+  font-size:0.82rem;
+  color:#64748b;
+  line-height:1.4;
+}
+
+.agenda-day-list{ display:flex; flex-direction:column; gap:0.35rem; }
+
+.agenda-mini-title{
+  margin:0;
+  font-size:0.85rem;
+  font-weight:600;
+  color:#1e293b;
+  text-align:center;
+  flex:1;
+}
+
+.agenda-legenda{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px 16px;
+  margin:0 0 10px;
+  font-size:0.78rem;
+  color:var(--sc-ink-muted, #5c534c);
+}
+
+.agenda-legenda-i{
+  display:inline-block;
+  width:14px;
+  height:10px;
+  border-radius:3px;
+  margin-right:6px;
+  vertical-align:middle;
+}
+
+.agenda-legenda-i--clinica{ background:var(--sc-teal-soft); border-left:3px solid var(--sc-teal); }
+
+.agenda-legenda-i--google{ background:#f1f3f4; border-left:3px solid #9aa0a6; }
+
+.agenda-week-block--ocupado{
+  background:#f1f3f4;
+  color:#5f6368;
+  cursor:default;
+  border-left:3px solid #9aa0a6;
+}
+
+/* Janela Novo/Editar agendamento: blocos na ordem da recepção. */
+
+.agenda-form-bloco{ margin:0 0 1rem; }
+
+.agenda-form-titulo{ display:block; margin:0 0 0.35rem; font-weight:700; font-size:1rem; color:#0f172a; }
+
+.agenda-espera-encaixe{ margin:0.75rem 0; }
+
+.agenda-espera-match{ margin:0.4rem 0 0; padding-left:1.1rem; }
+
+.agenda-espera-match li{ margin:0.35rem 0; }
+
+.agenda-disponiveis-msg{ margin:0.5rem 0 0; font-size:0.9rem; color:#64748b; }
+
+.agenda-disponiveis-msg.agenda-disponiveis-ok{ color:#059669; }
+
+.agenda-disponiveis-msg.agenda-disponiveis-empty{ color:#b91c1c; }
+
+.agenda-prof-status{ margin:0.25rem 0 0; font-size:0.9rem; }
+
+.agenda-prof-status.agenda-prof-ok{ color:#059669; }
+
+.agenda-prof-status.agenda-prof-busy{ color:#b91c1c; }
+
+.agenda-prof-disponiveis-label{ display:inline-block; margin:0.35rem 0 0.2rem; font-weight:600; }
+
+/* Fallback quando não está dentro de .agenda-google-style */
+
+.agenda-calendar{ display:flex; flex-direction:column; gap:2px; width:100%; min-width:0; }
+
+.agenda-calendar-week{ display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:2px; width:100%; }
+
+.agenda-calendar-cell--head,.agenda-calendar-cell--empty{ background:transparent; pointer-events:none; }
+
+.agenda-calendar-cell--day{ border:none; background:#f8fafc; color:#334155; cursor:pointer; transition:background 0.15s, color 0.15s; }
+
+.agenda-calendar-cell--day:hover{ background:#e2e8f0; color:#1e293b; }
+
+.agenda-calendar-cell--selected{ background:var(--sc-teal); color:#fff; }
+
+.agenda-calendar-cell--selected:hover{ background:var(--sc-teal-deep); color:#fff; }
+
+.agenda-calendar-cell--today{ box-shadow:0 0 0 2px var(--sc-teal); }
+
+.agenda-calendar-cell--today.agenda-calendar-cell--selected{ box-shadow:0 0 0 2px #fff; }
+
+.agenda-calendar-day-num{ display:block; }
+
+.agenda-calendar-dot{ position:absolute; bottom:2px; right:2px; min-width:14px; height:14px; padding:0 4px; border-radius:7px; background:var(--sc-teal); color:#fff; font-size:0.65rem; line-height:14px; text-align:center; }
+
+.agenda-calendar-cell--selected .agenda-calendar-dot{ background:rgba(255,255,255,0.9); color:var(--sc-teal); }
+
+.lista-agenda{ margin:0; }
+
+.agenda-google-style .btn-lembrete,
+.agenda-google-style .btn-email-lembrete{
+  padding:4px 8px;
+  border:1px solid #dadce0;
+  border-radius:4px;
+  background:#fff;
+  font-size:0.75rem;
+  color:#5f6368;
+}
+
+.agenda-google-style .btn-lembrete:hover,
+.agenda-google-style .btn-email-lembrete:hover{ background:#f1f3f4; color:#202124; }
+
+.agenda-google-style .agenda-empty{ color:#5f6368; font-size:0.875rem; padding:1rem 0; }
+
+/* Scroll da timeline (6h–22h = 16h * 64px) */
+
+#listaAgenda .agenda-day-timeline{
+  max-height:min(80vh, 1056px);
+  overflow:auto;
+  scroll-behavior:smooth;
+}
+
+.agenda-filtro-hint{ font-size:0.75rem; color:#64748b; margin:0.35rem 0 0; max-width:16rem; }
+
+.agenda-baixa-economia{ margin:0.4rem 0 0.8rem; font-size:0.85rem; color:#475569; }
+
+.agenda-baixa-economia--alerta{ color:#9a3412; }
+
+.agenda-baixa-mais{ margin:0.75rem 0 0; }
+
+.agenda-baixa-simulacao-txt{ margin:0.45rem 0 0; font-size:0.85rem; color:#475569; }
+
+.agenda-google-style .calendar-event.calendar-event--block{
+  position:absolute;
+  left:0;
+  right:8px;
+  padding:6px 10px;
+  border-radius:6px;
+  border:1px solid #e8eaed;
+  border-left:4px solid var(--sc-teal);
+  background:#fff;
+  cursor:pointer;
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  justify-content:flex-start;
+  box-shadow:0 1px 2px rgba(0,0,0,0.06);
+  transition:background 0.15s, box-shadow 0.15s;
+}
+
+.agenda-google-style .calendar-event.calendar-event--block:hover{
+  background:#f8f9fa;
+  box-shadow:0 2px 6px rgba(0,0,0,0.1);
+}
+
+.agenda-google-style .calendar-event.calendar-event--ocupado{
+  border-left-color:#9aa0a6;
+  background:#f1f3f4;
+  color:#5f6368;
+  cursor:default;
+}
+
+.agenda-google-style .calendar-event--block.calendar-event--event{ border-left-color:#5f6368; }
+
+.agenda-google-style .calendar-event-block-time{
+  font-size:0.7rem;
+  font-weight:600;
+  color:#5f6368;
+  margin-bottom:2px;
+}
+
+.agenda-google-style .calendar-event-block-name{
+  font-size:0.8125rem;
+  color:#202124;
+  line-height:1.3;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  line-clamp:2;
+  flex:1;
+  min-height:0;
+}
+
+.agenda-google-style .calendar-event-block-actions{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  margin-top:4px;
+  flex-shrink:0;
+}
+
+.agenda-google-style .calendar-event--block .btn-icon-sm{
+  width:28px;
+  height:28px;
+  padding:0;
+  border:none;
+  border-radius:4px;
+  background:transparent;
+  font-size:0.9rem;
+  cursor:pointer;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.agenda-google-style .calendar-event--block .btn-icon-sm:hover{ background:#e8eaed; }
+
+.agenda-google-style .calendar-event--block .agenda-lembrete-enviado{ font-size:0.7rem; color:#059669; }
+
+.calendar-event{
+ display:flex;
+ align-items:center;
+ gap:0.75rem;
+ padding:12px 16px;
+ margin-bottom:8px;
+ background:#fff;
+ border-radius:10px;
+ box-shadow:0 1px 3px rgba(0,0,0,0.08);
+ cursor:pointer;
+ transition:background 0.15s;
+}
+
+.calendar-event:hover{ background:#f8fafc; }
+
+.calendar-event--procedure{ border-left:4px solid var(--sc-teal); }
+
+.calendar-event--event{ border-left:4px solid #64748b; }
+
+.calendar-event-time{ font-weight:600; color:var(--sc-teal); min-width:4rem; }
+
+.calendar-event-name{ flex:1; font-size:0.95rem; }
+
+.btn-whats{ padding:6px 10px; border:none; border-radius:8px; background:#25d366; color:#fff; cursor:pointer; font-size:1rem; }
+
+.btn-whats:hover{ filter:brightness(1.05); }
+
+.btn-lembrete,.btn-email-lembrete{ padding:4px 8px; border:1px solid #e2e8f0; border-radius:6px; background:#fff; font-size:0.8rem; cursor:pointer; color:#475569; }
+
+.btn-lembrete:hover,.btn-email-lembrete:hover{ background:#f1f5f9; }
+
+.agenda-lembrete-enviado{ font-size:0.75rem; color:#059669; font-weight:500; }
+
+.agenda-empty{ padding:1.5rem; text-align:center; color:#64748b; font-size:0.95rem; margin:0; }
+
+.agenda-afazeres-wrap{ margin-top:1.25rem; padding-top:1rem; border-top:1px solid #e2e8f0; }
+
+.agenda-afazeres-title{ margin:0 0 0.25rem; font-size:1rem; font-weight:600; color:#1e293b; }
+
+.lista-agenda-afazeres{ display:flex; flex-direction:column; gap:6px; }
+
+.agenda-afazeres-empty{ margin:0; padding:0.5rem 0; font-size:0.9rem; color:#64748b; }
+
+.calendar-event--afazer{ border-left-color:#f59e0b; cursor:default; }
+
+.calendar-event--afazer:hover{ background:#fffbeb; }
+
+.calendar-event-time--afazer{ min-width:auto; font-weight:normal; }
+
+.calendar-event-afazer-meta{ display:block; font-size:0.8rem; color:#64748b; margin-top:2px; }
+
+.agenda-aniversariantes-wrap{ margin-top:1.5rem; padding-top:1rem; border-top:1px solid #e2e8f0; }
+
+.agenda-aniversariantes-list{ display:flex; flex-direction:column; gap:6px; }
+
+.agenda-aniversariante-item{ display:flex; align-items:center; gap:0.75rem; flex-wrap:wrap; padding:8px 10px; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0; }
+
+.agenda-aniversariante-nome{ font-weight:500; color:#1e293b; }
+
+.agenda-aniversariante-quando{ font-size:0.85rem; color:#64748b; }
+
+.agenda-aniversariante-item .btn-enviar-msg-aniversario{ padding:4px 10px; border-radius:6px; border:1px solid var(--sc-teal); background:var(--sc-teal); color:#fff; font-size:0.85rem; cursor:pointer; }
+
+.agenda-aniversariante-item .btn-enviar-msg-aniversario:hover{ filter:brightness(1.08); }
+
+.agenda-aniversariantes-empty{ margin:0; padding:0.5rem 0; font-size:0.9rem; color:#64748b; }
+
+.agenda-panel__backdrop{
+ position:fixed;
+ inset:0;
+ background:rgba(0,0,0,0.35);
+ z-index:99;
+ cursor:pointer;
+}
+
+.agenda-panel__content{
+ position:relative;
+ z-index:101;
+ background:#fff;
+ height:100%;
+ box-shadow:-4px 0 20px rgba(0,0,0,0.12);
+ overflow:auto;
+ display:flex;
+ flex-direction:column;
+}
+
+.agenda-panel__meta{ margin:0; font-size:0.9rem; color:#64748b; }
+
+.agenda-panel__client{ margin:0; font-weight:600; font-size:1.05rem; }
+
+.agenda-panel__procedure{ margin:0; color:#475569; }
+
+.agenda-panel__phone{ margin:0; font-size:0.95rem; }
+
+.agenda-panel__event-type{ margin:0; color:#64748b; font-size:0.9rem; }
+
+.agenda-panel__client-label{ margin:0 0 0.15rem; font-size:0.8rem; color:#64748b; text-transform:uppercase; }
+
+.agenda-panel__btn-profile{ margin-bottom:0.25rem; }
+
+.agenda-panel__btn-edit{ margin-top:auto; }
+
+.agenda-panel__resumo{ margin:1rem 0; padding:0.75rem; background:#f8fafc; border-radius:8px; border-left:4px solid #8f94fb; }
+
+.agenda-panel__resumo-title{ margin:0 0 0.5rem; font-size:0.9rem; color:#475569; }
+
+.agenda-panel__resumo-line{ margin:0.25rem 0; font-size:0.9rem; }
+
+.agenda-panel__resumo-atual{ font-weight:600; color:#1e293b; }
+
+.agenda-panel__hint{ margin:0; font-size:0.8rem; color:#64748b; }
+
+.agenda-panel__proxima-kicker{
+ margin:0;
+ font-size:0.72rem;
+ font-weight:700;
+ letter-spacing:0.04em;
+ text-transform:uppercase;
+ color:#4e54c8;
+}
+
+.agenda-panel__baixa-ja-registrada{ margin:0.75rem 0; padding:0.75rem; background:#fef3c7; border:1px solid #f59e0b; border-radius:8px; }
+
+.agenda-panel__baixa-ja-msg{ margin:0 0 0.25rem; font-weight:600; color:#92400e; }
+
+.agenda-panel__baixa-ja-dup{ margin:0.35rem 0 0; font-size:0.85rem; color:#b45309; }
+
+.agenda-panel__link-financeiro{ display:inline-block; margin-top:0.5rem; font-size:0.9rem; font-weight:500; color:#1d4ed8; }
+
+/* =====================
+   AGENDA: Salas + Respiro
+===================== */
+
+.agenda-sala-status{ font-size:0.85rem; margin:0.25rem 0 0.75rem; }
+
+.agenda-sala-status.agenda-sala-ok{ color:#059669; }
+
+.agenda-sala-status.agenda-sala-busy{ color:#dc2626; }
+
+.agenda-retorno-hint{ margin:0.25rem 0 0; font-size:0.85rem; color:#64748b; line-height:1.35; }
+
+.agenda-plano-preview{ margin:0.25rem 0 0.5rem; font-size:0.85rem; color:#334155; line-height:1.35; }
+
+.calendar-event--retorno .calendar-event-name{ font-style:italic; }
+
+.agenda-modelo-title{ margin:0 0 0.5rem; font-weight:600; color:#0369a1; font-size:0.9rem; }
+
+.agenda-external-block-hint{
+  margin:0.35rem 0 0;
+  font-size:0.78rem;
+  color:#64748b;
+}
+
+.baixa-receita-line{ flex-wrap:wrap; gap:8px; align-items:flex-end; }
+
+.baixa-receita-line .baixa-receita-sku{ flex:1; min-width:10rem; }
+
+.baixa-receita-papel{ flex:1 1 100%; font-size:0.85rem; color:#334155; }
+
+/* Agenda: bloqueio manual de horário (Bluma, Poche, HLife…) */
+
+.agenda-atelier .agenda-toolbar-bloquear{
+  width:auto;
+  flex:0 0 auto;
+  margin:0;
+  background:#fff;
+  color:var(--sc-teal-deep, #0f5c5c);
+  border:1px solid var(--sc-teal, #138a8a);
+  border-radius:10px;
+  box-shadow:none;
+  font-weight:600;
+}
+
+.agenda-atelier .agenda-toolbar-bloquear:hover{ background:#f1f8f8; }
+
+.agenda-week-block--ocupado.agenda-week-block--bloqueio{
+  cursor:pointer;
+  background:repeating-linear-gradient(135deg,#f1f3f4 0 6px,#e8eaed 6px 12px);
+  border-left-color:#7c6f9b;
+  color:#3c4043;
+}
+
+.agenda-bloqueio-origens{ border:0; padding:0; margin:0.5rem 0; display:flex; flex-wrap:wrap; gap:0.4rem 0.9rem; }
+
+.agenda-bloqueio-origens legend{ font-weight:600; margin-bottom:0.35rem; }
+
+.agenda-bloqueio-origem{ display:inline-flex; align-items:center; gap:0.3rem; font-weight:500; }
+
+@media (max-width:640px){
+  .agenda-atelier .agenda-toolbar-bloquear{ padding:0.45rem 0.6rem; font-size:0.85rem; }
+}
+
+.fin-resumo { margin: 0 0 0.75rem; }
+
+.fin-add-produto { display: grid; grid-template-columns: 1fr 5rem; gap: 0.5rem; }
+
+.fin-add-produto select, .fin-add-produto #finProdutoLote { grid-column: 1 / -1; }
+
+.fin-add-produto #finProdutoLote { grid-column: 1 / 2; }
+
+.fin-foto { width: 100%; margin: 0.75rem 0; min-height: 44px; }
+
+.fin-depois { display: block; margin: 0.75rem auto 0; min-height: 44px; }
+
+.fin-conta { margin: 0.5rem 0 0.75rem; padding: 0.75rem; border: 1px solid var(--sc-border, #dadce0); border-radius: 12px; }
+
+.fin-linhas { margin: 0; }
+
+.fin-linha { display: flex; justify-content: space-between; gap: 1rem; padding: 0.25rem 0; }
+
+.fin-linha dt { margin: 0; }
+
+.fin-linha dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.fin-linha--desconto dd { color: var(--sc-teal, #0f766e); }
+
+.fin-linha--total { margin-top: 0.35rem; padding-top: 0.5rem; border-top: 1px solid var(--sc-border, #dadce0); font-weight: 700; font-size: 1.1rem; }
+
+.modal-card--finalizar .baixa-receita-line { flex-wrap: wrap; }
+
+@media (min-width: 640px) {
+  .fin-add-produto { grid-template-columns: 1fr 5rem 8rem auto; }
+  .fin-add-produto select, .fin-add-produto #finProdutoLote { grid-column: auto; }
+  .fin-foto { width: auto; }
+}

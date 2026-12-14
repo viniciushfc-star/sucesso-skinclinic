@@ -1,0 +1,304 @@
+/* Tela "anamnese": carregada só quando a tela abre (js/core/spa.js → carregarCssDaTela). Blocos movidos inteiros de style.css, na mesma ordem. */
+
+.anamnese-cliente-select{ max-width:400px; width:100%; padding:0.5rem 0.75rem; border-radius:6px; border:1px solid #cbd5e1; font-size:1rem; }
+
+.anamnese-context{ margin-bottom:1rem; padding:0.75rem; background:#f1f5f9; border-radius:8px; }
+
+.anamnese-card{ max-width:960px; }
+
+.anamnese-form-top{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(220px, 1fr));
+  gap:0.85rem 1.1rem;
+  margin-bottom:1.15rem;
+}
+
+.anamnese-form-wrap #btnAnamneseSalvar{ margin-top:1rem; }
+
+.anamnese-tabs{
+  display:flex;
+  flex-wrap:wrap;
+  gap:0.35rem;
+  margin:0 0 1.1rem;
+  padding:0.3rem;
+  background:#f4f2fb;
+  border-radius:12px;
+}
+
+.anamnese-tab:disabled{ opacity:.45; cursor:not-allowed; }
+
+.anamnese-historio-pane,
+.anamnese-comparativo-pane{ margin-top:0.25rem; }
+
+.anamnese-fotos-ad{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(240px, 1fr));
+  gap:0.85rem;
+  margin-top:0.65rem;
+}
+
+.anamnese-fotos-col{
+  background:#fff;
+  border:1px solid #eceaf3;
+  border-radius:12px;
+  padding:0.75rem 0.85rem;
+  min-height:8rem;
+}
+
+.anamnese-fotos-col-title{
+  margin:0 0 0.55rem;
+  font-size:0.9rem;
+  font-weight:700;
+  color:#312e81;
+}
+
+.anamnese-foto-picker-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fill, minmax(148px, 1fr));
+  gap:0.75rem;
+  margin:0 0 1rem;
+}
+
+.anamnese-foto-pick.is-antes{ border-color:#4e54c8; background:#eef2ff; }
+
+.anamnese-foto-pick.is-depois{ border-color:#047857; background:#ecfdf5; }
+
+.anamnese-face-map-wrap{ grid-column:1 / -1; }
+
+.anamnese-ficha-wrap{ margin:0.25rem 0 1.25rem; }
+
+.anamnese-field{ min-width:0; }
+
+.anamnese-field--wide,
+.anamnese-ficha-section{ grid-column:1 / -1; }
+
+.anamnese-ficha-section{
+  margin:0.35rem 0 0;
+  font-size:0.95rem;
+  color:#312e81;
+  border-bottom:1px solid #ece9fa;
+  padding-bottom:0.4rem;
+}
+
+.anamnese-fotos-block{
+  margin:1rem 0;
+  padding:0.9rem 1rem;
+  background:#f8f7fc;
+  border:1px dashed #d8d4ee;
+  border-radius:12px;
+}
+
+.anamnese-historio-lead{ margin:0; font-size:0.85rem; color:#64748b; line-height:1.45; }
+
+.anamnese-registro-fotos{ display:flex; flex-wrap:wrap; gap:0.65rem; margin-top:0.7rem; }
+
+.anamnese-registro-fotos .anamnese-foto-thumb{ width:96px; height:96px; border-radius:8px; }
+
+.anamnese-registro-foto-item{ display:flex; flex-direction:column; align-items:flex-start; gap:0.25rem; max-width:110px; }
+
+.anamnese-foto-badge{
+  font-size:0.68rem;
+  font-weight:700;
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+  padding:0.15rem 0.4rem;
+  border-radius:999px;
+}
+
+.anamnese-foto-download{
+  border:0;
+  background:none;
+  padding:0;
+  color:#4e54c8;
+  font-size:0.75rem;
+  font-weight:600;
+  cursor:pointer;
+  text-decoration:underline;
+}
+
+.anamnese-foto-pendente .anamnese-foto-thumb{ width:88px; height:88px; }
+
+.anamnese-registro-conteudo{ margin-top:0.25rem; white-space:pre-wrap; }
+
+.anamnese-empty{ color:#64748b; font-size:0.9rem; }
+
+.anamnese-campos-clinica-wrap{ margin-top:1.5rem; padding-top:1rem; border-top:1px dashed #cbd5e1; }
+
+.anamnese-campos-clinica-title{ margin-top:0.5rem; }
+
+.anamnese-campos-clinica-hint{ font-size:0.9rem; color:#64748b; margin:0.25rem 0 0.75rem; }
+
+.anamnese-campos-clinica-lista{ margin-bottom:0.75rem; }
+
+.anamnese-campo-personalizado-row{ display:flex; align-items:center; gap:0.5rem; margin-bottom:0.35rem; }
+
+.anamnese-campo-personalizado-label{ flex:1; font-size:0.95rem; color:#475569; }
+
+.anamnese-campo-remover{ width:28px; height:28px; padding:0; border-radius:6px; border:1px solid #e2e8f0; background:#f8fafc; color:#64748b; font-size:1.2rem; line-height:1; cursor:pointer; }
+
+.anamnese-campo-remover:hover{ background:#fee2e2; color:#dc2626; border-color:#fecaca; }
+
+.anamnese-campo-adicionar{ margin-top:0.25rem; }
+
+.anamnese-face-map-wrap{ grid-column:1 / -1; margin-top:1.25rem; padding:1rem; background:#f8fafc; border-radius:8px; border:1px solid #e2e8f0; }
+
+.anamnese-face-map-wrap--large .anamnese-face-map-title{ margin-bottom:1rem; }
+
+.anamnese-face-map-title{ font-size:0.95rem; font-weight:600; color:#334155; margin:0 0 0.75rem; }
+
+.anamnese-mapa-tabs{ display:flex; gap:0.25rem; margin-bottom:1rem; flex-wrap:wrap; }
+
+.anamnese-mapa-svg-wrap{ position:relative; width:100%; line-height:0; background:var(--sc-paper, #f7f4ee); }
+
+.anamnese-mapa-pontos{ position:absolute; left:0; top:0; width:100%; height:100%; pointer-events:none; }
+
+.anamnese-mapa-lista{ flex:1; min-width:220px; }
+
+.anamnese-mapa-lista-title{ font-weight:600; font-size:0.9rem; margin:0 0 0.5rem; }
+
+.anamnese-mapa-lista-itens{ display:flex; flex-direction:column; gap:0.35rem; }
+
+.anamnese-mapa-lista-vazio{ font-size:0.85rem; color:#64748b; margin:0; }
+
+.anamnese-ponto-detalhes-title{ font-weight:600; margin:0 0 0.75rem; font-size:0.9rem; }
+
+.anamnese-ponto-remover{ margin-top:0.75rem; font-size:0.8rem; color:#dc2626; background:none; border:none; cursor:pointer; padding:0; text-decoration:underline; }
+
+.anamnese-fotos-hint{ font-size:0.875rem; color:#64748b; margin:0 0 0.5rem; }
+
+.anamnese-fotos-preview{ display:flex; flex-wrap:wrap; gap:0.75rem; margin:0.5rem 0; }
+
+.anamnese-foto-meta-label{ font-size:0.75rem; font-weight:600; color:#475569; }
+
+.anamnese-foto-remove{ margin-top:0.25rem; align-self:flex-start; font-size:0.8rem; color:#dc2626; background:none; border:none; cursor:pointer; padding:0; text-decoration:underline; }
+
+.anamnese-foto-thumb{ width:80px; height:80px; object-fit:cover; border-radius:6px; border:1px solid #e2e8f0; }
+
+.anamnese-registro-conduta{ margin-top:0.5rem; font-size:0.9rem; }
+
+.anamnese-registro-foto-meta{ font-size:0.75rem; color:#64748b; max-width:110px; }
+
+.anamnese-registro-foto-data{ display:block; }
+
+.anamnese-registro-foto-obs{ display:block; font-style:italic; }
+
+.anamnese-sem-cliente{ margin:1rem 0; padding:1rem; background:#f1f5f9; border-radius:8px; color:#475569; }
+
+.anamnese-tabs-mais{
+  margin-left: auto;
+  font-size: 0.9rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--sc-line);
+  background: var(--sc-surface);
+  color: var(--sc-ink);
+}
+
+.agenda-calendar-header .btn-icon{
+  width:36px;
+  height:36px;
+  border:none;
+  border-radius:8px;
+  background:#f1f5f9;
+  color:#475569;
+  font-size:1.25rem;
+  line-height:1;
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+}
+
+.agenda-calendar-header .btn-icon:hover{ background:#e2e8f0; color:#1e293b; }
+
+.mapa-anatomico-head{ margin:0 0 0.75rem; }
+
+.mapa-anatomico-kicker{
+  margin:0; font-size:0.68rem; letter-spacing:0.12em; text-transform:uppercase; color:#7a7168;
+}
+
+.mapa-anatomico-title{
+  margin:0.15rem 0 0.2rem; font-size:1.12rem; font-weight:650; color:var(--sc-teal, #0f5c62);
+}
+
+.mapa-anatomico-lead{ margin:0; font-size:0.82rem; color:#5c534b; max-width:38rem; }
+
+.mapa-anatomico-regioes{ display:flex; flex-wrap:wrap; gap:0.35rem 0.7rem; margin:0; align-items:center; }
+
+.mapa-anatomico-tool-sec{ background:#f7f3ee; color:#5c534b; }
+
+.mapa-anatomico-zoom{
+  position:absolute; right:10px; bottom:40px; z-index:2;
+  display:flex; flex-direction:column; gap:0.25rem;
+}
+
+.mapa-anatomico-tools-label{
+  font-size:0.62rem; letter-spacing:0.08em; text-transform:uppercase; color:#9a9188;
+}
+
+.mapa-anatomico-camadas{ display:flex; flex-wrap:wrap; gap:0.3rem; margin:0.45rem 0 0; }
+
+.mapa-anatomico-camada{
+  display:inline-flex; gap:0.3rem; align-items:center;
+  border:1px solid var(--sc-line, #ddd4c8); border-radius:999px;
+  padding:0.18rem 0.5rem; font-size:0.72rem; cursor:pointer;
+}
+
+.mapa-anatomico-swatch{
+  width:0.55rem; height:0.55rem; border-radius:50%; flex:0 0 auto;
+  box-shadow:0 0 0 1px rgba(44,38,32,.12);
+}
+
+.mapa-anatomico-camada abbr{ text-decoration:none; font-weight:650; color:var(--sc-teal, #0f5c62); }
+
+.mapa-anatomico-meta{ font-size:0.75rem; color:#7a7168; }
+
+.mapa-anatomico-legenda-n{
+  width:1.25rem; height:1.25rem; border-radius:50%; flex:0 0 auto;
+  background:var(--sc-teal, #0f5c62); color:#fff; font-size:0.7rem; font-weight:700;
+  display:inline-flex; align-items:center; justify-content:center;
+}
+
+/* ===== Anamnese: Sim/Não com um toque, alertas de contraindicação ===== */
+
+.anamnese-sn-pergunta { display: block; margin-bottom: 6px; font-weight: 500; color: var(--sc-ink); }
+
+.anamnese-sn { display: inline-flex; gap: 6px; }
+
+.anamnese-alertas-titulo { margin: 0 0 var(--sc-space-1); font-weight: 700; color: var(--sc-warn); }
+
+.anamnese-alerta { font-size: .92rem; color: var(--sc-ink); }
+
+/* Assinatura da paciente na anamnese */
+
+.anamnese-assinatura { margin: 1.25rem 0 1rem; padding: 1rem; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-paper); }
+
+.anamnese-assinatura[hidden] { display: none; }
+
+.anamnese-assinatura-dica { margin: 0.35rem 0 0; color: var(--sc-ink-muted); font-size: 0.9rem; }
+
+.anamnese-assinatura-declaracao { margin: 0; padding: 0.75rem; background: #f1f7f7; border-radius: 8px; font-size: 0.95rem; line-height: 1.45; }
+
+.anamnese-assinatura-quadro canvas { display: block; width: 100%; height: 170px; background: #fff; border: 2px dashed var(--sc-line-strong); border-radius: var(--sc-radius); touch-action: none; cursor: crosshair; }
+
+.anamnese-assinatura-acoes { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem; }
+
+.anamnese-badge-assinada { margin-left: 0.5rem; padding: 2px 8px; border-radius: 999px; background: var(--sc-teal); color: #fff; font-size: 0.75rem; font-weight: 600; }
+
+.anamnese-registro-assinatura-img { display: block; max-width: 280px; width: 100%; border: 1px solid var(--sc-line); border-radius: 6px; background: #fff; }
+
+/* Selects escondidos sob os botões/busca: presos no próprio campo, sem criar rolagem lateral. */
+
+.anamnese-field--sn { position: relative; }
+
+/* Estúdio de injetáveis — cartão na ficha (lote 125) */
+
+.estudio-inj-card { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 14px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--sc-teal, #0f5c62); background: var(--sc-teal-soft, #e4f1f1); }
+
+.estudio-inj-card > div { flex: 1 1 260px; }
+
+.estudio-inj-card-titulo { margin: 0 0 2px; font-weight: 700; color: var(--sc-teal-deep, #0a4247); }
+
+.estudio-inj-card-txt { margin: 0; font-size: 13px; line-height: 1.45; color: var(--sc-ink-muted, #5c534c); }
+
+.anamnese-registro-estudio { margin: 6px 0; }

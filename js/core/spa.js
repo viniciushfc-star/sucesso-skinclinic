@@ -12,6 +12,7 @@ import { carregarRegiaoClinica } from "../services/regiao-clinica.service.js";
 import { iniciarBarraCelular, atualizarBarraCelular, marcarBarraAtiva } from "../ui/barra-celular.js";
 import { aplicarMenuPorFuncao } from "../ui/menu-funcao.js";
 import { SECOES_EMPRESA, ROTAS_EMPRESA } from "../utils/empresa-secoes.js";
+import { carregarCssDaTela, esperarCssDaTela } from "./css-telas.js";
 
 /** Títulos exibidos no header ao trocar de view */
 const VIEW_TITLES = {
@@ -816,7 +817,11 @@ async function carregarView(viewName, gen = navGen) {
   if (!config?.view) return;
 
   try {
-    const module = await importViewFile(config.view);
+    // Módulo e CSS da tela em paralelo; o aviso "carregando" cobre a tela até os dois chegarem.
+    const [module] = await Promise.all([
+      importViewFile(config.view),
+      esperarCssDaTela(config.tela || viewName),
+    ]);
     if (gen !== navGen) return;
 
     if (module?.init) {
@@ -858,6 +863,9 @@ async function carregarView(viewName, gen = navGen) {
       idle(() => {
         import("../views/agenda.views.js").catch(() => {});
         import("../views/clientes.views.js").catch(() => {});
+        // Telas mais usadas no balcão: CSS já em casa depois que Hoje abriu.
+        carregarCssDaTela("agenda");
+        carregarCssDaTela("clientes");
         import("../views/crm.views.js").catch(() => {});
       });
     }
@@ -949,6 +957,8 @@ function hideAllViews() {
 function showView(name) {
   /* Rotas que dividem uma tela (ex.: empresa-clinica → #view-empresa) dizem qual seção mostrar. */
   const tela = routes[name]?.tela || name;
+  /* CSS só desta tela (js/css/telas/): começa a baixar já; carregarView espera chegar. */
+  carregarCssDaTela(tela);
   const viewEl = document.getElementById("view-" + tela);
   if (viewEl && ROTAS_EMPRESA[name]) viewEl.dataset.secao = ROTAS_EMPRESA[name];
   if (viewEl) viewEl.classList.remove("hidden");

@@ -1,0 +1,368 @@
+/* Tela "financeiro": carregada só quando a tela abre (js/core/spa.js → carregarCssDaTela). Blocos movidos inteiros de style.css, na mesma ordem. */
+
+.setup-inicial-custos{ margin-bottom:1.25rem; }
+
+.setup-inicial-row{ display:flex; align-items:center; flex-wrap:wrap; gap:0.75rem; padding:0.6rem 0; border-bottom:1px solid #e2e8f0; }
+
+.setup-inicial-row:last-child{ border-bottom:none; }
+
+.setup-inicial-check{ margin:0; width:1.1rem; height:1.1rem; }
+
+.setup-inicial-label{ flex:1; min-width:180px; font-size:0.95rem; }
+
+.setup-inicial-input-wrap{ display:flex; align-items:center; gap:4px; }
+
+.setup-inicial-valor{ width:100px; padding:6px 10px; margin:0; border-radius:8px; border:1px solid #e2e8f0; }
+
+.setup-inicial-actions{ margin-bottom:1rem; }
+
+.view-financeiro-tab-lead{ margin-bottom:1rem; }
+
+.financeiro-custo-fixo-content{ margin-top:0.5rem; }
+
+.setup-inicial-custos-custom{ margin-top:1.25rem; padding-top:1.25rem; border-top:1px solid #e2e8f0; }
+
+.setup-inicial-custos-custom-title{ margin:0 0 0.75rem; font-size:1rem; color:#334155; }
+
+.setup-inicial-custos-custom-add{ display:flex; flex-wrap:wrap; align-items:center; gap:0.75rem; }
+
+.setup-inicial-custo-nome{ padding:0.5rem 0.75rem; min-width:12rem; font-size:1rem; border:1px solid #cbd5e1; border-radius:8px; }
+
+.setup-inicial-custo-valor-wrap{ display:inline-flex; align-items:center; }
+
+.setup-inicial-custo-valor{ width:6rem; padding:0.5rem 0.75rem; margin:0; font-size:1rem; border:1px solid #cbd5e1; border-radius:8px; }
+
+.setup-inicial-custos-custom-list{ list-style:none; margin:0.75rem 0 0; padding:0; }
+
+.setup-inicial-row-custom{ display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem; padding:0.5rem 0; border-bottom:1px solid #f1f5f9; }
+
+.setup-inicial-row-custom-label{ font-weight:500; color:#334155; }
+
+.setup-inicial-row-custom-valor{ color:#64748b; font-size:0.95rem; }
+
+.setup-inicial-row-custom-remove{ flex-shrink:0; }
+
+.setup-inicial-rateio-extra{ margin-top:0.5rem; }
+
+.financeiro-fechamento-totais,.financeiro-fechamento-formas{ margin:0.4rem 0 0.8rem; padding-left:1.2rem; }
+
+.financeiro-fechamento-dif--alerta{ color:#9a3412; }
+
+.financeiro-edit-actions{ margin-top:1.25rem; padding-top:1rem; border-top:1px solid #e2e8f0; }
+
+.financeiro-edit-actions--top{ margin-top:0; margin-bottom:1rem; padding-top:0; padding-bottom:0.75rem; border-top:none; border-bottom:1px solid #e2e8f0; }
+
+/* =====================
+   FINANCEIRO – resumo, por procedimento, transações
+===================== */
+
+.view-financeiro-header{ display:flex; flex-direction:column; gap:0.5rem; margin-bottom:0.75rem; padding-bottom:0.5rem; border-bottom:1px solid #e2e8f0; }
+
+.view-financeiro-header h2{ margin:0; font-size:1.25rem; }
+
+.view-financeiro-lead{ margin:0 0 0.75rem; }
+
+.view-financeiro-actions{ display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; }
+
+/* Importar/Exportar em dropdown para não ocupar espaço */
+
+.financeiro-import-export-dropdown{ position:relative; }
+
+.financeiro-import-export-summary{ list-style:none; cursor:pointer; padding:0.5rem 0.85rem; border-radius:8px; font-size:0.9rem; }
+
+.financeiro-import-export-summary::-webkit-details-marker{ display:none; }
+
+.financeiro-import-export-summary::marker{ content:""; }
+
+.financeiro-import-export-summary::after{ content:" ▾"; font-size:0.75em; opacity:0.8; }
+
+.financeiro-import-export-dropdown[open] .financeiro-import-export-summary::after{ content:" ▴"; }
+
+.financeiro-import-export-menu{ position:absolute; top:100%; left:0; margin-top:4px; min-width:180px; padding:0.35rem 0; background:#fff; border:1px solid #e2e8f0; border-radius:8px; box-shadow:0 4px 12px rgba(0,0,0,0.1); z-index:10; }
+
+.financeiro-import-export-item{ display:block; width:100%; padding:0.45rem 1rem; border:0; background:0; font-size:0.9rem; text-align:left; cursor:pointer; color:#334155; text-decoration:none; }
+
+.financeiro-import-export-item:hover{ background:#f1f5f9; color:#1e293b; }
+
+.financeiro-import-export-link{ font-family:inherit; }
+
+.financeiro-import-export-link:hover{ text-decoration:none; }
+
+.financeiro-resumo{ margin-bottom:1.25rem; }
+
+.financeiro-resumo__grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:1rem; }
+
+.financeiro-resumo__card{
+  padding:1rem 1.25rem; border-radius:10px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.08);
+  display:flex; flex-direction:column; gap:4px;
+}
+
+.financeiro-resumo__entradas{ border-left:4px solid #059669; }
+
+.financeiro-resumo__saidas{ border-left:4px solid #dc2626; }
+
+.financeiro-resumo__saldo{ border-left:4px solid #4e54c8; }
+
+.financeiro-resumo__label{ font-size:0.85rem; color:#64748b; }
+
+.financeiro-resumo__valor{ font-size:1.25rem; font-weight:600; color:#1e293b; }
+
+.financeiro-resumo__breakdown{ margin-top:8px; font-size:0.8rem; color:#64748b; line-height:1.4; }
+
+.financeiro-resumo__titulo{ margin:0 0 0.5rem; font-size:1rem; color:#475569; }
+
+.financeiro-resumo-mes{ margin-bottom:1.25rem; }
+
+.financeiro-resumo-mes__titulo{ margin:0 0 0.5rem; font-size:1rem; color:#475569; }
+
+.financeiro-resumo-mes__grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:1rem; }
+
+.financeiro-chart-mensal{ margin-bottom:1.5rem; }
+
+.financeiro-chart-mensal__title{ margin:0 0 0.75rem; font-size:1rem; color:#475569; }
+
+.financeiro-chart-mensal__wrap{ max-width:100%; height:220px; }
+
+.financeiro-previsto-receber{ margin-bottom:1.25rem; }
+
+.financeiro-previsto-receber__titulo{ margin:0 0 0.35rem; font-size:1rem; color:#475569; }
+
+.financeiro-previsto-receber__texto{ margin:0 0 0.5rem; font-size:0.9rem; color:#64748b; }
+
+.financeiro-previsto-receber__grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:1rem; align-items:start; }
+
+.financeiro-previsto-receber__qtd .financeiro-resumo__valor{ font-size:1.1rem; }
+
+.financeiro-ranking-lucro{ margin-bottom:1.5rem; }
+
+.financeiro-ranking-lucro__title{ margin:0 0 0.35rem; font-size:1rem; color:#475569; }
+
+.financeiro-ranking-lucro__hint{ margin:0 0 0.5rem; font-size:0.85rem; color:#64748b; }
+
+.financeiro-ranking-lucro__list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.5rem; }
+
+.financeiro-ranking-lucro__item{ display:grid; grid-template-columns:auto 1fr auto; gap:0.5rem 0.75rem; align-items:center; padding:0.5rem 0.75rem; background:#f0fdf4; border-radius:8px; font-size:0.9rem; border-left:3px solid #059669; }
+
+.financeiro-ranking-lucro__medal{ font-size:1rem; }
+
+.financeiro-ranking-lucro__name{ font-weight:500; color:#1e293b; }
+
+.financeiro-ranking-lucro__margem{ font-weight:600; color:#059669; }
+
+.financeiro-ranking-lucro__empty{ margin:0; font-size:0.9rem; color:#64748b; line-height:1.4; }
+
+.financeiro-saidas-detalhe{ margin-bottom:1.5rem; }
+
+.financeiro-saidas-detalhe__title{ margin:0 0 0.75rem; font-size:1rem; color:#475569; }
+
+.financeiro-saidas-detalhe__chart-wrap{ max-width:320px; margin:0 auto; }
+
+.financeiro-categoria-saida-label{ font-size:0.9rem; color:#475569; }
+
+.financeiro-categoria-hint{ font-size:0.85rem; color:#64748b; margin:0 0 0.75rem; line-height:1.4; background:#f0fdf4; padding:0.5rem 0.75rem; border-radius:8px; border:1px solid #bbf7d0; }
+
+.financeiro-por-procedimento{ margin-bottom:1.5rem; }
+
+.financeiro-por-procedimento__title{ margin:0 0 0.5rem; font-size:1rem; color:#475569; }
+
+.financeiro-por-procedimento__empty{ margin:0; padding:1rem; background:#f8fafc; border-radius:8px; color:#64748b; font-size:0.9rem; }
+
+.financeiro-por-procedimento__table-wrap{ overflow-x:auto; background:#fff; border-radius:10px; box-shadow:0 1px 3px rgba(0,0,0,0.08); }
+
+.financeiro-por-procedimento__table th{ background:#f8fafc; color:#475569; font-weight:600; }
+
+.financeiro-por-procedimento__table tbody tr:hover{ background:#f8fafc; }
+
+.financeiro-por-procedimento__row--abaixo{ background:#fef2f2; }
+
+.financeiro-por-procedimento__row--abaixo:hover{ background:#fee2e2; }
+
+.financeiro-por-procedimento__ajustar{ font-size:0.9rem; color:#0ea5e9; text-decoration:none; }
+
+.financeiro-por-procedimento__ajustar:hover{ text-decoration:underline; }
+
+.financeiro-por-procedimento__hint{ margin:0 0 0.5rem; font-size:0.85rem; color:#64748b; }
+
+.financeiro-por-procedimento__alerta{ margin:0 0 0.5rem; padding:0.5rem 0.75rem; background:#fef3c7; border:1px solid #fcd34d; border-radius:8px; font-size:0.9rem; color:#92400e; }
+
+.financeiro-list-title{ margin:0 0 0.75rem; font-size:1rem; color:#475569; }
+
+.financeiro-simulador-formas-wrap{ margin-bottom:1.5rem; padding:1rem 1.25rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; }
+
+.financeiro-simulador-formas-summary{ font-weight:600; color:#334155; cursor:pointer; list-style:none; }
+
+.financeiro-simulador-formas-summary::-webkit-details-marker{ display:none; }
+
+.financeiro-simulador-form{ display:flex; flex-wrap:wrap; align-items:flex-end; gap:1rem; margin:0.75rem 0; }
+
+.financeiro-simulador-input{ padding:0.5rem 0.75rem; width:8rem; font-size:1rem; border:1px solid #cbd5e1; border-radius:8px; }
+
+.financeiro-simulador-margem{ width:5rem; }
+
+.financeiro-simulador-tipo{ display:flex; gap:1rem; }
+
+.financeiro-simulador-radio{ font-weight:400; font-size:0.95rem; cursor:pointer; }
+
+.financeiro-simulador-select{ padding:0.5rem 0.75rem; min-width:7rem; font-size:1rem; border:1px solid #cbd5e1; border-radius:8px; }
+
+.financeiro-simulador-btn{ flex-shrink:0; }
+
+.financeiro-simulador-resultado-card{ padding:1rem 1.25rem; background:#fff; border:1px solid #e2e8f0; border-radius:10px; }
+
+.financeiro-simulador-resultado-titulo{ margin:0 0 0.35rem; font-weight:600; color:#334155; }
+
+.financeiro-simulador-resultado-valor{ margin:0 0 0.5rem; font-size:1rem; color:#475569; }
+
+.financeiro-simulador-margem-dica{ margin:0; font-size:0.9rem; color:#64748b; }
+
+.financeiro-simulador-resultado-lucro{ margin:0.5rem 0; font-size:1rem; color:#334155; }
+
+.financeiro-simulador-resultado-lucro.financeiro-simulador-lucro-negativo{ color:#dc2626; }
+
+.financeiro-simulador-resultado-lucro.financeiro-simulador-lucro-baixo{ color:#b45309; }
+
+.financeiro-simulador-aviso{ margin:0.25rem 0 0; font-size:0.85rem; color:#64748b; }
+
+.financeiro-simulador-entenda{ margin:1rem 0; padding:0.75rem 1rem; background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; }
+
+.financeiro-simulador-entenda-summary{ cursor:pointer; font-weight:600; color:#334155; }
+
+.financeiro-simulador-entenda-content{ margin-top:0.75rem; font-size:0.9rem; color:#475569; line-height:1.55; }
+
+.financeiro-simulador-entenda-list{ margin:0.5rem 0; padding-left:1.25rem; }
+
+.financeiro-simulador-entenda-conclusao{ margin:0.75rem 0 0; font-style:italic; color:#64748b; }
+
+.financeiro-simulador-opcional{ font-weight:400; color:#64748b; font-size:0.8rem; }
+
+.financeiro-simulador-lucro-cell{ font-weight:500; }
+
+.financeiro-simulador-tabela-titulo{ font-size:0.9rem; font-weight:600; margin:0.75rem 0 0.35rem; color:#334155; }
+
+.financeiro-simulador-tabela-wrap{ margin-top:0.75rem; overflow-x:auto; }
+
+.financeiro-simulador-tabela{ font-size:0.9rem; }
+
+.financeiro-simulador-empty,.financeiro-simulador-error{ font-size:0.9rem; color:#64748b; margin:0.5rem 0; }
+
+.financeiro-simulador-error{ color:#b91c1c; }
+
+.item-card--imported{ border-left:4px solid #0ea5e9; background:#f0f9ff; }
+
+.item-card--imported:hover{ background:#e0f2fe; }
+
+.item-card__content{ flex:1; min-width:0; }
+
+.item-card__menu-wrap{ position:relative; flex-shrink:0; }
+
+.item-card__menu-btn{ width:32px; height:32px; padding:0; border:none; border-radius:6px; background:transparent; color:#64748b; font-size:1.25rem; line-height:1; cursor:pointer; display:flex; align-items:center; justify-content:center; transition:background .15s, color .15s; }
+
+.item-card__menu-btn:hover{ background:#e2e8f0; color:#334155; }
+
+.item-card__dropdown-item{ display:block; width:100%; padding:8px 12px; border:none; border-radius:6px; background:transparent; text-align:left; font-size:0.9rem; color:#334155; cursor:pointer; transition:background .1s; }
+
+.item-card__dropdown-item:hover{ background:#f1f5f9; }
+
+.item-card__dropdown-item--danger{ color:#dc2626; }
+
+.item-card__dropdown-item--danger:hover{ background:#fef2f2; }
+
+.item-card__badge-importado{ font-size:0.75rem; color:#0284c7; background:#e0f2fe; padding:2px 6px; border-radius:4px; font-weight:500; }
+
+.item-card__procedure,.item-card__categoria{ font-size:0.85rem; color:#64748b; }
+
+.item-card__conta{ font-size:0.8rem; color:#94a3b8; }
+
+/* Banner: gastos importados — quer add descrição? */
+
+.financeiro-importacao-banner{ margin-bottom:1rem; padding:1rem 1.25rem; background:#f0f9ff; border:1px solid #bae6fd; border-radius:10px; }
+
+.financeiro-importacao-banner__text{ margin:0; font-size:0.95rem; color:#0c4a6e; line-height:1.5; }
+
+.financeiro-importacao-banner__btn{ background:transparent; border:1px solid #0ea5e9; color:#0369a1; padding:4px 10px; border-radius:6px; cursor:pointer; font-size:0.9rem; }
+
+.financeiro-importacao-banner__btn:hover{ background:#e0f2fe; }
+
+.financeiro-importacao-hint{ font-size:0.9rem; color:#64748b; margin:0 0 0.75rem; line-height:1.4; }
+
+.financeiro-importacao-preview{ margin-top:1rem; }
+
+.financeiro-importacao-preview-table-wrap{ overflow-x:auto; max-height:200px; overflow-y:auto; margin-top:0.5rem; }
+
+.financeiro-importacao-preview-table th{ background:#f8fafc; color:#475569; }
+
+.financeiro-importacao-erro{ margin:0.75rem 0 0; color:#dc2626; font-size:0.9rem; }
+
+/* Contas vinculadas (tempo real) */
+
+.financeiro-contas-vinculadas-wrap{ margin-bottom:1.5rem; padding:1rem; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0; }
+
+.financeiro-contas-vinculadas-header{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.75rem; margin-bottom:0.75rem; }
+
+.financeiro-contas-vinculadas-title{ margin:0; font-size:1rem; color:#334155; }
+
+.lista-contas-vinculadas{ display:flex; flex-direction:column; gap:8px; }
+
+.financeiro-contas-vinculadas-empty{ margin:0; padding:0.75rem; color:#64748b; font-size:0.9rem; }
+
+.conta-vinculada-card{ display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.5rem; padding:0.75rem 1rem; background:#fff; border-radius:8px; border:1px solid #e2e8f0; }
+
+.conta-vinculada-tipo{ font-size:0.8rem; color:#64748b; background:#f1f5f9; padding:2px 6px; border-radius:4px; }
+
+.conta-vinculada-meta{ font-size:0.85rem; color:#64748b; }
+
+.conta-vinculada-revoked{ font-size:0.85rem; color:#94a3b8; }
+
+.financeiro-webhook-code{ display:block; word-break:break-all; font-size:0.85rem; background:#f1f5f9; padding:8px; border-radius:6px; margin:0.5rem 0; }
+
+.financeiro-webhook-pre{ font-size:0.8rem; background:#1e293b; color:#e2e8f0; padding:10px; border-radius:6px; overflow-x:auto; margin:0.5rem 0; white-space:pre-wrap; }
+
+/* Área Master (financeiro) */
+
+.financeiro-master-wrap{ margin-top:2rem; padding-top:1.5rem; border-top:1px solid #e2e8f0; }
+
+.financeiro-master-title{ margin:0 0 0.5rem; font-size:1.1rem; color:#475569; }
+
+.financeiro-master-hint{ font-size:0.85rem; color:#64748b; margin:0 0 1rem; }
+
+.financeiro-master-tabs{ display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+
+.financeiro-master-panel{ background:#f8fafc; border-radius:10px; padding:1rem; margin-bottom:1rem; }
+
+.lista-contas-a-pagar,.lista-financeiro-metas,.lista-participacao-lucros{ display:flex; flex-direction:column; gap:8px; }
+
+.meta-card--ok{ border-color:#86efac; }
+
+.meta-card--atraso{ border-color:#fca5a5; }
+
+.fluxo-caixa-resumo{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:1rem; }
+
+.fluxo-caixa-card{ padding:1rem; background:#fff; border-radius:10px; box-shadow:0 1px 3px rgba(0,0,0,0.08); }
+
+.fluxo-caixa-card__label{ font-size:0.85rem; color:#64748b; }
+
+.fluxo-caixa-card__valor{ font-size:1.1rem; font-weight:600; color:#1e293b; }
+
+.financeiro-dre-input{ padding:0.4rem 0.6rem; border:1px solid #cbd5e1; border-radius:6px; font-size:0.95rem; }
+
+.financeiro-dre-resumo{ margin-bottom:1.5rem; }
+
+.financeiro-dre-cards{ display:grid; grid-template-columns:repeat(auto-fit, minmax(160px, 1fr)); gap:1rem; margin-bottom:0.75rem; }
+
+.financeiro-dre-card{ padding:1rem 1.25rem; border-radius:10px; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,0.08); display:flex; flex-direction:column; gap:4px; }
+
+.financeiro-dre-card--receitas{ border-left:4px solid #059669; }
+
+.financeiro-dre-card--despesas{ border-left:4px solid #dc2626; }
+
+.financeiro-dre-card--resultado{ border-left:4px solid #4e54c8; }
+
+.financeiro-dre-card__label{ font-size:0.85rem; color:#64748b; }
+
+.financeiro-dre-card__valor{ font-size:1.25rem; font-weight:600; color:#1e293b; }
+
+.financeiro-dre-periodo{ margin:0; font-size:0.9rem; color:#64748b; }
+
+.financeiro-dre-detalhe{ overflow-x:auto; margin-top:1rem; }
+
+.financeiro-dre-tabela th{ background:#f8fafc; color:#475569; font-weight:600; }

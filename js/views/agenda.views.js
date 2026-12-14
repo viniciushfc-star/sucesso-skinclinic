@@ -1337,6 +1337,13 @@ async function ligarFormAgendamento(ctx = {}) {
  const suf = novo ? "" : "Edit"
  const form = document.getElementById("agendaForm")
  if (!form) return
+ // A janela já está na tela; só o "Salvar" espera as listas (paciente, procedimento, profissional, sala).
+ const salvarBtn = document.querySelector('#modal button[type="submit"]')
+ if (salvarBtn) {
+  salvarBtn.disabled = true
+  salvarBtn.setAttribute("aria-busy", "true")
+  salvarBtn.title = "Carregando as listas…"
+ }
 
  const [clientes, members, uid, salas, config, procedures, planos] = await Promise.all([
   listClientesForSelect().catch(() => []),
@@ -1594,6 +1601,11 @@ async function ligarFormAgendamento(ctx = {}) {
  montando = false
 
  form.dataset.carregando = ""
+ if (salvarBtn && form.isConnected) {
+  salvarBtn.disabled = false
+  salvarBtn.removeAttribute("aria-busy")
+  salvarBtn.removeAttribute("title")
+ }
  atualizarInfoProc()
  await atualizarDisponibilidade()
  if (novo) await preencherEsperaEncaixeNoModal()

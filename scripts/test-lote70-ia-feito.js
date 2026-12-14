@@ -5,6 +5,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { lerCssDoApp } from "./lib-css-app.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -49,7 +50,7 @@ describe("Lote 70 IA no o que foi feito", () => {
     assert.match(usar, /ta\.value = texto/);
     assert.doesNotMatch(usar, /createProtocoloAplicado/);
     assert.doesNotMatch(view, /view-atendimentos|#atendimentos/);
-    const css = readFileSync(join(ROOT, "js/css/style.css"), "utf8");
+    const css = lerCssDoApp(ROOT);
     assert.match(css, /protocolo-ia-preview/);
     assert.match(css, /--sc-violet/);
   });
