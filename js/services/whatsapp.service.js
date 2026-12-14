@@ -1,3 +1,4 @@
+import { columnFromPostgrestError } from "../utils/supabase-unknown-col.js";
 import { supabase } from "../core/supabase.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
@@ -87,19 +88,20 @@ export async function sendWhatsapp(telefone, mensagem, meta = {}) {
 export async function listWhatsappLogs(limit = 40) {
   const orgId = getActiveOrg();
   if (!orgId) return [];
-  let q = await supabase
-    .from("whatsapp_logs")
-    .select("id, telefone, destino, status, created_at, mensagem, detalhe, org_id")
-    .eq("org_id", orgId)
-    .order("created_at", { ascending: false })
-    .limit(limit);
-  if (q.error && /org_id|column|schema cache/i.test(String(q.error.message || ""))) {
-    q = await supabase
+  // Bancos antigos não têm todas as colunas (ex.: destino): tira só a que falta e
+  // mantém sempre o filtro da clínica (antes a segunda tentativa vinha sem org_id).
+  let cols = ["id", "telefone", "destino", "status", "created_at", "mensagem", "detalhe"];
+  for (let i = 0; i < 6; i++) {
+    const q = await supabase
       .from("whatsapp_logs")
-      .select("id, telefone, status, created_at, mensagem")
+      .select(cols.join(", "))
+      .eq("org_id", orgId)
       .order("created_at", { ascending: false })
       .limit(limit);
+    if (!q.error) return q.data || [];
+    const col = columnFromPostgrestError(q.error.message);
+    if (!col || !cols.includes(col) || col === "id") return [];
+    cols = cols.filter((c) => c !== col);
   }
-  if (q.error) return [];
-  return q.data || [];
+  return [];
 }

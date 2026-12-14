@@ -8,7 +8,9 @@ export function columnFromPostgrestError(message) {
   const m =
     msg.match(/Could not find the ['"]([^'"]+)['"] column/i) ||
     msg.match(/column ["']([^"']+)["'] of relation/i) ||
-    msg.match(/column ["']([^"']+)["'] does not exist/i);
+    msg.match(/column ["']([^"']+)["'] does not exist/i) ||
+    // Formato do Postgres sem aspas: "column procedures.aluguel_equipamento_dia does not exist"
+    msg.match(/column (?:[\w]+\.)?([\w]+) does not exist/i);
   return m ? m[1] : null;
 }
 

@@ -81,3 +81,15 @@ describe("Lote 146 — achados do tour", () => {
     }
   });
 });
+
+describe("Lote 146 — coluna ausente no banco", () => {
+  it("reconhece o erro do Postgres sem aspas e o WhatsApp mantém o filtro da clínica", async () => {
+    const { columnFromPostgrestError } = await import("../js/utils/supabase-unknown-col.js");
+    assert.equal(columnFromPostgrestError("column whatsapp_logs.destino does not exist"), "destino");
+    assert.equal(columnFromPostgrestError("column procedures.aluguel_equipamento_dia does not exist"), "aluguel_equipamento_dia");
+    const w = src("js/services/whatsapp.service.js");
+    const fn = w.slice(w.indexOf("export async function listWhatsappLogs"), w.indexOf("\n}\n", w.indexOf("export async function listWhatsappLogs")));
+    assert.match(fn, /\.eq\("org_id", orgId\)/);
+    assert.equal((fn.match(/from\("whatsapp_logs"\)/g) || []).length, 1, "uma consulta só, sempre com org_id");
+  });
+});

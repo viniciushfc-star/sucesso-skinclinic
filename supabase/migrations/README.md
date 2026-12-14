@@ -52,3 +52,4 @@
 -- 20261217100000_simulacao_resultado.sql — simulação de resultado por IA na consulta: aceite, quem gerou e imagem salva só no prontuário (colar: supabase-simulacao-resultado-colar.sql)
 -- 20261219100000_whatsapp_economia.sql — economia no WhatsApp: janela de 24h, registro grátis/pago, campanha só pelo portal e preparo do procedimento (colar: supabase-whatsapp-economia-colar.sql)
 -- 20261221100000_aluguel_equipamento.sql — colunas do aluguel de equipamento por dia nos procedimentos (colar: supabase-aluguel-equipamento-colar.sql)
+-- 20261222100000_whatsapp_logs_colunas.sql — colunas destino e detalhe no registro do WhatsApp para bancos antigos (colar: supabase-whatsapp-logs-colunas-colar.sql)
