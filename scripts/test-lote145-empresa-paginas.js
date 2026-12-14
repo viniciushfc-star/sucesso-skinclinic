@@ -6,6 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { lerCssDoApp } from "./lib-css-app.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -94,7 +95,7 @@ describe("Lote 145 — páginas curtas de Dados da empresa", () => {
   });
 
   it("celular: botões de 44 px e links com rótulo", () => {
-    const css = src("js/css/style.css");
+    const css = lerCssDoApp(raiz);
     assert.match(css, /\.empresa-secao-oculta\{ display:none !important; \}/);
     assert.match(css, /#view-empresa button[^{]*\{ min-height:44px; \}/);
     assert.match(tela, /<label for="empresaLinkAgenda"/);

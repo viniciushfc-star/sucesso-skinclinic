@@ -5,6 +5,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { lerCssDoApp } from "./lib-css-app.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -66,7 +67,7 @@ describe("editar cliente e produto", () => {
   });
 
   it("lista de pacientes mostra Editar sem depender de hover", () => {
-    const css = src("js/css/style.css");
+    const css = lerCssDoApp(ROOT);
     const block = css.slice(css.indexOf(".clientes-row-acoes{"), css.indexOf(".clientes-acao-wa--off"));
     assert.match(block, /pointer-events:auto/);
     assert.doesNotMatch(block, /pointer-events:none/);

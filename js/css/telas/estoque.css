@@ -1,0 +1,146 @@
+/* Tela "estoque": carregada só quando a tela abre (js/core/spa.js → carregarCssDaTela). Blocos movidos inteiros de style.css, na mesma ordem. */
+
+.estoque-ocr-pre{ white-space:pre-wrap; font-size:0.8rem; max-height:160px; overflow:auto; background:#f8fafc; padding:8px; border-radius:8px; }
+
+.estoque-ocr-resumo{ margin:0.5rem 0 0; padding-left:1.2rem; }
+
+.estoque-header{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  align-items:flex-start;
+  gap:0.75rem;
+}
+
+.estoque-busca{
+  display:block;
+  width:100%;
+  max-width:28rem;
+  margin:0 0 0.5rem;
+  padding:0.55rem 0.85rem;
+  border:1px solid var(--sc-line, #e4dfd6);
+  border-radius:10px;
+  background:#fff;
+  font-size:0.95rem;
+}
+
+.estoque-posse-filtros{ display:flex; flex-wrap:wrap; gap:0.35rem; margin:0 0 0.85rem; }
+
+.estoque-posse-badge{
+  font-size:0.72rem; font-weight:600; padding:0.12rem 0.45rem; border-radius:999px;
+}
+
+.estoque-resumo-card{ display:flex; align-items:center; flex-wrap:wrap; gap:0.5rem; padding:0.65rem 0; border-bottom:1px solid #f1f5f9; }
+
+.estoque-resumo-card .estoque-resumo-produto{ flex:1; min-width:8rem; }
+
+.estoque-resumo-card .estoque-resumo-saldo{ font-weight:700; font-variant-numeric:tabular-nums; margin-left:auto; }
+
+.estoque-resumo-card .estoque-btn-avaliar{
+  width:auto; margin:0; padding:0; border:0; background:transparent;
+  color:#64748b; font-size:0.82rem; font-weight:500; cursor:pointer; text-decoration:underline;
+}
+
+.estoque-resumo-card .estoque-btn-avaliar:hover{ color:#0f5c62; }
+
+.estoque-resumo-portfolio{ font-size:0.8rem; color:#64748b; background:#f1f5f9; padding:0.15rem 0.45rem; border-radius:999px; }
+
+.estoque-catalogo-list{ display:flex; flex-direction:column; gap:0.75rem; margin-top:0.75rem; }
+
+.estoque-catalogo-card{ padding:0.75rem 1rem; border:1px solid #e2e8f0; border-radius:10px; background:#fff; }
+
+.estoque-catalogo-main{ display:flex; gap:0.75rem; align-items:flex-start; }
+
+.estoque-catalogo-body{ min-width:0; flex:1; }
+
+.estoque-produto-thumb{
+  width:48px; height:48px; border-radius:8px; object-fit:cover; background:#eef0ff; flex-shrink:0; display:block;
+}
+
+.estoque-produto-thumb--lg{ width:72px; height:72px; }
+
+.estoque-produto-thumb--empty{ background:#eceaf3; }
+
+.estoque-cat-foto{ display:flex; gap:0.75rem; align-items:center; margin-bottom:0.75rem; text-align:left; }
+
+.estoque-td-produto{ display:flex; align-items:center; gap:0.5rem; }
+
+.estoque-catalogo-head{ display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem; margin-bottom:0.4rem; }
+
+.estoque-catalogo-precos{ display:flex; flex-wrap:wrap; gap:0.75rem 1rem; font-size:0.9rem; color:#334155; }
+
+.estoque-catalogo-meta{ margin:0.4rem 0 0.6rem; font-size:0.85rem; color:#64748b; }
+
+.estoque-validade-badge{ font-size:0.75rem; font-weight:600; padding:0.15rem 0.5rem; border-radius:999px; }
+
+.estoque-proximos-vencer-item.estoque-validade-vencido{ background:#fef2f2; border-color:#fecaca; border-left-color:#dc2626; }
+
+.estoque-revenda-grafico{ display:flex; flex-direction:column; gap:0.45rem; margin:0.75rem 0 1rem; }
+
+.estoque-revenda-bar-row{ display:grid; grid-template-columns:minmax(8rem,1fr) minmax(8rem,2fr) auto; gap:0.5rem; align-items:center; }
+
+.estoque-revenda-bar-name{ font-size:0.85rem; color:#334155; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+.estoque-revenda-bar-track{ height:0.55rem; background:#e2e8f0; border-radius:999px; overflow:hidden; }
+
+.estoque-revenda-bar-fill{ height:100%; background:#4e54c8; border-radius:999px; }
+
+.estoque-revenda-bar-qty{ font-size:0.8rem; color:#64748b; }
+
+.estoque-revenda-tabela{ overflow-x:auto; }
+
+.estoque-proximos-vencer-wrap{ margin-bottom:1rem; }
+
+.estoque-proximos-vencer-hint{ margin-bottom:0.75rem; }
+
+.estoque-proximos-vencer-list{ display:flex; flex-direction:column; gap:0.75rem; }
+
+.estoque-proximos-vencer-item{ padding:0.75rem 1rem; background:#fffbeb; border:1px solid #fde68a; border-radius:8px; border-left:4px solid #d97706; }
+
+.estoque-proximos-vencer-item .estoque-proximos-vencer-produto{ font-weight:600; color:#1e293b; display:block; margin-bottom:0.25rem; }
+
+.estoque-proximos-vencer-validade,.estoque-proximos-vencer-qty,.estoque-proximos-vencer-lote{ font-size:0.9rem; color:#92400e; margin-right:0.75rem; }
+
+.estoque-proximos-vencer-procs{ margin:0.5rem 0 0; font-size:0.85rem; color:#64748b; line-height:1.4; }
+
+.estoque-proximos-vencer-campanha{ color:#059669; font-weight:500; }
+
+.estoque-proximos-vencer-sem-proc{ font-style:italic; }
+
+.estoque-acuracia-hint{ margin-bottom:0.75rem; }
+
+.estoque-acuracia-card{ margin-bottom:0.75rem; }
+
+.estoque-acuracia-metricas{ display:flex; flex-wrap:wrap; gap:1rem; }
+
+.estoque-acuracia-metrica{ padding:0.5rem 0.75rem; background:#fff; border-radius:8px; border:1px solid #e2e8f0; min-width:120px; }
+
+.estoque-acuracia-metrica-label{ display:block; font-size:0.75rem; color:#64748b; margin-bottom:0.2rem; }
+
+.estoque-acuracia-metrica-valor{ font-size:1rem; font-weight:600; color:#1e293b; }
+
+.estoque-acuracia-ok{ color:#059669; }
+
+.estoque-acuracia-abaixo{ color:#dc2626; }
+
+.estoque-acuracia-tabela{ margin-top:0.5rem; }
+
+.estoque-acuracia-empty,.estoque-acuracia-erro{ margin:0; padding:0.5rem 0; font-size:0.9rem; color:#64748b; }
+
+/* Estoque: pendências */
+
+.estoque-pendencias { margin: 0 0 1rem; padding: 1rem; border: 1px solid #f3d9a4; border-radius: var(--sc-radius); background: #fffaf0; }
+
+.estoque-pendencias[hidden] { display: none; }
+
+.estoque-pend-titulo { margin: 0 0 0.5rem; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; }
+
+.estoque-pend-badge { min-width: 22px; padding: 0 7px; border-radius: 999px; background: #f59e0b; color: #fff; font-size: 0.78rem; line-height: 22px; text-align: center; }
+
+.estoque-pend-sub { margin: 0.75rem 0 0.35rem; font-size: 0.85rem; font-weight: 600; color: #92400e; }
+
+.estoque-pend-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+
+.estoque-pend-item { padding: 0.65rem 0.75rem; border-radius: 10px; background: #fff; border: 1px solid var(--sc-line); display: grid; gap: 0.5rem; }
+
+.estoque-pend-motivo { display: block; color: var(--sc-ink-muted); font-size: 0.85rem; }

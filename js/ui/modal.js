@@ -79,6 +79,10 @@ export function openModal(
   if (submitBtn) {
     submitBtn.classList.toggle("hidden", !!opts?.hideSubmit)
     submitBtn.textContent = opts?.submitLabel || "Salvar"
+    // Uma janela anterior pode ter fechado com o "Salvar" travado (listas carregando).
+    submitBtn.disabled = false
+    submitBtn.removeAttribute("aria-busy")
+    submitBtn.removeAttribute("title")
   }
   // Modal não fecha ao clicar no fundo (apenas Cancelar ou Salvar), para não fechar por acidente (ex.: Nova sala)
   if (!modal._noOverlayClose) {

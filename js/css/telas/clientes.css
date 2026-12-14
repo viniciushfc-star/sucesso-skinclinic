@@ -1,0 +1,131 @@
+/* Tela "clientes": carregada só quando a tela abre (js/core/spa.js → carregarCssDaTela). Blocos movidos inteiros de style.css, na mesma ordem. */
+
+.view-clientes-actions{ display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; }
+
+.view-clientes-toolbar{
+ display:flex;
+ gap:8px;
+ align-items:center;
+ margin-bottom:1rem;
+ flex-wrap:wrap;
+}
+
+.clientes-search{
+ flex:1;
+ min-width:200px;
+ padding:8px 12px;
+ margin:0;
+ border-radius:8px;
+ border:1px solid #e2e8f0;
+}
+
+.clientes-filter{
+ padding:8px 12px;
+ margin:0;
+ border-radius:8px;
+ border:1px solid #e2e8f0;
+}
+
+.clientes-table-wrap{
+ overflow:auto;
+ margin-bottom:1rem;
+ border:1px solid var(--sc-line);
+ border-radius: var(--sc-radius);
+ background: var(--sc-surface);
+}
+
+.clientes-row{
+ cursor:pointer;
+ transition:background .15s;
+}
+
+.clientes-row:hover{
+ background: var(--sc-paper-2);
+}
+
+.clientes-row-acoes{
+ display:flex;
+ flex-wrap:wrap;
+ gap:0.35rem 0.75rem;
+ opacity:1;
+ pointer-events:auto;
+}
+
+.clientes-acao-wa--off{
+ opacity:0.4;
+ cursor:default;
+}
+
+.clientes-col-acoes{
+ width:1%;
+ white-space:nowrap;
+}
+
+@media (max-width: 900px) {
+  .clientes-row-acoes{
+    opacity:1;
+    pointer-events:auto;
+  }
+}
+
+.clientes-state{
+ display:inline-block;
+ padding:4px 8px;
+ border-radius:6px;
+ font-size:0.85rem;
+}
+
+.clientes-busca-orcamentos{
+ margin:0 0 1rem;
+ padding:0.85rem 1rem;
+ border:1px solid #eceaf3;
+ border-radius:10px;
+ background:#fff;
+}
+
+.clientes-busca-orcamentos-title{ margin:0 0 0.5rem; font-size:0.85rem; font-weight:700; color:#334155; }
+
+.clientes-busca-orcamentos-empty{ margin:0; font-size:0.88rem; color:#64748b; }
+
+.clientes-busca-orcamentos-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:0.35rem; }
+
+.clientes-empty{ margin:1rem 0; color:#64748b; }
+
+.clientes-row-name{
+ display:flex;
+ align-items:center;
+ gap:12px;
+}
+
+.clientes-row--novo td{ background:#f0fdf4; }
+
+.clientes-row--novo .clientes-td-nome strong{ font-weight:800; }
+
+/* Lista de pacientes no celular: cada linha vira um cartão (no computador continua tabela). */
+
+@media (max-width: 720px) {
+  .clientes-table-wrap { border: none; background: none; overflow: visible; }
+  .clientes-table, .clientes-table tbody { display: block; }
+  .clientes-table thead { display: none; }
+  .clientes-table .clientes-row {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    grid-template-areas: "nome nome" "rel estado" "contato contato" "acoes acoes";
+    gap: 0.4rem 0.5rem;
+    align-items: center;
+    margin-bottom: 0.6rem;
+    padding: 0.85rem 0.9rem;
+    border: 1px solid var(--sc-line);
+    border-radius: var(--sc-radius);
+    background: var(--sc-surface);
+  }
+  .clientes-table .clientes-row td { display: block; padding: 0; border: none; }
+  .clientes-table .clientes-td-nome { grid-area: nome; font-size: 1rem; }
+  .clientes-table .clientes-td-relacao { grid-area: rel; }
+  .clientes-table .clientes-td-estado { grid-area: estado; justify-self: start; }
+  .clientes-table .clientes-td-contato { grid-area: contato; color: var(--sc-ink-muted); font-size: 0.9rem; }
+  .clientes-table .clientes-td-desde { display: none !important; }
+  .clientes-table .clientes-col-acoes { grid-area: acoes; width: auto; white-space: normal; padding-top: 0.35rem !important; border-top: 1px solid var(--sc-line) !important; }
+  .clientes-table .clientes-row-acoes { gap: 0.25rem 1rem; }
+  .clientes-table .clientes-row-acoes > * { min-height: 40px; display: inline-flex; align-items: center; }
+}

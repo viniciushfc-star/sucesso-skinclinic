@@ -1,0 +1,515 @@
+/* Tela "cliente-perfil": carregada só quando a tela abre (js/core/spa.js → carregarCssDaTela). Blocos movidos inteiros de style.css, na mesma ordem. */
+
+.cliente-orcamento-item--focus{ outline:2px solid var(--sc-teal); background: var(--sc-teal-soft); }
+
+.cliente-cpf-duplicado-aviso{ margin-bottom:12px; padding:8px 10px; background:#fef3c7; border-radius:6px; }
+
+.cliente-perfil-header-left{
+ display:flex;
+ align-items:center;
+ gap:1rem;
+ flex:1 1 auto;
+ min-width:0;
+ /* Garante espaço para avatar + nome; botões quebram para a linha de baixo em vez de encobrir */
+ min-width:260px;
+}
+
+.clientes-avatar-wrap--perfil{
+ width:56px;
+ height:56px;
+ font-size:1.2rem;
+}
+
+.cliente-perfil-meta{ margin:4px 0 0; font-size:0.9rem; color: var(--sc-ink-muted); }
+
+.cliente-perfil-anamnese-meta{ margin:2px 0 0; font-size:0.85rem; color: var(--sc-ok); }
+
+.cliente-state-badge{
+ display:inline-block;
+ padding:4px 10px;
+ border-radius:8px;
+ font-size:0.9rem;
+ font-weight:500;
+}
+
+.cliente-dados-grupo dl{ margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(15rem, 1fr)); gap:0.75rem 1.5rem; }
+
+.cliente-perfil-anamnese-link{ margin:0 0 0.75rem; }
+
+.cliente-consent-pendente{ color:#b45309; font-weight:500; }
+
+.timeline-date{ font-size:0.85rem; color:#64748b; margin-right:12px; }
+
+.timeline-type{ font-weight:600; }
+
+.timeline-critical{ border-left:3px solid #dc2626; padding-left:12px; }
+
+.timeline-filtros{ display:flex; flex-wrap:wrap; gap:0.35rem; margin:0.75rem 0 0.5rem; }
+
+.timeline-vis{ font-size:0.7rem; text-transform:uppercase; letter-spacing:0.03em; margin-left:0.4rem; color:#64748b; }
+
+.cliente-evolucao{
+  margin-top:1.5rem;
+  padding-top:1rem;
+  border-top:1px solid #e2e8f0;
+}
+
+.cliente-evolucao-hint{
+  margin:0 0 0.75rem;
+  font-size:0.85rem;
+  color:#64748b;
+}
+
+.cliente-evolucao-empty{
+  margin:0.5rem 0 0;
+  font-size:0.9rem;
+  color:#64748b;
+}
+
+.cliente-evolucao-list{
+  display:grid;
+  grid-template-columns:repeat(auto-fit, minmax(180px, 1fr));
+  gap:0.75rem;
+}
+
+.cliente-evolucao-card{
+  background:#f8fafc;
+  border-radius:10px;
+  padding:0.75rem 0.85rem;
+  border:1px solid #e2e8f0;
+  display:flex;
+  flex-direction:column;
+  gap:0.35rem;
+  cursor:pointer;
+  transition:background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.cliente-evolucao-card:hover{
+  background:#e0f2fe;
+  box-shadow:0 1px 4px rgba(148,163,184,0.4);
+}
+
+.cliente-evolucao-header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:0.5rem;
+}
+
+.cliente-evolucao-area{
+  font-size:0.85rem;
+  font-weight:600;
+  color:#0f172a;
+}
+
+.cliente-evolucao-data{
+  font-size:0.8rem;
+  color:#64748b;
+}
+
+.cliente-evolucao-badge{
+  font-size:0.7rem;
+  padding:0.15rem 0.4rem;
+  border-radius:4px;
+  background:#dcfce7;
+  color:#166534;
+  margin-left:0.35rem;
+}
+
+.cliente-evolucao-resumo{
+  margin:0;
+  font-size:0.85rem;
+  color:#475569;
+}
+
+.cliente-evolucao-fotos{
+  display:flex;
+  gap:0.25rem;
+  margin-top:0.25rem;
+}
+
+.cliente-evolucao-foto-thumb{
+  width:48px;
+  height:48px;
+  object-fit:cover;
+  border-radius:6px;
+  border:1px solid #e2e8f0;
+}
+
+.cliente-evolucao-fotos-grid{ display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:1rem; margin-top:0.75rem; }
+
+.cliente-evolucao-foto-item{ background:#f8fafc; border:1px solid #e2e8f0; border-radius:10px; overflow:hidden; }
+
+.cliente-evolucao-foto-link{ display:block; }
+
+.cliente-evolucao-foto-item .cliente-evolucao-foto-thumb{ width:100%; height:120px; display:block; }
+
+.cliente-evolucao-foto-meta{ padding:0.5rem; font-size:0.8rem; color:#475569; display:flex; flex-wrap:wrap; gap:0.35rem; align-items:center; }
+
+.cliente-evolucao-foto-date{ font-weight:600; }
+
+.cliente-evolucao-foto-type{ background:#e0f2fe; color:#0369a1; padding:2px 6px; border-radius:4px; }
+
+.btn-evolution-photo-delete{ margin-top:0.25rem; }
+
+.antes-depois-ficha-resumo{
+  margin:0.35rem 0 0.75rem;
+  font-size:0.85rem;
+  color:#64748b;
+}
+
+.antes-depois-pares{ display:flex; flex-direction:column; gap:0.85rem; margin:0.75rem 0; }
+
+.antes-depois-par{
+  padding:0.85rem 1rem;
+  background:var(--sc-paper, #f7f4ee);
+  border:1px solid color-mix(in srgb, var(--sc-teal) 20%, #e2e8f0);
+  border-radius:12px;
+}
+
+.antes-depois-par-kicker{
+  margin:0;
+  font-size:0.7rem;
+  font-weight:650;
+  letter-spacing:.04em;
+  text-transform:uppercase;
+  color:var(--sc-teal);
+}
+
+.antes-depois-par-rotulo{ margin:0.15rem 0 0.55rem; font-size:0.9rem; color:#0f172a; }
+
+.antes-depois-par-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0.65rem;
+}
+
+.antes-depois-lado{ margin:0; }
+
+.antes-depois-lado figcaption{ margin:0.35rem 0; font-size:0.8rem; color:#64748b; }
+
+.antes-depois-lado .cliente-evolucao-foto-thumb{ width:100%; height:160px; object-fit:cover; border-radius:8px; }
+
+.antes-depois-par-fonte{ margin:0.5rem 0 0; font-size:0.75rem; color:#64748b; }
+
+@media (max-width: 640px){
+  .antes-depois-par-grid{ grid-template-columns:1fr; }
+  .antes-depois-lado .cliente-evolucao-foto-thumb{ height:200px; }
+}
+
+.cliente-evolucao-fotos-compare-wrap{ margin-top:0.75rem; }
+
+.comparar-fotos-preview{ display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-top:1rem; }
+
+.comparar-fotos-lado{ text-align:center; }
+
+.comparar-fotos-img{ max-width:100%; max-height: min(28vh, 160px); object-fit:contain; border-radius:8px; border:1px solid var(--sc-line); }
+
+.comparar-fotos-legenda{ font-size:0.85rem; color:#475569; margin-top:0.5rem; }
+
+.cliente-injetaveis-list{ display:flex; flex-direction:column; gap:0.75rem; margin-top:0.75rem; }
+
+.cliente-injetaveis-card{ background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:0.75rem 1rem; }
+
+.cliente-injetaveis-card-header{ display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; }
+
+.cliente-injetaveis-data{ font-weight:600; color:#92400e; font-size:0.95rem; }
+
+.cliente-injetaveis-resumo{ margin:0.35rem 0 0; font-size:0.9rem; color:#78350f; }
+
+.modal-card--mapa-3d{ max-width:min(96vw, 920px); }
+
+.injetaveis-mapa-modal-content{ max-width:100%; }
+
+.injetaveis-mapa-modal-data{ margin:0 0 0.75rem; font-size:0.9rem; color:#64748b; }
+
+.injetaveis-mapa-tabs{ display:flex; gap:4px; margin-bottom:1rem; }
+
+.injetaveis-mapa-dots{ position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; }
+
+.injetaveis-mapa-lista{ min-width:200px; flex:1; }
+
+.injetaveis-mapa-lista-title{ margin:0 0 0.5rem; font-weight:600; font-size:0.9rem; color:#334155; }
+
+.injetaveis-mapa-ul{ list-style:none; padding:0; margin:0; font-size:0.9rem; color:#475569; }
+
+.injetaveis-mapa-lista-item{ padding:0.25rem 0; border-bottom:1px solid #f1f5f9; }
+
+.injetaveis-mapa-vazio{ margin:0; font-size:0.9rem; color:#94a3b8; font-style:italic; }
+
+/* Planos terapêuticos (dentro de Procedimentos) */
+
+.cliente-perfil-ciclo-linha{
+  margin:0.35rem 0 0;
+  font-size:0.8rem;
+  color:var(--sc-ink-muted, #5c5854);
+}
+
+.ciclo-ouro-ficha-head{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:0.35rem 0.75rem;
+  margin:0 0 0.45rem;
+}
+
+.ciclo-ouro-ficha-head-acoes{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:0.35rem 0.65rem;
+}
+
+.ciclo-ouro-ficha-title{
+  margin:0;
+  font-size:0.95rem;
+  font-weight:650;
+  color:var(--sc-teal);
+}
+
+.ciclo-ouro-ficha__label{
+  margin:0 0 0.35rem;
+  font-size:0.72rem;
+  font-weight:700;
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+  color:var(--sc-teal);
+}
+
+.ciclo-ouro-ficha__sinais{ display:flex; flex-wrap:wrap; gap:0.35rem; margin:0 0 0.65rem; }
+
+.ciclo-ouro-ficha__chip{
+  font-size:0.75rem;
+  padding:0.2rem 0.5rem;
+  border-radius:999px;
+  background:#ecfdf5;
+  color:#065f46;
+  border:1px solid #a7f3d0;
+}
+
+.ciclo-ouro-ficha__chip--pendente{ background:#fff7ed; color:#9a3412; border-color:#fed7aa; }
+
+.ciclo-ouro-ficha__aviso{
+  margin:0 0 0.75rem;
+  font-size:0.85rem;
+  color:#9a3412;
+}
+
+@media (max-width:640px){ .orcamento-add-grid{ grid-template-columns:1fr; } }
+
+.orcamento-parcelas-saudavel{ color:#0f5c62 !important; }
+
+.cliente-orcamento-parcelas{ display:block; font-size:0.8rem; color:#0f5c62; margin-top:4px; }
+
+.checkbox-row{ display:flex; align-items:center; gap:8px; font-size:0.9rem; margin:10px 0; }
+
+.cliente-pacote-economia{ display:block; width:100%; margin:0.3rem 0 0; font-size:0.82rem; color:#475569; }
+
+.cliente-pacote-economia--alerta{ color:#9a3412; }
+
+.cliente-modelo-option{ margin:1rem 0; padding:0.75rem; background:#f8fafc; border-radius:8px; }
+
+.cliente-modelo-hint{ margin:0.25rem 0 0.5rem; font-size:0.85rem; color:#64748b; }
+
+.cliente-badge-modelo{ font-size:0.75rem; font-weight:600; color:#0369a1; background:#e0f2fe; padding:2px 8px; border-radius:4px; margin-left:0.5rem; }
+
+.skincare-rotina-actions{ display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem; }
+
+.skincare-rotina-actions--top{ margin-top:0; margin-bottom:0.75rem; }
+
+.skincare-rotina-liberada{ color:#059669; font-size:0.9rem; margin:0.5rem 0; }
+
+.skincare-rotina-updated{ display:block; margin-top:0.5rem; color:#64748b; font-size:0.85rem; }
+
+.skincare-rotina-conteudo-readonly{ white-space:pre-wrap; padding:0.5rem 0; }
+
+.protocolo-registro-form #btnRegistrarProtocolo{ margin-top:0.75rem; }
+
+.protocolo-ia-preview{
+  margin:0 0 0.85rem;
+  padding:0.75rem 0.9rem;
+  background:color-mix(in srgb, var(--sc-violet) 8%, var(--sc-paper-2));
+  border:1px solid color-mix(in srgb, var(--sc-violet) 28%, #e8e2d8);
+  border-left:3px solid var(--sc-violet);
+  border-radius:10px;
+}
+
+.protocolo-ia-preview__label{
+  margin:0 0 0.2rem;
+  font-size:0.72rem;
+  font-weight:700;
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+  color:var(--sc-violet);
+}
+
+.protocolo-ia-preview__fonte{
+  margin:0 0 0.45rem;
+  font-size:0.8rem;
+  color:var(--sc-ink-muted);
+}
+
+.protocolo-ia-preview__texto{
+  margin:0 0 0.65rem;
+  padding:0.5rem 0.6rem;
+  white-space:pre-wrap;
+  font-family:var(--sc-font);
+  font-size:0.9rem;
+  background:var(--sc-surface);
+  border-radius:8px;
+}
+
+.protocolo-ia-preview__acoes{ display:flex; flex-wrap:wrap; gap:0.4rem 0.6rem; }
+
+.protocolo-hist-title{ margin:1.5rem 0 0.5rem; font-size:1rem; color:#334155; }
+
+.protocolo-aplicados-list{ list-style:none; padding:0; margin:0; }
+
+.protocolo-aplicado-item{ padding:0.6rem 0.75rem; margin:0.35rem 0; background:#f8fafc; border-radius:8px; border-left:4px solid #8f94fb; display:flex; flex-wrap:wrap; align-items:center; gap:0.5rem 1rem; }
+
+.protocolo-aplicado-nome{ font-weight:600; }
+
+.protocolo-aplicado-data{ font-size:0.85rem; color:#64748b; }
+
+.protocolo-aplicado-obs{ width:100%; margin:0.25rem 0 0; font-size:0.9rem; color:#475569; }
+
+.protocolo-aplicado-desc{ width:100%; margin:0.25rem 0 0; font-size:0.9rem; color:#334155; }
+
+.protocolo-aplicado-produtos{ width:100%; margin:0.2rem 0 0; font-size:0.85rem; color:#64748b; }
+
+.protocolo-estoque-previsto{ width:100%; margin:0.35rem 0 0; padding-left:1.1rem; font-size:0.82rem; color:#9a3412; }
+
+.protocolo-produtos-wrap{ margin:0.75rem 0; }
+
+.protocolo-produtos-hint{ margin:0.25rem 0 0.5rem; font-size:0.85rem; }
+
+/* Prontuário por data (Histórico) */
+
+.cliente-prontuario-por-data{ margin-top:1.5rem; padding-top:1rem; border-top:1px solid #e2e8f0; }
+
+.prontuario-por-data-list{ display:flex; flex-direction:column; gap:1rem; }
+
+.prontuario-por-data-card{ padding:1rem; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0; }
+
+.prontuario-por-data-date{ margin:0 0 0.5rem; font-size:1rem; font-weight:600; color:#1e293b; }
+
+.prontuario-data-badge{ display:inline-block; margin:0.2rem 0.35rem 0.2rem 0; padding:0.2rem 0.5rem; border-radius:6px; font-size:0.8rem; }
+
+.prontuario-data-badge--anamnese{ background:#dbeafe; color:#1e40af; }
+
+.prontuario-data-badge--protocolo{ background:#dcfce7; color:#166534; }
+
+.prontuario-por-data-fotos{ display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.5rem; }
+
+/* Aba Evolução (antes/depois, conteúdo redes) */
+
+.cliente-evolucao-aba{ }
+
+.cliente-evolucao-aba-hint{ margin-bottom:1rem; }
+
+.cliente-evolucao-aba-actions{ display:flex; flex-wrap:wrap; gap:0.5rem; margin-bottom:1rem; }
+
+.cliente-orcamentos-list{ list-style:none; margin:0.75rem 0 0; padding:0; display:flex; flex-direction:column; gap:0.5rem; }
+
+.cliente-orcamento-item{ display:flex; flex-wrap:wrap; gap:0.35rem 0.75rem; align-items:center; padding:0.6rem 0.75rem; background:#f8fafc; border-radius:8px; font-size:0.9rem; }
+
+.cliente-orcamento-status{ font-weight:700; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.03em; color:#475569; }
+
+.cliente-orcamento-total{ font-weight:600; color:#1e293b; }
+
+.cliente-orcamento-itens{ color:#64748b; flex:1 1 12rem; }
+
+.cliente-orcamento-acoes{ display:flex; flex-wrap:wrap; gap:0.25rem; }
+
+.cliente-orcamento-total-preview{ font-weight:600; }
+
+.cliente-orcamentos-empty{ color:#64748b; }
+
+.plano-aplicado-divergencia-title{ margin:0 0 0.4rem; font-weight:700; font-size:0.85rem; }
+
+.plano-aplicado-just{ margin:0.25rem 0 0; font-size:0.85rem; color:#57534e; }
+
+/* ===== Contratos com assinatura (ficha da clínica e portal da paciente) ===== */
+
+.cliente-contratos-block { margin-top: var(--sc-space-4); padding-top: var(--sc-space-3); border-top: 1px solid var(--sc-line); }
+
+.cliente-contratos-titulo { margin: 0 0 var(--sc-space-2); font-family: var(--sc-display); }
+
+.cliente-contratos-lista { list-style: none; margin: 0 0 var(--sc-space-3); padding: 0; display: grid; gap: var(--sc-space-2); }
+
+.cliente-contrato-item { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--sc-space-2); padding: var(--sc-space-3); border: 1px solid var(--sc-line-strong); border-radius: var(--sc-radius); background: var(--sc-surface); }
+
+.cliente-contrato-item small { display: block; color: var(--sc-ink-muted); }
+
+.cliente-contrato-status { display: inline-block; margin-left: var(--sc-space-2); padding: 0 var(--sc-space-2); border-radius: 999px; font-size: .78rem; background: var(--sc-paper); color: var(--sc-warn); }
+
+.cliente-contrato-item--assinado .cliente-contrato-status { color: var(--sc-ok); background: var(--sc-teal-soft); }
+
+.cliente-contrato-acoes { display: flex; flex-wrap: wrap; gap: var(--sc-space-2); align-items: center; }
+
+.contrato-hash { word-break: break-all; font-size: .72rem; }
+
+/* Ficha da paciente: seção Documentos */
+
+.cliente-documentos { margin-top: 1.25rem; padding: 1rem; border: 1px solid var(--sc-line); border-radius: var(--sc-radius); background: var(--sc-paper); }
+
+.cliente-documentos-titulo { display: flex; align-items: center; gap: 0.5rem; margin: 0 0 0.75rem; font-size: 1.05rem; }
+
+.cliente-docs-resumo { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.4rem; }
+
+.cliente-doc { display: flex; gap: 0.6rem; align-items: flex-start; line-height: 1.4; }
+
+.cliente-doc-icone { flex: 0 0 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 0.8rem; font-weight: 700; }
+
+.cliente-doc--ok .cliente-doc-icone { background: var(--sc-teal); color: #fff; }
+
+.cliente-doc--pendente .cliente-doc-icone { background: #f59e0b; color: #fff; }
+
+.cliente-doc--info .cliente-doc-icone { background: #e2e8f0; color: #475569; }
+
+.cliente-documentos .cliente-consent-block:first-of-type { border-top: 1px solid var(--sc-line); }
+
+.comparar-fotos-modos{ display:flex; gap:0.4rem; margin:0.5rem 0; }
+
+.comparar-fotos-preview--deslizar{ display:block; }
+
+.comparar-fotos-acoes{ margin-top:0.75rem; }
+
+.cliente-evolucao-foto-angulo{ font-size:0.75rem; color:#57534e; }
+
+.cliente-imagem-consent-box{ margin:0.75rem 0; }
+
+/* Simulação de resultado (ficha): aviso fixo, sem baixar, fora da montagem */
+
+.simulacao{ display:grid; gap:0.6rem; }
+
+.simulacao-aviso-fixo{ position:sticky; top:0; z-index:2; margin:0; padding:0.45rem 0.7rem; border-radius:8px; background:#1c1917; color:#fff; font-weight:600; font-size:0.9rem; text-align:center; }
+
+.simulacao-aviso-cfm{ margin:0; font-size:0.82rem; background:#fef3c7; color:#78350f; padding:0.45rem 0.65rem; border-radius:8px; }
+
+.simulacao-campos{ display:grid; grid-template-columns:auto 1fr; gap:0.4rem 0.6rem; align-items:center; }
+
+.simulacao-editor{ max-width:520px; margin:0 auto; width:100%; }
+
+.simulacao-canvas{ display:block; width:100%; height:auto; border-radius:8px; touch-action:none; cursor:move; user-select:none; }
+
+.simulacao-fotos{ display:grid; grid-template-columns:repeat(auto-fill,minmax(110px,1fr)); gap:0.5rem; }
+
+.simulacao-foto-opcao{ display:grid; gap:0.25rem; padding:0.3rem; border:1px solid #e7e5e4; border-radius:8px; background:#fff; cursor:pointer; font-size:0.8rem; }
+
+.simulacao-foto-opcao img{ width:100%; aspect-ratio:4/5; object-fit:cover; border-radius:6px; }
+
+.simulacao-deslizante img{ object-fit:contain; background:#f5f5f4; }
+
+.simulacao-aviso-sobre{ position:absolute; left:0; right:0; bottom:0; padding:4px 8px; background:rgba(28,25,23,0.82); color:#fff; font-size:0.8rem; font-weight:600; text-align:center; pointer-events:none; }
+
+.simulacao-salvas-titulo{ margin:0.4rem 0 0.2rem; font-weight:600; }
+
+.simulacao-salvas-grade{ display:grid; grid-template-columns:repeat(auto-fill,minmax(120px,1fr)); gap:0.5rem; }
+
+.simulacao-salva{ margin:0; font-size:0.78rem; color:#57534e; }
+
+.simulacao-salva img{ width:100%; border-radius:6px; display:block; }
+
+.btn-simular-resultado{ margin-left:0.25rem; }

@@ -6,6 +6,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { lerCssDoApp } from "./lib-css-app.mjs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { proximaAcaoDoHorario } from "../js/utils/sala-espera.js";
@@ -31,7 +32,7 @@ describe("Lote 110 textos", () => {
     assert.match(view, /cockpit-row-fonte/, "dado continua no HTML");
     assert.match(view, /title="Dados: \$\{escapeHtml\(item\.fonte/);
     assert.match(view, /title="Dados: \$\{fonte\}"/);
-    assert.match(src("js/css/style.css"), /\.cockpit-row-fonte, \.cockpit-reuniao-fonte, \.cockpit-fechar-dia-fonte \{ display: none !important; \}/);
+    assert.match(lerCssDoApp(ROOT), /\.cockpit-row-fonte, \.cockpit-reuniao-fonte, \.cockpit-fechar-dia-fonte \{ display: none !important; \}/);
     // A mensagem do cartão vazio não pode usar a classe escondida.
     assert.match(view, /<strong>Nada a destacar<\/strong><span>Ainda sem dados suficientes hoje\.<\/span>/);
   });
@@ -48,7 +49,7 @@ describe("Lote 110 lista de pacientes no celular", () => {
     for (const c of ["clientes-td-nome", "clientes-td-relacao", "clientes-td-estado", "clientes-td-contato", "clientes-td-desde"]) {
       assert.ok(v.includes(`class="${c}"`), c);
     }
-    const css = src("js/css/style.css");
+    const css = lerCssDoApp(ROOT);
     assert.match(css, /grid-template-areas: "nome nome" "rel estado" "contato contato" "acoes acoes";/);
     assert.match(css, /\.clientes-table thead \{ display: none; \}/);
   });
@@ -60,7 +61,7 @@ describe("Lote 110 botão do assistente", () => {
     assert.match(n, /function recolherFabAoRolar\(fab\)/);
     assert.match(n, /if \(fab\) recolherFabAoRolar\(fab\)/);
     assert.match(n, /\{ capture: true, passive: true \}/);
-    const css = src("js/css/style.css");
+    const css = lerCssDoApp(ROOT);
     assert.match(css, /\.copilot-fab\.copilot-fab--recolhido \{ transform: translateY\(90px\); opacity: 0; pointer-events: none; \}/);
     assert.match(css, /\.main-content \{ padding-bottom: 80px; \}/);
     // A regra geral "body:has(.app-wrapper) button { width: auto }" vencia a largura.
