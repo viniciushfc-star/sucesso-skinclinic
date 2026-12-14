@@ -2,7 +2,7 @@
  * Janela "Cobrar por Pix": gera o Pix, mostra o copia e cola, envia pelo WhatsApp
  * e acompanha até o pagamento cair (a baixa no financeiro é automática).
  */
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { gerarPix, gerarSinalAgenda, simularPagamentoPix, situacaoPix } from "../services/pagamento-app.service.js";
 import { textoPixParaPaciente } from "../utils/pix-texto.js";
 import { textoSinalParaPaciente } from "../utils/sinal-agendamento.js";
@@ -132,7 +132,7 @@ export function abrirCobrancaPix({ valor = 0, descricao = "", agendaId = null, c
             await simularPagamentoPix(cobranca.id);
             marcarPago();
           } catch (err) {
-            toast(err.message);
+            toastErro(err);
           }
         });
         // Acompanha o pagamento (o aviso da operadora dá a baixa no servidor).
@@ -143,7 +143,7 @@ export function abrirCobrancaPix({ valor = 0, descricao = "", agendaId = null, c
           } catch (_) { /* tenta de novo no próximo ciclo */ }
         }, 5000);
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
         btn.disabled = false;
       }
     };

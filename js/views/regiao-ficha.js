@@ -3,7 +3,7 @@
  * A clínica escolhe o idioma das telas, o país (liga ou desliga Pix, nota fiscal,
  * CPF…), a moeda e o fuso. Cada pessoa pode ainda escolher o próprio idioma.
  */
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import {
   IDIOMAS,
   MOEDA_DO_PAIS,
@@ -95,7 +95,7 @@ export async function montarRegiao(el) {
       // A tela inteira muda de idioma/país: recarrega para tudo sair certo.
       if (novo.idioma !== antes.idioma || novo.pais !== antes.pais) setTimeout(() => location.reload(), 600);
     } catch (err) {
-      toast(err?.message || t("Não foi possível salvar."), "error");
+      toastErro(err, t("Não foi possível salvar."), "error");
     } finally {
       btn.disabled = false;
     }
@@ -106,7 +106,7 @@ export async function montarRegiao(el) {
       await salvarIdiomaUsuario($("regiaoMeuIdioma").value || null);
       setTimeout(() => location.reload(), 300);
     } catch (err) {
-      toast(err?.message || t("Não foi possível salvar."), "error");
+      toastErro(err, t("Não foi possível salvar."), "error");
     }
   });
 }

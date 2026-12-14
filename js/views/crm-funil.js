@@ -3,8 +3,8 @@
  * histórico de contatos, motivo de perda, conversão em paciente e relatório.
  * O sistema não manda mensagem sozinho: WhatsApp abre pronto para revisar.
  */
-import { avisoConfiguracao } from "../core/errors.js";
-import { toast } from "../ui/toast.js";
+import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { dinheiro } from "../utils/formato.js";
 import { perguntar } from "../ui/pergunta.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
@@ -90,7 +90,7 @@ async function carregar() {
     }
     desenhar();
   } catch (e) {
-    if (listaEl) listaEl.innerHTML = `<p class="view-hint">Não foi possível carregar: ${esc(e?.message || e)}</p>`;
+    if (listaEl) listaEl.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(e, "Não foi possível carregar. Tente de novo."))}</p>`;
   }
 }
 
@@ -261,7 +261,7 @@ function ligarEventos(root) {
       document.getElementById("funilNovoDet").open = false;
       await carregar();
     } catch (e) {
-      toast(e?.message || "Não salvou o lead.");
+      toastErro(e, "Não salvou o lead.");
     } finally {
       btn.disabled = false;
     }
@@ -287,7 +287,7 @@ function ligarEventos(root) {
     try {
       await acao(btn.dataset.funilAcao, lead, row, btn);
     } catch (e) {
-      toast(e?.message || "Não deu certo. Tente de novo.");
+      toastErro(e, "Não deu certo. Tente de novo.");
     }
   });
 }
@@ -361,7 +361,7 @@ async function acao(tipo, lead, row, btn) {
         toast("Contato registrado.");
         await carregar();
       } catch (err) {
-        toast(err?.message || "Não registrou o contato.");
+        toastErro(err, "Não registrou o contato.");
       }
     });
     return;

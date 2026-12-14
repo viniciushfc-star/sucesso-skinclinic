@@ -6,7 +6,7 @@
 import { confirmar } from "../ui/modal.js";
 import { avisoConfiguracao } from "../core/errors.js";
 import { getLegalDocuments, saveLegalDocument, DOC_KEYS, DOC_DEFAULTS, applyOrgPlaceholders } from "../services/documentos-termos.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { getOrganizationProfile } from "../services/organization-profile.service.js";
 import { data as fmtData } from "../utils/formato.js";
 
@@ -74,7 +74,7 @@ async function handleSave(docKey) {
     toast("Documento salvo.");
     await render();
   } catch (err) {
-    toast(err?.message || "Erro ao salvar.");
+    toastErro(err, "Erro ao salvar.");
   }
 }
 
@@ -98,7 +98,7 @@ async function handleClear(docKey) {
     toast("Conteúdo limpo. O modelo padrão será usado.");
     await render();
   } catch (err) {
-    toast(err?.message || "Erro ao limpar.");
+    toastErro(err, "Erro ao limpar.");
   }
 }
 

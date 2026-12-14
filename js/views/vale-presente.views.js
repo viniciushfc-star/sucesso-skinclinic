@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Vale-presente — telas da equipe.
  *   init()                          Marketing › Vale-presente: painel, vender, link de compra.
@@ -11,7 +12,7 @@ import { listProcedures } from "../services/procedimentos.service.js";
 import { getActiveOrg } from "../core/org.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
 import { dinheiro, data as fmtData } from "../utils/formato.js";
 import { linkCompraVale, normalizarCodigoVale, textoWhatsVale } from "../utils/vale-presente.js";
@@ -50,7 +51,7 @@ async function desenhar(el) {
   try {
     painel = await valeApi("painel");
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   const r = painel.resumo || {};
@@ -122,7 +123,7 @@ async function desenhar(el) {
       toast(t("Configuração salva."));
       await desenhar(el);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
     }
   });
 }
@@ -165,7 +166,7 @@ function desenharLista(box) {
           toast(t("Vale cancelado."));
           await desenhar(document.getElementById("valePresenteApp"));
         } catch (err) {
-          toast(err.message);
+          toastErro(err);
         }
       }),
     ),
@@ -177,7 +178,7 @@ function desenharLista(box) {
         toast(t("Pagamento simulado. O vale foi emitido."));
         await desenhar(document.getElementById("valePresenteApp"));
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
       }
     }),
   );
@@ -227,7 +228,7 @@ async function abrirVenda(root) {
         mostrarEmitido(r);
         await desenhar(root);
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
       }
     },
     null,
@@ -294,7 +295,7 @@ export function montarValeBaixa(el, item, valorAtual = () => 0) {
         : t("Saldo {saldo}: desconta {valor} e sobram {resto}.", { saldo: fmt(r.saldo), valor: fmt(r.desconto), resto: fmt(r.saldo_depois) });
       el.dispatchEvent(new Event("change", { bubbles: true }));
     } catch (err) {
-      info.textContent = err.message;
+      info.textContent = mensagemDeErro(err);
     }
   });
 }
@@ -317,6 +318,6 @@ export async function registrarValeNaBaixa(valorAntes) {
     const r = await valeApi("usar", { codigo: e.codigo, valor: valorAntes, agenda_id: e.agendaId, client_id: e.clientId, procedure_id: e.procedureId });
     return r.desconto > 0 ? ` ${t("Vale-presente usado")}: ${fmt(r.desconto)}${r.saldo > 0 ? ` (${t("saldo")} ${fmt(r.saldo)})` : ""}.` : "";
   } catch (err) {
-    return ` ${t("Vale-presente")}: ${err.message}`;
+    return ` ${t("Vale-presente")}: ${mensagemDeErro(err)}`;
   }
 }

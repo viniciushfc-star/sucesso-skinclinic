@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js"
 import { getRole } from "../services/permissions.service.js"
 import { supabase } from "../core/supabase.js"
 import { withOrg, getActiveOrg } from "../core/org.js"
@@ -101,7 +102,7 @@ async function aprovar(id) {
     .update({ status: "accepted" })
     .eq("id", id);
   if (error) {
-    alert("Erro ao aprovar: " + (error.message || ""));
+    alert(mensagemDeErro(error, "Não foi possível aprovar. Tente de novo."));
     return;
   }
   alert("Aprovado");

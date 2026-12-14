@@ -1,6 +1,6 @@
-import { avisoConfiguracao } from "../core/errors.js";
+import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { sendWhatsapp, listWhatsappLogs } from "../services/whatsapp.service.js";
 import { getAniversariantes, getClientes } from "../services/clientes.service.js";
 import { listInactiveClients, listLoyaltyClients, getRadarRetorno } from "../services/crm.service.js";
@@ -123,7 +123,7 @@ export async function init() {
         })
         .join("");
     } catch (err) {
-      listaInativos.innerHTML = `<p class="view-hint">${escapeHtml(err.message || "Erro ao listar inativos.")}</p>`;
+      listaInativos.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Erro ao listar inativos."))}</p>`;
     }
   }
 
@@ -251,7 +251,7 @@ export async function init() {
       renderRadar();
       renderFila();
     } catch (err) {
-      listaRadar.innerHTML = `<p class="view-hint">${escapeHtml(err.message || "Erro no radar.")}</p>`;
+      listaRadar.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Erro no radar."))}</p>`;
     }
   }
 
@@ -275,7 +275,7 @@ export async function init() {
         .join("");
       renderFila();
     } catch (err) {
-      listaFidel.innerHTML = `<p class="view-hint">${escapeHtml(err.message || "Erro na fidelidade.")}</p>`;
+      listaFidel.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Erro na fidelidade."))}</p>`;
     }
   }
 
@@ -298,7 +298,7 @@ export async function init() {
         .join("");
       renderFila();
     } catch (err) {
-      listaAniv.innerHTML = `<p class="view-hint">${escapeHtml(err.message || "Erro nos aniversários.")}</p>`;
+      listaAniv.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Erro nos aniversários."))}</p>`;
     }
   }
 
@@ -334,7 +334,7 @@ export async function init() {
       const msg = String(err.message || err.details || "");
       listaEspera.innerHTML = err.code === "SQL_AUSENTE" || /SQL_AUSENTE|does not exist|agenda_waitlist/i.test(msg)
         ? htmlHintWaitlistSql()
-        : `<p class="view-hint">${escapeHtml(msg || "Erro na lista de espera.")}</p>`;
+        : `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Erro na lista de espera."))}</p>`;
       renderFila();
     }
   }
@@ -370,7 +370,7 @@ export async function init() {
         toast("Desfecho na ficha. Se marcou Agendou ou Não quis, some da fila por um tempo.");
         await loadDesfechos();
       } catch (err) {
-        toast(err.message || "Não salvou o desfecho.");
+        toastErro(err, "Não salvou o desfecho.");
       }
       return;
     }
@@ -382,7 +382,7 @@ export async function init() {
         toast("WhatsApp liberado de novo. Continua só no clique.");
         await loadSilencios();
       } catch (err) {
-        toast(err.message || "Não liberou o silêncio.");
+        toastErro(err, "Não liberou o silêncio.");
       }
       return;
     }
@@ -394,7 +394,7 @@ export async function init() {
         toast("Silêncio gravado. Lembrete automático também para de mandar WhatsApp.");
         await loadSilencios();
       } catch (err) {
-        toast(err.message || "Não gravou o silêncio.");
+        toastErro(err, "Não gravou o silêncio.");
       }
       return;
     }
@@ -405,7 +405,7 @@ export async function init() {
         toast("Marcado como encaixado.");
         await loadEspera();
       } catch (err) {
-        toast(err.message || "Não foi possível atualizar.");
+        toastErro(err, "Não foi possível atualizar.");
       }
       return;
     }
@@ -455,7 +455,7 @@ export async function init() {
       );
       toast("Pedido de avaliação aberto para a primeira pessoa da fila. O resto é um clique por linha.");
     } catch (err) {
-      toast(err.message || "Não foi possível montar o pedido.");
+      toastErro(err, "Não foi possível montar o pedido.");
     }
   });
 
@@ -483,7 +483,7 @@ export async function init() {
       toast(payload ? "Entrou na espera. Origem no prontuário." : "Entrou na lista de espera.");
       await Promise.all([loadEspera(), loadOrigens()]);
     } catch (err) {
-      toast(err.message || avisoConfiguracao(`Lista de espera: falta ${SQL_WAITLIST}.`));
+      toastErro(err, err.message ? undefined : avisoConfiguracao(`Lista de espera: falta ${SQL_WAITLIST}.`));
     }
   });
 
@@ -588,7 +588,7 @@ export async function init() {
         : "<p class=\"view-hint\">Nenhum clique de WhatsApp ainda nesta org.</p>";
       el.innerHTML = `<p class="view-hint">${nSil} pessoa(s) em silêncio. Próximo passo sugerido (não envia): ${escapeHtml(passo.label)}</p>${hist}`;
     } catch (err) {
-      el.innerHTML = `<p class="view-hint">${escapeHtml(err.message || "Sem histórico.")}</p>`;
+      el.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Sem histórico."))}</p>`;
     }
   }
 

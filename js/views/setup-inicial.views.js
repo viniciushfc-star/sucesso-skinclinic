@@ -5,7 +5,7 @@
 
 import { supabase } from "../core/supabase.js";
 import { getActiveOrg } from "../core/org.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { CUSTOS_FIXOS_COMUNS } from "../utils/categoria-financeiro.js";
 import { RATEIO_METODOS, getRateioConfig, saveRateioConfig } from "../services/rateio.service.js";
 
@@ -160,7 +160,7 @@ function bindRateio(container) {
       });
       toast("Metodologia de rateio salva. No DRE você vê ocupação e a simulação dos métodos, sem mudar preço.");
     } catch (err) {
-      toast(err?.message || "Não foi possível salvar o rateio.");
+      toastErro(err, "Não foi possível salvar o rateio.");
     }
   };
 }
@@ -216,7 +216,7 @@ async function criarLancamentos(container) {
 
   const { data, error } = await supabase.from("financeiro").insert(toInsert).select("id");
   if (error) {
-    toast("Erro ao criar: " + (error.message || "tente de novo."));
+    toastErro(error, "Não foi possível criar. Tente de novo.");
     return;
   }
 

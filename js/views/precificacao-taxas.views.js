@@ -10,7 +10,7 @@ import {
   calcularLiquido,
   descontoMaximoParaManterLiquido,
 } from "../services/precificacao-taxas.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 
 function fmtNum(v) {
   if (v == null || Number.isNaN(v)) return "—";
@@ -143,7 +143,7 @@ export async function init() {
         toast("Taxas salvas.");
         atualizarSimulador();
       } catch (err) {
-        toast(err?.message || "Erro ao salvar taxas");
+        toastErro(err, "Erro ao salvar taxas");
       }
     });
   }

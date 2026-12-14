@@ -12,7 +12,7 @@ import { getProcedureIdsByProfessional } from "../services/professional-procedur
 import { listProcedures } from "../services/procedimentos.service.js"
 import { navigate } from "../core/spa.js"
 import { getRole } from "../services/permissions.service.js"
-import { toast } from "../ui/toast.js"
+import { toast, toastErro } from "../ui/toast.js"
 import { dinheiro } from "../utils/formato.js"
 
 const ROLE_LABEL = {
@@ -191,7 +191,7 @@ export async function init() {
         try {
           await startGoogleCalendarConnect()
         } catch (err) {
-          toast(err.message || "Erro ao conectar Google Agenda")
+          toastErro(err, "Erro ao conectar Google Agenda")
         }
       })
     }

@@ -4,7 +4,7 @@
  */
 
 import { getTipos, listTemplates, upsertTemplate } from "../services/message-templates.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { navigate } from "../core/spa.js";
 
 const PLACEHOLDERS = [
@@ -69,7 +69,7 @@ export async function init() {
           });
           toast("Modelo salvo. Será usado na próxima vez que você enviar esse tipo de mensagem.");
         } catch (err) {
-          toast(err?.message || "Erro ao salvar");
+          toastErro(err, "Erro ao salvar");
         }
       });
     });

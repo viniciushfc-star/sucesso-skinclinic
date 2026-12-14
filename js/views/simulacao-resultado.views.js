@@ -10,7 +10,7 @@
  *  - salvar só no prontuário (marcada como simulação) ou mostrar sem salvar.
  */
 import { openModal, closeModal } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { data as fmtData } from "../utils/formato.js";
@@ -159,7 +159,7 @@ function telaAceite(estado) {
       estado.registro = r;
       await telaEditor(estado);
     } catch (e) {
-      toast(e.message || t("Não foi possível concluir agora."));
+      toastErro(e, t("Não foi possível concluir agora."));
       botao.disabled = false;
     }
   };
@@ -294,7 +294,7 @@ async function telaEditor(estado) {
       estado.resultado = { ...r, composta: compor(base, estado.quadro, aiImg) };
       telaResultado(estado);
     } catch (e) {
-      toast(e.message || t("Não foi possível gerar a simulação."));
+      toastErro(e, t("Não foi possível gerar a simulação."));
       botao.disabled = false;
       botao.textContent = t("Gerar simulação");
     }
@@ -428,7 +428,7 @@ function telaResultado(estado) {
       toast(t("Simulação salva no prontuário, marcada como simulação."));
       botao.textContent = t("Salva no prontuário");
     } catch (e) {
-      toast(e.message || t("Não foi possível concluir agora."));
+      toastErro(e, t("Não foi possível concluir agora."));
       botao.disabled = false;
     }
   });

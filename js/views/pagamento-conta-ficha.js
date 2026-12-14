@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Configurações › Empresa › Recebimentos: conecta a conta Asaas da clínica
  * (Pix com baixa automática e nota fiscal no CNPJ dela).
@@ -5,7 +6,7 @@
 import { confirmar } from "../ui/modal.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { resumoRecebimentos } from "../utils/recebimentos.js";
 import { getAgendaConfig, saveAgendaConfig } from "../services/agenda-config.service.js";
 
@@ -59,7 +60,7 @@ export async function montarPagamentoConta(el) {
   try {
     s = await chamar("GET");
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   desenhar(el, s);
@@ -97,7 +98,7 @@ async function montarSinal(el) {
       });
       toast(el.querySelector("#sinalAtivo").checked ? "Sinal ligado." : "Sinal salvo (desligado).");
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
     } finally {
       btn.disabled = false;
     }
@@ -128,7 +129,7 @@ function desenhar(el, s) {
       toast(novo.aviso || msg);
       desenhar(el, novo);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
     }
   };
   const v = (id) => el.querySelector(`#${id}`)?.value?.trim() || "";

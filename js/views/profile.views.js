@@ -1,5 +1,5 @@
 import { supabase } from "../core/supabase.js"
-import { toast } from "../ui/toast.js"
+import { toast, toastErro } from "../ui/toast.js"
 import { redirect } from "../core/base-path.js"
 
 export async function loadProfile() {
@@ -37,7 +37,7 @@ export async function updateProfile() {
       .eq("id", user.id)
 
   if(error){
-    toast(error.message)
+    toastErro(error)
   }else{
     toast("Perfil atualizado!")
   }

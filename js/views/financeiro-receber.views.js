@@ -2,8 +2,8 @@
  * Financeiro → A receber: parcelas em aberto, atrasadas e pagas,
  * nova venda parcelada, baixa (lança no Financeiro) e cobrança pelo WhatsApp.
  */
-import { avisoConfiguracao } from "../core/errors.js";
-import { toast } from "../ui/toast.js";
+import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { dinheiro } from "../utils/formato.js";
 import { perguntar } from "../ui/pergunta.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
@@ -45,7 +45,7 @@ async function carregar() {
     }
     desenhar();
   } catch (e) {
-    if (listaEl) listaEl.innerHTML = `<p class="view-hint">Não foi possível carregar: ${esc(e?.message || e)}</p>`;
+    if (listaEl) listaEl.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(e, "Não foi possível carregar. Tente de novo."))}</p>`;
   }
 }
 
@@ -139,7 +139,7 @@ async function baixa(p, btn) {
     toast(r?.ja_pago ? "Essa parcela já estava paga." : "Recebido. Entrada lançada no Financeiro.", "success");
     await carregar();
   } catch (e) {
-    toast(e?.message || "Não foi possível dar baixa.", "error");
+    toastErro(e, "Não foi possível dar baixa.", "error");
     btn.disabled = false;
   }
 }
@@ -172,7 +172,7 @@ async function cancelar(p, btn) {
     await cancelarParcela(p.id);
     await carregar();
   } catch (e) {
-    toast(e?.message || "Não foi possível cancelar.", "error");
+    toastErro(e, "Não foi possível cancelar.", "error");
     btn.disabled = false;
   }
 }
@@ -225,7 +225,7 @@ async function prepararForm() {
       document.getElementById("receberNovaCard").open = false;
       await carregar();
     } catch (e) {
-      toast(e?.message || "Não foi possível salvar.", "error");
+      toastErro(e, "Não foi possível salvar.", "error");
     } finally {
       btn.disabled = false;
     }

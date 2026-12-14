@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Empresa → Assinatura do SkinClinic: plano atual, situação, comparação
  * Essencial x Com IA e pedido de troca. Para a equipe SkinClinic
@@ -5,7 +6,7 @@
  */
 import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { STATUS_ASSINATURA, precoBrl } from "../core/planos-skinclinic.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -29,7 +30,7 @@ export async function montarAssinatura(el) {
   try {
     s = await chamar("GET");
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   desenhar(el, s);
@@ -83,7 +84,7 @@ function desenhar(el, s) {
         toast("Pedido enviado. A equipe SkinClinic confirma com você.");
         await montarAssinatura(el);
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
         b.disabled = false;
       }
     })
@@ -97,7 +98,7 @@ function desenhar(el, s) {
       toast("Assinatura atualizada.");
       await montarAssinatura(el);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
     }
   });
 }

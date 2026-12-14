@@ -1,6 +1,7 @@
+import { mensagemDeErro } from "../core/errors.js";
 import { gerarProtocolo } from "../services/protocolo.service.js";
 import { supabase } from "../core/supabase.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 
 const btnGerarProtocolo = document.getElementById("btnGerarProtocolo");
 const resultadoProtocolo = document.getElementById("resultadoProtocolo");
@@ -51,8 +52,8 @@ if (btnGerarProtocolo && resultadoProtocolo) {
       }
     } catch (err) {
       console.error(err);
-      resultadoProtocolo.innerText = "Erro: " + (err?.message || "não foi possível gerar.");
-      toast(err?.message || "Erro ao gerar protocolo", "error");
+      resultadoProtocolo.innerText = mensagemDeErro(err, "Não foi possível gerar.");
+      toastErro(err, "Erro ao gerar protocolo", "error");
     }
   };
 }

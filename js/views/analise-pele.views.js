@@ -10,7 +10,7 @@ import {
   validarAnalisePele,
   incorporarAnalisePeleNaAnamnese,
 } from "../services/analise-pele.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { navigate } from "../core/spa.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { extractAnalisePeleObjectPath } from "../utils/analise-pele-storage.js";
@@ -61,7 +61,7 @@ export async function init() {
     });
   } catch (err) {
     console.error("[ANALISE-PELE]", err);
-    toast(err.message || "Erro ao carregar análises.");
+    toastErro(err, "Erro ao carregar análises.");
     listaEl.innerHTML = "<p>Erro ao carregar.</p>";
   }
 }
@@ -158,7 +158,7 @@ async function openDetalhe(id) {
         openDetalhe(id);
         init();
       } catch (e) {
-        toast(e.message || "Erro ao validar.");
+        toastErro(e, "Erro ao validar.");
       }
     });
 
@@ -182,13 +182,13 @@ async function openDetalhe(id) {
           detalheEl.classList.add("hidden");
           init();
         } catch (e) {
-          toast(e.message || "Erro ao incorporar.");
+          toastErro(e, "Erro ao incorporar.");
         }
       });
     }
   } catch (err) {
     console.error("[ANALISE-PELE]", err);
-    toast(err.message || "Erro ao carregar análise.");
+    toastErro(err, "Erro ao carregar análise.");
     detalheEl.classList.add("hidden");
   }
 }

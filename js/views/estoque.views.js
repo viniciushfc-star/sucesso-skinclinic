@@ -3,7 +3,7 @@
  * Canon: referência inteligente; OCR sugere, não decide; entrada facilitada.
  */
 
-import { avisoConfiguracao } from "../core/errors.js";
+import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { lerNota, parseTextoNota } from "../services/ocr.service.js"
 import { conferirNomesAntesDeSalvar, montarPendenciasEstoque } from "./estoque-pendencias.js"
 import { listEntradas, createEntrada, getResumoPorProduto, getAcuraciaEstoque, registrarConsumoReal, getProdutosProximosVencer, getProcedimentosQueUsamProduto, getLotesComSaldo, registrarPerda, registrarInventario } from "../services/estoque-entradas.service.js"
@@ -13,7 +13,7 @@ import { rascunhoParaRevisar, podeConfirmarEntrada } from "../utils/ocr-revisar.
 import { analisarEstoque } from "../services/estoque.service.js"
 import { supabase } from "../core/supabase.js"
 import { getActiveOrg } from "../core/org.js"
-import { toast } from "../ui/toast.js"
+import { toast, toastErro } from "../ui/toast.js"
 import { openModal, closeModal } from "../ui/modal.js"
 import { createAvaliacao } from "../services/produto-avaliacoes.service.js"
 import { listProdutosCatalogo, upsertProdutoCatalogo, uploadProdutoImagem, resolveProdutoImagemUrl } from "../services/estoque-produtos.service.js"
@@ -144,7 +144,7 @@ function bindUI() {
       } catch (err) {
         console.error("[ESTOQUE analisar]", err)
         toast("Erro ao analisar")
-        resultadoEstoque.textContent = "Erro: " + (err.message || "Tente novamente.")
+        resultadoEstoque.textContent = mensagemDeErro(err, "Não foi possível concluir. Tente novamente.")
         resultadoEstoque.classList.remove("hidden")
       }
     }
@@ -304,7 +304,7 @@ async function renderRevenda() {
       `
     }).join("")
   } catch (err) {
-    tableEl.innerHTML = `<p class="estoque-acuracia-erro">${escapeHtml(err.message || "Erro ao montar revenda.")}</p>`
+    tableEl.innerHTML = `<p class="estoque-acuracia-erro">${escapeHtml(mensagemDeErro(err, "Erro ao montar revenda."))}</p>`
     chartEl.innerHTML = ""
   }
 }
@@ -352,7 +352,7 @@ async function renderList() {
     filtrarEstoque(document.getElementById("estoqueBusca")?.value)
   } catch (err) {
     console.error("[ESTOQUE]", err)
-    toast(err.message || "Erro ao carregar entradas.")
+    toastErro(err, "Erro ao carregar entradas.")
     listEl.innerHTML = ""
     if (emptyEl) emptyEl.classList.remove("hidden")
   }
@@ -510,7 +510,7 @@ async function renderLotes() {
       .join("")
     filtrarEstoque(document.getElementById("estoqueBusca")?.value)
   } catch (err) {
-    listEl.innerHTML = `<p class="view-hint">${escapeHtml(err.message || "Não carregou os lotes.")}</p>`
+    listEl.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(err, "Não carregou os lotes."))}</p>`
   }
 }
 
@@ -549,11 +549,11 @@ function openModalPerda() {
           await renderResumo()
           await renderLotes()
         } catch (e) {
-          toast(e.message || "Não registrou a perda.")
+          toastErro(e, "Não registrou a perda.")
         }
       }
     )
-  }).catch((e) => toast(e.message || "Abra o estoque de novo."))
+  }).catch((e) => toastErro(e, "Abra o estoque de novo."))
 }
 
 function openModalInventario() {
@@ -592,11 +592,11 @@ function openModalInventario() {
           await renderResumo()
           await renderLotes()
         } catch (e) {
-          toast(e.message || "Não conferiu.")
+          toastErro(e, "Não conferiu.")
         }
       }
     )
-  }).catch((e) => toast(e.message || "Abra o estoque de novo."))
+  }).catch((e) => toastErro(e, "Abra o estoque de novo."))
 }
 
 async function renderAcuracia() {
@@ -686,7 +686,7 @@ function openModalRegistrarConsumoReal() {
           await renderAcuracia()
           await renderResumo()
         } catch (e) {
-          toast(e.message || "Erro ao registrar.")
+          toastErro(e, "Erro ao registrar.")
         }
       }
     )
@@ -709,7 +709,7 @@ function openModalRegistrarConsumoReal() {
           await renderAcuracia()
           await renderResumo()
         } catch (e) {
-          toast(e.message || "Erro ao registrar.")
+          toastErro(e, "Erro ao registrar.")
         }
       }
     )
@@ -758,7 +758,7 @@ function openModalAvaliarProduto(produtoNome) {
         closeModal()
         toast("Avaliação registrada. Obrigado!")
       } catch (e) {
-        toast(e?.message || "Erro ao salvar avaliação.")
+        toastErro(e, "Erro ao salvar avaliação.")
       }
     },
     null
@@ -820,7 +820,7 @@ function openColarTextoNota(seed = "", hint = "Cole o texto da nota. A IA sugere
         closeModal()
         openRevisarNota(parsed, text, "ocr")
       } catch (e) {
-        toast(e?.message || "Erro ao interpretar texto.")
+        toastErro(e, "Erro ao interpretar texto.")
       }
     },
     null
@@ -843,7 +843,7 @@ function openEntradaXml() {
       }
       openRevisarNota(parsed, xml.slice(0, 8000), "xml")
     } catch (e) {
-      toast(e?.message || "Não foi possível ler o XML.")
+      toastErro(e, "Não foi possível ler o XML.")
     }
   }
   input.click()
@@ -1101,7 +1101,7 @@ async function openCadastroProduto(existente = null) {
         await renderLotes()
         await renderProximosVencer()
       } catch (e) {
-        toast(e?.message || "Erro ao salvar produto.")
+        toastErro(e, "Erro ao salvar produto.")
       }
     },
     () => document.removeEventListener("paste", onProdutoPaste)
@@ -1206,7 +1206,7 @@ function openEntradaManual() {
           await renderCatalogo()
           await renderRevenda()
         } catch (e) {
-          toast(e.message || "Erro ao salvar.")
+          toastErro(e, "Erro ao salvar.")
         }
       },
       null

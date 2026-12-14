@@ -1,5 +1,5 @@
-import { avisoConfiguracao, mensagemParaTela } from "../core/errors.js";
-import { toast } from "../ui/toast.js";
+import { avisoConfiguracao, mensagemParaTela, mensagemDeErro } from "../core/errors.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { CONTABILIDADE_INTERNA_ENABLED } from "../core/feature-flags.js";
 import { REGIMES, TIPOS_DOC_FISCAL } from "../constants/fiscal.js";
 import {
@@ -91,7 +91,7 @@ export async function initContadorPanel() {
         toast("Regime salvo. O contador vê isso no CSV.");
         await renderApuracao();
       } catch (e) {
-        toast(e.message || "Não salvou o regime. Rode o SQL fiscal se a coluna não existir.");
+        toastErro(e, "Não salvou o regime. Rode o SQL fiscal se a coluna não existir.");
       }
     });
     document.getElementById("fiscalBtnApurar")?.addEventListener("click", renderApuracao);
@@ -101,7 +101,7 @@ export async function initContadorPanel() {
         await saveApuracaoRascunho(est);
         toast("Rascunho da competência guardado. Quando a contabilidade interna ligar, este registro vira o lançamento do mês.");
       } catch (e) {
-        toast(e.message || "Guardado só neste aparelho (rode o SQL das apurações).");
+        toastErro(e, "Guardado só neste aparelho (rode o SQL das apurações).");
       }
     });
     document.getElementById("fiscalBtnCsv")?.addEventListener("click", async () => {
@@ -124,7 +124,7 @@ export async function initContadorPanel() {
         gerarPdfDoTexto(text, `contador_clientes_${est.competencia}.pdf`);
         toast("PDF baixado.");
       } catch (e) {
-        toast(e.message || "Não gerou o PDF.");
+        toastErro(e, "Não gerou o PDF.");
       }
     });
     document.getElementById("fiscalFormDoc")?.addEventListener("submit", async (e) => {
@@ -140,7 +140,7 @@ export async function initContadorPanel() {
         toast("Documento na pasta.");
         await renderPasta();
       } catch (err) {
-        toast(err.message || "Não salvou o documento.");
+        toastErro(err, "Não salvou o documento.");
       }
     });
   }
@@ -171,7 +171,7 @@ async function renderApuracao() {
       <p class="view-hint">Estimativa em regime de caixa (o que entrou no Financeiro). Não transmite, não substitui PGDAS DAS-Nacional nem o contador. Alíquota da tabela Anexo III: ${est.aliquotaTabela}% — altere se o escritório mandar outra.</p>
     `;
   } catch (e) {
-    box.innerHTML = `<p class="view-hint">${escapeHtml(e.message || "Sem dados para estimar.")}</p>`;
+    box.innerHTML = `<p class="view-hint">${escapeHtml(mensagemDeErro(e, "Sem dados para estimar."))}</p>`;
   }
 }
 

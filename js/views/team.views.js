@@ -4,7 +4,7 @@ import { getTeam } from "../services/user.service.js"
 import { createInvite } from "../services/invite.service.js"
 import { getOrganizationProfile } from "../services/organization-profile.service.js"
 import { apiFetch } from "../core/api-fetch.js"
-import { toast } from "../ui/toast.js"
+import { toast, toastErro } from "../ui/toast.js"
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js"
 import { audit } from "../services/audit.service.js"
 import { removeUserFromOrg, getActiveOrg } from "../core/org.js"
@@ -181,7 +181,7 @@ export async function renderTeam(){
    await getTeam()
 
   if(error){
-   toast(error.message)
+   toastErro(error)
    return
   }
 
@@ -325,7 +325,7 @@ function bindGoogleCalendarButtons() {
         toast(res.blocksCreated != null ? `Sincronizado. ${res.blocksCreated} bloco(s) de indisponibilidade.` : "Sincronizado.")
         await renderTeam()
       } catch (e) {
-        toast(e.message || "Erro ao sincronizar")
+        toastErro(e, "Erro ao sincronizar")
       } finally {
         btn.disabled = false
       }
@@ -344,7 +344,7 @@ function bindGoogleCalendarButtons() {
             toast("Google Agenda desconectada.")
             await renderTeam()
           } catch (e) {
-            toast(e.message || "Erro ao desconectar")
+            toastErro(e, "Erro ao desconectar")
           }
         }
       )
@@ -356,7 +356,7 @@ function bindGoogleCalendarButtons() {
       try {
         await startGoogleCalendarConnect();
       } catch (err) {
-        toast(err.message || "Erro ao conectar Google Agenda");
+        toastErro(err, "Erro ao conectar Google Agenda");
       }
     });
   });
@@ -567,7 +567,7 @@ async function sendInvite() {
     }
   } catch (err) {
     console.error("[TEAM] erro invite", err);
-    toast(err?.message || "Erro ao enviar convite");
+    toastErro(err, "Erro ao enviar convite");
   }
 }
 
@@ -775,7 +775,7 @@ async function submitPaymentModel(userId) {
     renderTeamPaymentIfMaster()
     toast("Modelo de pagamento registrado.")
   } catch (e) {
-    toast(e.message || "Erro ao salvar")
+    toastErro(e, "Erro ao salvar")
   }
 }
 
@@ -866,7 +866,7 @@ async function submitNovoAfazer() {
     renderAfazeres()
     toast("Afazer criado.")
   } catch (e) {
-    toast(e.message || "Erro ao criar")
+    toastErro(e, "Erro ao criar")
   }
 }
 
@@ -877,7 +877,7 @@ async function toggleAfazerConcluido(id, currentStatus) {
     renderAfazeres()
     toast(novo === "concluido" ? "Marcado como concluído." : "Reaberto.")
   } catch (e) {
-    toast(e.message || "Erro")
+    toastErro(e, "Erro")
   }
 }
 
@@ -888,7 +888,7 @@ function confirmDeleteAfazer(id) {
       renderAfazeres()
       toast("Afazer excluído.")
     } catch (e) {
-      toast(e.message || "Erro ao excluir")
+      toastErro(e, "Erro ao excluir")
     }
   })
 }

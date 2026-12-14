@@ -1223,4 +1223,14 @@ export default [
   ["Voltar ao padrão", "Volver a lo predeterminado", "Back to default"],
   ["Menu salvo. A equipe vê a mudança ao abrir o app de novo.", "Menú guardado. El equipo ve el cambio al abrir la app de nuevo.", "Menu saved. The team sees the change next time they open the app."],
   ["Menu de volta ao padrão.", "Menú vuelto a lo predeterminado.", "Menu back to default."],
+  // ---- Erros em português simples (item 23) ----
+  ["Sem internet. Confira a conexão e tente de novo.", "Sin internet. Revise la conexión e inténtelo de nuevo.", "No internet. Check your connection and try again."],
+  ["Você não tem permissão para isso. Peça à dona da clínica.", "No tiene permiso para esto. Pídaselo a la dueña de la clínica.", "You don’t have permission for this. Ask the clinic owner."],
+  ["Sua sessão expirou. Entre de novo.", "Su sesión expiró. Inicie sesión de nuevo.", "Your session expired. Sign in again."],
+  ["O banco precisa de uma atualização. Avise o suporte.", "La base de datos necesita una actualización. Avise a soporte.", "The database needs an update. Let support know."],
+  ["Isso já está cadastrado. Confira se não é repetido.", "Esto ya está registrado. Revise si no está repetido.", "This is already registered. Check it isn’t a duplicate."],
+  ["Esse item está ligado a outro registro. Apague ou troque o outro primeiro.", "Este elemento está vinculado a otro registro. Borre o cambie el otro primero.", "This item is linked to another record. Delete or change the other one first."],
+  ["Demorou demais para responder. Tente de novo em instantes.", "Tardó demasiado en responder. Inténtelo de nuevo en un momento.", "It took too long to respond. Try again in a moment."],
+  ["O sistema teve um problema agora. Tente de novo em alguns minutos.", "El sistema tuvo un problema ahora. Inténtelo de nuevo en unos minutos.", "The system had a problem just now. Try again in a few minutes."],
+  ["Não foi possível concluir. Tente de novo.", "No se pudo completar. Inténtelo de nuevo.", "Couldn’t finish. Try again."],
 ];

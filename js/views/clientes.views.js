@@ -14,7 +14,7 @@ import { getActiveOrg } from "../core/org.js";
 import { audit } from "../services/audit.service.js";
 import { checkPermission } from "../core/permissions.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { navigate } from "../core/spa.js";
 import { irParaImportacaoComPrevia } from "../utils/import-ritmo.js";
 import { listOrcamentosForSearch } from "../services/orcamentos.service.js";
@@ -579,7 +579,7 @@ async function createCliente() {
         return;
       } catch (e) {
         console.warn("[Clientes] Link portal:", e);
-        toast(e?.message || "Paciente gravado. O link do portal não saiu — gere na ficha.");
+        toastErro(e, "Paciente gravado. O link do portal não saiu — gere na ficha.");
       }
     }
     seguirAposCadastro();
@@ -587,9 +587,9 @@ async function createCliente() {
     console.error(err);
     const msg = err?.message || "Erro ao criar cliente";
     if (/CPF|duplicad|já existe/i.test(msg)) {
-      toast(msg, "warn");
+      toastErro(err, "Erro ao criar cliente", "warn");
     } else {
-      toast(msg);
+      toastErro(err, "Erro ao criar cliente");
     }
   }
 }

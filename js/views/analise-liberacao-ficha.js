@@ -1,3 +1,4 @@
+import { mensagemDeErro, mensagemParaTela } from "../core/errors.js";
 /**
  * Bloco "Análise de pele pelo portal" na ficha: a clínica libera cada envio.
  * Sem liberação a paciente não envia, e a IA não é chamada (controle de custo).
@@ -15,7 +16,7 @@ export async function montarLiberacaoAnaliseFicha(el, client, { canEdit = false,
   try {
     pendentes = await contarLiberacoesPendentes(client.id);
   } catch (err) {
-    el.innerHTML = `<h4 class="cliente-contratos-titulo">Análise de pele pelo portal</h4><p class="client-hint">${err.message}</p>`;
+    el.innerHTML = `<h4 class="cliente-contratos-titulo">Análise de pele pelo portal</h4><p class="client-hint">${mensagemParaTela(err)}</p>`;
     return;
   }
   el.innerHTML = `
@@ -36,7 +37,7 @@ export async function montarLiberacaoAnaliseFicha(el, client, { canEdit = false,
       mostrarLinkPortalCadastro({ url: url.split("#")[0] + "#analise-pele", nome: client.name }, { toast, openModal });
       toast("Análise liberada. Envie o link para a paciente.");
     } catch (err) {
-      toast(err.message || "Não foi possível liberar.");
+      toast(mensagemDeErro(err, "Não foi possível liberar."));
     }
   });
   el.querySelector("#btnCancelarLiberacao")?.addEventListener("click", async () => {
@@ -45,7 +46,7 @@ export async function montarLiberacaoAnaliseFicha(el, client, { canEdit = false,
       toast("Liberação cancelada.");
       recarregar();
     } catch (err) {
-      toast(err.message);
+      toast(mensagemDeErro(err));
     }
   });
 }

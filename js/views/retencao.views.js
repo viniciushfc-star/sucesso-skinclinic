@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Cockpit → aba "Retenção": os números que mais fazem a receita crescer.
  * Cada número mostra a conta e de onde vem. Só mostra e sugere:
@@ -266,6 +267,6 @@ async function desenhar(root, cfg) {
       htmlOnline(painel.online);
   } catch (e) {
     console.warn("[RETENCAO]", e);
-    corpo.innerHTML = `<p class="cockpit-empty">Não foi possível ler os números agora. ${esc(e?.message || "")}</p>`;
+    corpo.innerHTML = `<p class="cockpit-empty">${esc(mensagemDeErro(e, "Não foi possível ler os números agora. Tente de novo."))}</p>`;
   }
 }

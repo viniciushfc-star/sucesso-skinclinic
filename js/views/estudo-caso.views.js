@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Estudo de caso — casos anonimizados por protocolo, perguntas pertinentes e esclarecer dúvida após leitura.
  * Objetivo: profissional fazer perguntas para melhor resultado e, após ler artigo, esclarecer para aprender de verdade.
@@ -12,7 +13,7 @@ import {
   listPerguntasByCaso,
   esclarecerDuvida,
 } from "../services/estudo-caso.service.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 
 const selectProtocolo = document.getElementById("estudoCasoProtocolo");
 const divAgregacao = document.getElementById("estudoCasoAgregacao");
@@ -140,7 +141,7 @@ async function loadCasos() {
             container.appendChild(qa);
           }
         } catch (err) {
-          toast(err?.message || "Erro ao enviar pergunta", "error");
+          toastErro(err, "Erro ao enviar pergunta", "error");
         }
         btnPergunta.disabled = false;
       });
@@ -164,7 +165,7 @@ async function loadCasos() {
             container.appendChild(qa);
           }
         } catch (err) {
-          toast(err?.message || "Erro ao esclarecer", "error");
+          toastErro(err, "Erro ao esclarecer", "error");
         }
         btnEsclarecerCard.disabled = false;
       });
@@ -174,7 +175,7 @@ async function loadCasos() {
   } catch (err) {
     console.error(err);
     divLista.innerHTML = "<p class=\"estudo-caso-error\">Erro ao carregar casos.</p>";
-    toast(err?.message || "Erro ao carregar", "error");
+    toastErro(err, "Erro ao carregar", "error");
   }
 }
 
@@ -211,7 +212,7 @@ function bindRegistrar() {
       if (el("estudoCasoAnalisePele")) el("estudoCasoAnalisePele").value = "";
       loadCasos();
     } catch (err) {
-      toast(err?.message || "Erro ao registrar", "error");
+      toastErro(err, "Erro ao registrar", "error");
     }
     btnRegistrar.disabled = false;
   };
@@ -229,8 +230,8 @@ function bindEsclarecerGlobal() {
       const resposta = await esclarecerDuvida(temaEsclarecer?.value?.trim() || null, duvida);
       resultEsclarecer.innerText = resposta;
     } catch (err) {
-      resultEsclarecer.innerText = "Erro: " + (err?.message || "não foi possível esclarecer.");
-      toast(err?.message || "Erro", "error");
+      resultEsclarecer.innerText = mensagemDeErro(err, "Não foi possível esclarecer.");
+      toastErro(err, "Erro", "error");
     }
     btnEsclarecer.disabled = false;
   };

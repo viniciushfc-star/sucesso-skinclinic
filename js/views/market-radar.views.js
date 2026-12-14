@@ -1,5 +1,5 @@
 import { avisoConfiguracao } from "../core/errors.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { listProcedures } from "../services/procedimentos.service.js";
 import { createMarketRadar, deleteMarketRadar, listMarketRadar } from "../services/market-radar.service.js";
 import { compararPreco, copyComparacao, isFonteCompleta } from "../utils/market-radar.js";
@@ -83,7 +83,7 @@ export async function init() {
           toast("Referência removida.");
           refresh();
         } catch (e) {
-          toast(e?.message || "Não foi possível remover.");
+          toastErro(e, "Não foi possível remover.");
         }
       };
     });
@@ -111,7 +111,7 @@ export async function init() {
       toast("Referência salva. O radar só usa linha com fonte completa.");
       refresh();
     } catch (err) {
-      toast(err?.message || "Não foi possível salvar.");
+      toastErro(err, "Não foi possível salvar.");
     }
   };
 

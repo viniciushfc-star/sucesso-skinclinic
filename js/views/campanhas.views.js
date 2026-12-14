@@ -1,3 +1,4 @@
+import { mensagemDeErro } from "../core/errors.js";
 /**
  * Campanhas de mensagem — Marketing › Campanhas.
  * Monta o grupo por filtros, escreve a mensagem a partir de um modelo, mostra a lista
@@ -9,7 +10,7 @@ import { listProcedures } from "../services/procedimentos.service.js";
 import { listTemplates } from "../services/message-templates.service.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { openConfirmModal } from "../ui/modal.js";
-import { toast } from "../ui/toast.js";
+import { toast, toastErro } from "../ui/toast.js";
 import { t } from "../i18n/index.js";
 import { dinheiro, data as fmtData, nomesMeses } from "../utils/formato.js";
 import { LEAD_ORIGENS } from "../utils/crm-origem.js";
@@ -45,7 +46,7 @@ async function desenhar(el) {
   try {
     painel = await campanhasApi("painel");
   } catch (err) {
-    el.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    el.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   let procs = [];
@@ -123,7 +124,7 @@ async function desenhar(el) {
       await campanhasApi("salvar_config", { config: { limite_diario: el.querySelector("#cpLimite").value, custo_whatsapp: el.querySelector("#cpCusto").value } });
       toast(t("Configuração salva."));
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
     }
   });
   ligarLista(el);
@@ -153,7 +154,7 @@ async function verPrevia(el) {
   try {
     previa = await campanhasApi("previa", entrada);
   } catch (err) {
-    box.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    box.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   const p = previa;
@@ -202,7 +203,7 @@ async function verPrevia(el) {
         await desenhar(el);
         await abrirDetalhe(el, r.campanha_id);
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
       }
     });
   });
@@ -233,7 +234,7 @@ async function abrirDetalhe(el, id) {
   try {
     d = await campanhasApi("detalhe", { campanha_id: id });
   } catch (err) {
-    box.innerHTML = `<p class="view-hint">${esc(err.message)}</p>`;
+    box.innerHTML = `<p class="view-hint">${esc(mensagemDeErro(err))}</p>`;
     return;
   }
   const clique = d.envios.filter((e) => e.canal === "clique" && e.status === "pendente");
@@ -268,7 +269,7 @@ async function abrirDetalhe(el, id) {
         toast(t("Pronto: esta paciente não recebe mais campanhas."));
         b.closest("li")?.remove();
       } catch (err) {
-        toast(err.message);
+        toastErro(err);
       }
     }),
   );
@@ -278,7 +279,7 @@ async function abrirDetalhe(el, id) {
       toast(t("Campanha parada."));
       await desenhar(el);
     } catch (err) {
-      toast(err.message);
+      toastErro(err);
     }
   });
 }
@@ -309,7 +310,7 @@ export async function montarCampanhasFicha(el, cliente) {
       } catch (err) {
         cb.checked = !cb.checked;
         cb.disabled = false;
-        toast(err.message);
+        toastErro(err);
       }
     });
   };
