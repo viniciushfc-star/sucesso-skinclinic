@@ -1164,4 +1164,12 @@ export default [
   ["As próximas mensalidades não serão cobradas.", "Las próximas mensualidades no se cobrarán.", "The next monthly payments will not be charged."],
   ["Sim, cancelar assinatura", "Sí, cancelar suscripción", "Yes, cancel subscription"],
   ["Manter a assinatura", "Mantener la suscripción", "Keep the subscription"],
+  // ---- Barra fixa embaixo no celular ----
+  ["Atalhos", "Accesos rápidos", "Shortcuts"],
+  ["Hoje: o que precisa de atenção", "Hoy: lo que necesita atención", "Today: what needs attention"],
+  ["Novo: horário, paciente ou cobrança", "Nuevo: turno, paciente o cobro", "New: appointment, patient or charge"],
+  ["Ações rápidas", "Acciones rápidas", "Quick actions"],
+  ["Nova paciente", "Nueva paciente", "New patient"],
+  ["O Pix do app ainda não está ligado. A dona liga em Configurações → Empresa → Receber pagamentos.", "El Pix de la app aún no está activado. La dueña lo activa en Configuración → Empresa → Recibir pagos.", "The app's Pix is not on yet. The owner turns it on in Settings → Company → Receive payments."],
+  ["Pix recebido. Já entrou no financeiro.", "Pix recibido. Ya entró en finanzas.", "Pix received. It is already in finances."],
 ];

@@ -9,6 +9,7 @@ import { INTERVALO_PRE_CADASTRO_MS } from "../utils/avisos-clinica.js";
 import { getRegiao, t } from "../i18n/index.js";
 import { iniciarIdiomaNaPagina } from "../i18n/iniciar.js";
 import { carregarRegiaoClinica } from "../services/regiao-clinica.service.js";
+import { iniciarBarraCelular, atualizarBarraCelular, marcarBarraAtiva } from "../ui/barra-celular.js";
 
 /** Títulos exibidos no header ao trocar de view */
 const VIEW_TITLES = {
@@ -306,6 +307,7 @@ async function init() {
   bindMenu();
   bindLogout();
   bindSidebarToggle();
+  iniciarBarraCelular({ navigate });
   loadTheme();
   bindThemeButton();
   bindTutorialButton();
@@ -388,6 +390,7 @@ async function refreshSidebarMenus() {
   initSidebarGroup("inteligenciaWrap", "btnInteligencia", "inteligenciaSubmenu");
   await initMenuAnamneseVisibility();
   await applyCopilotFab();
+  await atualizarBarraCelular().catch(() => {});
 }
 
 async function applyMenuPermissions() {
@@ -928,6 +931,7 @@ function showView(name) {
 }
 
 function setActive(view) {
+  marcarBarraAtiva(view);
   document
     .querySelectorAll("[data-view]")
     .forEach((btn) => {

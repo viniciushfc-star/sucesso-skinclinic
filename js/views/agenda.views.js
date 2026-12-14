@@ -185,7 +185,10 @@ export async function init() {
     toast("Erro ao carregar agenda")
   })
   renderAniversariantes()
-  if (sessionStorage.getItem("agendaPrefillClientId")) {
+  // "+ Novo horário" da barra do celular também abre a janela já ao chegar.
+  const pedidoDaBarra = sessionStorage.getItem("agendaAbrirNovo") === "1"
+  sessionStorage.removeItem("agendaAbrirNovo")
+  if (sessionStorage.getItem("agendaPrefillClientId") || pedidoDaBarra) {
     openCreateModal().catch(() => {})
   }
 }
