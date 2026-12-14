@@ -21,7 +21,7 @@ export function roteiroHumanoCicloOs() {
       id: "h-ficha-ciclo",
       ator: "clínica",
       titulo: "Abrir a ficha: Combinado / Receita / Feito na aba Dados",
-      como: "Pacientes → Ver. Registrar feito abre Protocolo.",
+      como: "Pacientes → Ver. Anotar o que foi feito abre Protocolo.",
     },
     {
       id: "h-ia-feito",

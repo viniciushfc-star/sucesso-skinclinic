@@ -676,7 +676,7 @@ async function renderWeekGrid(professionalId = null) {
     const uid = await agendaUserId()
     const colLabels = cols.map((m, i) => profPrimeiroNome([m], m.user_id) || memberLabel(m, i, uid))
     colLabels.forEach((label) => {
-      html += `<span class="agenda-week-colh">${escapeHtml(label)}</span>`
+      html += `<span class="agenda-week-colh" title="${escapeHtml(label)}">${escapeHtml(label)}</span>`
     })
     html += `</div>`
     for (let h = WEEK_START_HOUR; h <= WEEK_END_HOUR; h++) {

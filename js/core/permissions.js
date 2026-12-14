@@ -94,6 +94,7 @@ export async function ehDonaDaClinica() {
 export function invalidatePermissionCache() {
   permCache.clear();
   papelCache.clear();
+  excecoesCache.clear();
 }
 
 async function papelNaClinica(orgId, userId) {
@@ -113,6 +114,38 @@ async function papelNaClinica(orgId, userId) {
       return valor;
     });
   papelCache.set(chave, { valor: busca, em: Date.now() });
+  return busca;
+}
+
+const excecoesCache = new Map();
+
+/** Todas as exceções (organization_user_permissions) da pessoa na clínica, numa busca só; vale 60 s. */
+function excecoesDaPessoa(orgId, userId) {
+  if (skipOverridesTable) return Promise.resolve(null);
+  const chave = `${orgId}|${userId}`;
+  const salvo = excecoesCache.get(chave);
+  if (salvo && Date.now() - salvo.em < PERM_TTL_MS) return Promise.resolve(salvo.valor);
+  const busca = supabase
+    .from("organization_user_permissions")
+    .select("permission, allowed")
+    .eq("user_id", userId)
+    .eq("org_id", orgId)
+    .then(({ data, error }) => {
+      if (error) {
+        skipOverridesTable = true;
+        excecoesCache.delete(chave);
+        return null;
+      }
+      const mapa = new Map((data || []).map((r) => [r.permission, { allowed: r.allowed }]));
+      excecoesCache.set(chave, { valor: mapa, em: Date.now() });
+      return mapa;
+    })
+    .catch(() => {
+      skipOverridesTable = true;
+      excecoesCache.delete(chave);
+      return null;
+    });
+  excecoesCache.set(chave, { valor: busca, em: Date.now() });
   return busca;
 }
 
@@ -151,33 +184,16 @@ async function checarPermissaoNoBanco(permission, orgId, userId) {
     return false;
   }
 
-  // 3️⃣ override explícito (opcional – tabela pode não existir no projeto)
+  // 3️⃣ override explícito (opcional – tabela pode não existir no projeto).
+  // Uma busca só traz todas as exceções da pessoa nesta clínica (antes era uma por permissão,
+  // ~19 em fila ao abrir o app; tour no navegador de 13/12/2026).
   let override = null;
-  if (!skipOverridesTable) {
-    try {
-      const { data, error } = await supabase
-        .from("organization_user_permissions")
-        .select("allowed")
-        .eq("user_id", user.id)
-        .eq("org_id", orgId)
-        .eq("permission", permission)
-        .maybeSingle();
-      if (error) skipOverridesTable = true;
-      else override = data;
-      // Compatibilidade: auditoria:view / auditoria:acknowledge aceitam override de logs:view / logs:acknowledge
-      if (!override && (permission === "auditoria:view" || permission === "auditoria:acknowledge")) {
-        const legacy = permission === "auditoria:view" ? "logs:view" : "logs:acknowledge";
-        const { data: legacyData } = await supabase
-          .from("organization_user_permissions")
-          .select("allowed")
-          .eq("user_id", user.id)
-          .eq("org_id", orgId)
-          .eq("permission", legacy)
-          .maybeSingle();
-        if (legacyData) override = legacyData;
-      }
-    } catch (_) {
-      skipOverridesTable = true;
+  const excecoes = await excecoesDaPessoa(orgId, user.id);
+  if (excecoes) {
+    override = excecoes.get(permission) ?? null;
+    // Compatibilidade: auditoria:view / auditoria:acknowledge aceitam override de logs:view / logs:acknowledge
+    if (!override && (permission === "auditoria:view" || permission === "auditoria:acknowledge")) {
+      override = excecoes.get(permission === "auditoria:view" ? "logs:view" : "logs:acknowledge") ?? null;
     }
   }
 

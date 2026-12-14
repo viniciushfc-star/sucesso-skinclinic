@@ -359,9 +359,9 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
 
       <div class="cliente-perfil-tabs" role="tablist" aria-label="Seções da ficha">
         <button type="button" class="tab-btn active" data-tab="dados">Dados</button>
-        <button type="button" class="tab-btn" data-tab="historico">Histórico</button>
+        <button type="button" class="tab-btn" data-tab="historico">Prontuário</button>
         <button type="button" class="tab-btn" data-tab="protocolo">Protocolo</button>
-        <button type="button" class="tab-btn" data-tab="evolucao">Prontuário e fotos</button>
+        <button type="button" class="tab-btn" data-tab="evolucao">Antes e depois</button>
         <button type="button" class="tab-btn" data-tab="rotina-skincare">Skincare</button>
         <button type="button" class="tab-btn" data-tab="pacotes">Pacotes</button>
         <button type="button" class="tab-btn" data-tab="orcamentos">Orçamentos</button>
@@ -579,7 +579,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
           <div class="cliente-evolucao-aba-actions">
             ${(evolutionPhotos || []).length >= 2 ? `<button type="button" class="btn-primary" id="btnCompararFotosEvolucao">Comparar fotos</button>` : ""}
             <button type="button" class="btn-secondary" id="btnRelatorioEvolucao">Relatório antes/depois</button>
-            <button type="button" class="btn-link" id="btnIrFotosHistorico">Adicionar foto no Histórico</button>
+            <button type="button" class="btn-link" id="btnIrFotosHistorico">Tirar ou enviar foto</button>
           </div>
           <div id="clienteImagemConsentBox" class="cliente-imagem-consent-box"></div>
           <div class="cliente-evolucao-aba-galeria">
@@ -767,7 +767,7 @@ function renderCicloOuroFichaDados(planosCliente, protocolos, aplicados, extra =
       <h3 class="ciclo-ouro-ficha-title">Neste paciente</h3>
       <div class="ciclo-ouro-ficha-head-acoes">
       ${cachedCanCopilot ? `<button type="button" class="btn-secondary btn-sm btn-ficha-explicar">Explicar esta ficha</button>` : ""}
-      <button type="button" class="btn-link" id="btnCicloVerProtocolo">Registrar feito</button>
+      <button type="button" class="btn-link" id="btnCicloVerProtocolo">Anotar o que foi feito</button>
       <button type="button" class="btn-link" id="btnCicloVerEvolucao">Antes/depois</button>
       </div>
     </div>
@@ -905,7 +905,7 @@ function htmlResumoParesFicha(photos) {
   if (!n) {
     return `<p class="antes-depois-ficha-resumo">Ainda sem par antes/depois. Tire o antes na consulta.</p>`;
   }
-  return `<p class="antes-depois-ficha-resumo">${n} par${n === 1 ? "" : "es"} no prontuário. Abra «Prontuário e fotos» para mostrar na consulta. Sem post automático.</p>`;
+  return `<p class="antes-depois-ficha-resumo">${n} par${n === 1 ? "" : "es"} no prontuário. Abra «Antes e depois» para mostrar na consulta. Sem post automático.</p>`;
 }
 
 function renderParesAntesDepois(photos, proceduresList = []) {
@@ -943,7 +943,7 @@ function renderParesAntesDepois(photos, proceduresList = []) {
 function renderEvolutionPhotosSoltas(photos, proceduresList = []) {
   const { soltas } = paresAntesDepois(photos);
   if (!(photos || []).length) {
-    return `<p class="cliente-evolucao-empty">Nenhuma foto ainda. Use Histórico para adicionar.</p>`;
+    return `<p class="cliente-evolucao-empty">Nenhuma foto ainda. Toque em «Tirar ou enviar foto».</p>`;
   }
   if (!soltas.length) {
     return `<p class="cliente-evolucao-empty">Todas as fotos já estão em um par.</p>`;

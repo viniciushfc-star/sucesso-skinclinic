@@ -17,6 +17,7 @@ import { SECOES_EMPRESA, ROTAS_EMPRESA } from "../utils/empresa-secoes.js";
 const VIEW_TITLES = {
   dashboard: "Hoje",
   agenda: "Agenda",
+  financeiro: "Financeiro",
   procedimento: "Procedimentos",
   clientes: "Pacientes",
   "cliente-perfil": "Paciente",
@@ -329,7 +330,11 @@ async function init() {
       .then((m) => m.initCopilotPanel?.())
       .catch((e) => console.warn("[SPA] Copilot init:", e));
   }
-  await Promise.all([refreshSidebarMenus(), sincronizarRegiao()]);
+  // O menu monta em paralelo com a primeira tela: antes a tela Hoje só começava a
+  // carregar depois do menu inteiro pronto (~9 s; tour no navegador de 13/12/2026).
+  // A região (idioma/moeda) continua antes, porque a tela usa os textos e a moeda.
+  const menusIniciais = refreshSidebarMenus().catch((e) => console.warn("[SPA] Menu:", e));
+  await sincronizarRegiao();
 
   let route = hash || "dashboard";
   if (route === "logs") {
@@ -357,6 +362,7 @@ async function init() {
       console.warn("[SPA] Bootstrap falhou, indo para criar clínica", err);
       redirect("/onboarding.html");
     }
+    await menusIniciais;
     await refreshSidebarMenus();
   } else {
     if (route === "onboarding") {
@@ -370,6 +376,7 @@ async function init() {
     } else {
       await navigate(route);
     }
+    await menusIniciais;
     await refreshSidebarMenus();
   }
 
@@ -934,8 +941,10 @@ function showView(name) {
     contentArea.scrollTop = 0;
   }
   const titleEl = document.getElementById("headerViewTitle");
-  if (titleEl && VIEW_TITLES[name]) {
-    titleEl.textContent = t(VIEW_TITLES[name]);
+  if (titleEl) {
+    // Tela sem título cadastrado: usa o nome do menu, para não ficar o título da tela anterior.
+    const doMenu = document.querySelector(`.sidebar [data-view="${name}"] .sidebar-label`)?.textContent?.trim();
+    titleEl.textContent = VIEW_TITLES[name] ? t(VIEW_TITLES[name]) : doMenu || "";
   }
   if (viewEl) {
     viewEl.setAttribute("tabindex", "-1");

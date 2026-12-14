@@ -1020,6 +1020,10 @@ export default [
   [" (o estoque baixa sozinho) e o pagamento no financeiro. Atalho na ", " (el inventario baja solo) y el pago en finanzas. Atajo en la ", " (stock goes down by itself) and the payment in finance. Shortcut in the "],
   // Ficha e agenda
   ["Prontuário e fotos", "Historia clínica y fotos", "Record and photos"],
+  ["Prontuário", "Historia clínica", "Record"],
+  ["Antes e depois", "Antes y después", "Before and after"],
+  ["Tirar ou enviar foto", "Tomar o subir foto", "Take or upload photo"],
+  ["Nenhuma foto ainda. Toque em «Tirar ou enviar foto».", "Aún no hay fotos. Toque «Tomar o subir foto».", "No photos yet. Tap “Take or upload photo”."],
   ["Anotar o que foi feito", "Anotar lo que se hizo", "Note what was done"],
   ["Anotar o que foi feito nesta sessão", "Anotar lo que se hizo en esta sesión", "Note what was done in this session"],
   ["A foto anterior do mesmo ângulo aparece transparente sobre a câmera para repetir o enquadramento.", "La foto anterior del mismo ángulo aparece transparente sobre la cámara para repetir el encuadre.", "The previous photo from the same angle shows faintly over the camera so you can repeat the framing."],

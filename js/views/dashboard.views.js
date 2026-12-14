@@ -109,6 +109,26 @@ async function loadAndRender() {
 
   const { startDate, endDate } = getPeriodFromUI()
 
+  // As seções que não dependem dos números do topo começam já, em paralelo.
+  // Antes era uma depois da outra, e a tela Hoje levava ~14 s (tour no navegador de 13/12/2026).
+  const avisar = (nome) => (e) => console.warn(`[DASHBOARD] ${nome}:`, e)
+  const secoes = Promise.all([
+    Promise.resolve().then(renderCockpit).catch(avisar("Cockpit")),
+    Promise.resolve().then(renderSetupProgress).catch(avisar("Setup")),
+    Promise.resolve().then(() => renderRankings(startDate, endDate)).catch(avisar("Rankings")),
+    Promise.resolve()
+      .then(() => {
+        try {
+          renderProtocolosDia()
+        } catch (e) {
+          avisar("Protocolos dia")(e)
+        }
+        return renderAgendaHoje()
+      })
+      .catch(avisar("Agenda hoje")),
+  ])
+  const faturamentoP = canSeeSaldo ? getFaturamentoPorDia(startDate, endDate).catch(() => []) : Promise.resolve([])
+
   let m = { clientes: 0, agendamentosHoje: 0, meusAtendimentosHoje: 0, faturamentoMes: 0 }
   try {
     m = await getDashboardMetricsForUser({ startDate, endDate })
@@ -174,42 +194,13 @@ async function loadAndRender() {
 
   const chartWrap = document.getElementById("dashboardChartWrap")
   if (chartWrap) chartWrap.classList.toggle("hidden", !canSeeSaldo)
-  let faturamentoPorDia = []
-  if (canSeeSaldo) {
-    try {
-      faturamentoPorDia = await getFaturamentoPorDia(startDate, endDate)
-    } catch (_) {}
-  }
-  try {
-    await renderCockpit()
-  } catch (e) {
-    console.warn("[DASHBOARD] Cockpit:", e)
-  }
-  try {
-    await renderSetupProgress()
-  } catch (e) {
-    console.warn("[DASHBOARD] Setup:", e)
-  }
+  const faturamentoPorDia = await faturamentoP
   try {
     await renderCharts(m, faturamentoPorDia)
   } catch (e) {
     console.warn("[DASHBOARD] Gráfico:", e)
   }
-  try {
-    await renderRankings(startDate, endDate)
-  } catch (e) {
-    console.warn("[DASHBOARD] Rankings:", e)
-  }
-  try {
-    renderProtocolosDia()
-  } catch (e) {
-    console.warn("[DASHBOARD] Protocolos dia:", e)
-  }
-  try {
-    await renderAgendaHoje()
-  } catch (e) {
-    console.warn("[DASHBOARD] Agenda hoje:", e)
-  }
+  await secoes
 }
 
 async function renderCharts(m, faturamentoPorDia = []) {
