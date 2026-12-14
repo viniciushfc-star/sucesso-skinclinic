@@ -2,6 +2,8 @@
  * Fotos padronizadas — telas da equipe (ficha da paciente).
  *   htmlSelectAngulo(id, valor)            select de ângulos por região (rosto / corpo)
  *   abrirCameraGuiada(ctx)                 câmera com a foto anterior transparente por cima
+ *   abrirCameraGuiadaPaciente(id, opts)    a mesma câmera, já carregando as fotos da paciente
+ *                                          (anamnese e painel do horário da agenda usam esta)
  *   htmlComparacaoDeslizante(a, d)         antes/depois com controle deslizante
  *   ligarComparacaoDeslizante(raiz)        liga o controle
  *   abrirMontagem(ctx)                     montagem com logo, datas e sessões, para baixar
@@ -40,7 +42,11 @@ import {
   faixaOlhos,
   textoConsentimentoImagem,
   linhaHistoricoImagem,
+  procedimentoIdPorNome,
+  tipoFotoValido,
 } from "../utils/fotos-padronizadas.js";
+import { listEvolutionPhotosByClient, addEvolutionPhoto } from "../services/evolution-photos.service.js";
+import { listProcedures } from "../services/procedimentos.service.js";
 import { listarConsentimentosImagem, registrarConsentimentoImagem, SQL_FOTOS_PADRONIZADAS } from "../services/consentimento-imagem.service.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -80,9 +86,11 @@ export function rotuloAnguloTela(chave) {
 ========================================================= */
 
 /**
- * @param {{ clientId: string, photos: object[], procedures: object[], addPhoto: Function, onSalvo: Function }} ctx
+ * @param {{ clientId: string, photos: object[], procedures: object[], addPhoto: Function, onSalvo: Function,
+ *   tipo?: "antes"|"depois", procedureId?: string|null }} ctx  tipo e procedimento já escolhidos (opcional)
  */
-export function abrirCameraGuiada({ clientId, photos = [], procedures = [], addPhoto, onSalvo }) {
+export function abrirCameraGuiada({ clientId, photos = [], procedures = [], addPhoto, onSalvo, tipo: tipoInicial = "antes", procedureId: procInicial = null }) {
+  const tipoSel = tipoFotoValido(tipoInicial);
   let pararCamera = null;
   let blob = null;
   const parar = () => {
@@ -100,13 +108,13 @@ export function abrirCameraGuiada({ clientId, photos = [], procedures = [], addP
       ${htmlSelectAngulo("guiadaAngulo", "frente")}
       <label>${esc(t("Tipo"))}</label>
       <select id="guiadaTipo">
-        <option value="antes">${esc(t("Antes"))}</option>
-        <option value="depois">${esc(t("Depois"))}</option>
+        <option value="antes"${tipoSel === "antes" ? " selected" : ""}>${esc(t("Antes"))}</option>
+        <option value="depois"${tipoSel === "depois" ? " selected" : ""}>${esc(t("Depois"))}</option>
       </select>
       <label>${esc(t("Procedimento (mesmo no antes e no depois)"))}</label>
       <select id="guiadaProcedimento">
         <option value="">${esc(t("— Nenhum —"))}</option>
-        ${(procedures || []).map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}
+        ${(procedures || []).map((p) => `<option value="${esc(p.id)}"${procInicial && p.id === procInicial ? " selected" : ""}>${esc(p.name)}</option>`).join("")}
       </select>
       <label>${esc(t("Data da foto"))}</label>
       <input type="date" id="guiadaData" value="${hojeLocal()}">
@@ -170,6 +178,34 @@ export function abrirCameraGuiada({ clientId, photos = [], procedures = [], addP
   document.getElementById("guiadaAngulo")?.addEventListener("change", montar);
   document.getElementById("guiadaProcedimento")?.addEventListener("change", montar);
   montar();
+}
+
+/**
+ * A mesma câmera guiada da ficha, para quem não tem as fotos da paciente à mão
+ * (anamnese, painel do horário da agenda). A foto vai para "Antes e depois" da paciente,
+ * no nível prontuário: divulgar continua dependendo da autorização de uso da imagem.
+ * @param {string} clientId
+ * @param {{ tipo?: "antes"|"depois", procedimento?: string, procedureId?: string|null, onSalvo?: Function }} [opts]
+ */
+export async function abrirCameraGuiadaPaciente(clientId, { tipo = "antes", procedimento = "", procedureId = null, onSalvo } = {}) {
+  if (!clientId) {
+    toast(t("Escolha a paciente antes de tirar a foto."));
+    return;
+  }
+  const [photos, lista] = await Promise.all([
+    listEvolutionPhotosByClient(clientId).catch(() => []),
+    listProcedures().catch(() => []),
+  ]);
+  const procedures = (lista || []).map((p) => ({ id: p.id, name: p.name || p.nome || "" }));
+  abrirCameraGuiada({
+    clientId,
+    photos: photos || [],
+    procedures,
+    addPhoto: addEvolutionPhoto,
+    tipo,
+    procedureId: procedureId || procedimentoIdPorNome(procedures, procedimento),
+    onSalvo,
+  });
 }
 
 /* =========================================================

@@ -22,8 +22,10 @@ import {
 } from "../services/anamnesis.service.js";
 import { ehDuplicataDaUltima, mapaVersaoAnamnese, rotuloVersaoAnamnese } from "../utils/anamnese-versao.js";
 import { getRole } from "../services/permissions.service.js";
-import { startCameraCapture } from "../utils/camera.js";
-import { isTouchCameraDevice } from "../utils/cliente-cadastro.js";
+import { abrirCameraGuiadaPaciente } from "./fotos-padronizadas.views.js";
+import { addEvolutionPhoto } from "../services/evolution-photos.service.js";
+import { listProcedures } from "../services/procedimentos.service.js";
+import { procedimentoIdPorNome } from "../utils/fotos-padronizadas.js";
 import { fileFromClipboardEvent, downloadImageUrl } from "../utils/cliente-cadastro.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
 import { MAPAS_EDIT, PRODUTOS_APLICACAO, svgDoMapa, vistasDoMapa, vistaPadraoDoMapa, vistaDoPonto, labelVista } from "../utils/injetaveis-mapas.js";
@@ -222,12 +224,6 @@ export async function init() {
   const conteudoEl = document.getElementById("anamneseConteudo");
   const fotosInputAntes = document.getElementById("anamneseFotosAntes");
   const fotosInputDepois = document.getElementById("anamneseFotosDepois");
-  const fotosCamInputs = [
-    ["anamneseFotosAntesCamUser", "antes"],
-    ["anamneseFotosAntesCamEnv", "antes"],
-    ["anamneseFotosDepoisCamUser", "depois"],
-    ["anamneseFotosDepoisCamEnv", "depois"],
-  ];
   const fotosPreviewAntes = document.getElementById("anamneseFotosPreviewAntes");
   const fotosPreviewDepois = document.getElementById("anamneseFotosPreviewDepois");
   const condutaEl = document.getElementById("anamneseConduta");
@@ -1082,13 +1078,6 @@ export async function init() {
     addPendingFiles(fotosInputDepois.files, "depois");
     fotosInputDepois.value = "";
   });
-  fotosCamInputs.forEach(([id, momento]) => {
-    const el = document.getElementById(id);
-    el?.addEventListener("change", () => {
-      addPendingFiles(el.files, momento);
-      el.value = "";
-    });
-  });
 
   document.querySelectorAll(".anamnese-fotos-col").forEach((col) => {
     col.addEventListener("paste", (e) => {
@@ -1101,45 +1090,39 @@ export async function init() {
     });
   });
 
-  function camInputId(momento, facing) {
-    const lado = momento === "depois" ? "Depois" : "Antes";
-    const cam = facing === "environment" ? "Env" : "User";
-    return `anamneseFotos${lado}Cam${cam}`;
+  /** Arquivos e fotos coladas da ficha vão também para "Antes e depois" da paciente (sem ângulo). */
+  async function copiarParaAntesDepois(lista) {
+    if (!currentClientId || !lista?.length) return { ok: 0, falhas: 0 };
+    const procs = await listProcedures().catch(() => []);
+    const procId = procedimentoIdPorNome(procs, procedimento);
+    let ok = 0;
+    let falhas = 0;
+    for (const item of lista) {
+      try {
+        await addEvolutionPhoto(currentClientId, item.data || todayISO(), item.momento === "depois" ? "depois" : "antes", item.file, procId, item.observacao || null);
+        ok += 1;
+      } catch (e) {
+        console.warn("[ANAMNESE] foto para Antes e depois", item.id, e);
+        falhas += 1;
+      }
+    }
+    return { ok, falhas };
   }
 
-  function abrirCamera(momento, facing) {
-    const camInput = document.getElementById(camInputId(momento, facing));
-    if (isTouchCameraDevice() && camInput) {
-      camInput.click();
-      return;
-    }
-    const cameraRef = { stop: () => {} };
-    const titulo = momento === "depois" ? "Foto depois do procedimento" : "Foto antes do procedimento";
-    const lado = facing === "environment" ? "traseira" : "frontal";
-    openModal(
-      `${titulo} · ${lado}`,
-      `<div id="anamneseCameraPreview" class="anamnese-camera-preview"></div>
-       <p class="anamnese-camera-hint">Posicione e clique em Capturar. Dá para virar a câmera se precisar.</p>`,
-      () => closeModal(),
-      () => {
-        cameraRef.stop();
-      },
-      { hideSubmit: true }
-    );
-    const previewEl = document.getElementById("anamneseCameraPreview");
-    if (previewEl) {
-      cameraRef.stop = startCameraCapture(previewEl, (blob) => {
-        const file = new File([blob], `captura_${Date.now()}.jpg`, { type: "image/jpeg" });
-        pendingFotos.push({ id: Date.now(), file, data: todayISO(), observacao: "", momento });
-        cameraRef.stop();
-        closeModal();
-        renderFotosPreview();
-        toast("Foto adicionada. Salve a ficha para gravar.");
-      }, toast, { facing });
-    }
-  }
+  // Um lugar só para fotos: a mesma câmera guiada da ficha (ângulo + foto anterior por cima).
+  // A foto já grava em "Antes e depois" da paciente; não depende de salvar a ficha.
   document.querySelectorAll(".btn-anamnese-camera").forEach((btn) => {
-    btn.addEventListener("click", () => abrirCamera(btn.dataset.momento || "antes", btn.dataset.facing || "user"));
+    btn.addEventListener("click", () => {
+      if (!currentClientId) {
+        toast("Selecione a paciente antes de tirar a foto.");
+        return;
+      }
+      abrirCameraGuiadaPaciente(currentClientId, {
+        tipo: btn.dataset.momento === "depois" ? "depois" : "antes",
+        procedimento,
+        onSalvo: () => toast("Foto gravada em Antes e depois da paciente."),
+      });
+    });
   });
 
   /** Abre o estúdio de injetáveis (carregado só quando usado). */
@@ -1701,6 +1684,9 @@ export async function init() {
           toast("A ficha foi salva com os pontos. Só a cópia das marcações na tabela do mapa 3D falhou; tente salvar de novo mais tarde.", "warn");
         }
       }
+      // Um lugar só para fotos: o que foi enviado/colado aqui também aparece em "Antes e depois".
+      const copiadas = await copiarParaAntesDepois(pendingFotos);
+      if (copiadas.falhas) toast(`${copiadas.falhas} foto(s) ficaram só na ficha; não foram para Antes e depois.`, "warn");
       conteudoEl.value = "";
       condutaEl.value = "";
       pendingFotos = [];

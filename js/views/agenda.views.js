@@ -74,7 +74,7 @@ import { listEvolutionPhotosByClient, addEvolutionPhoto } from "../services/evol
 import { checkPermission } from "../core/permissions.js"
 import { t } from "../i18n/index.js"
 import { abrirCobrancaPix } from "./cobranca-pix.js"
-import { abrirCameraGuiada } from "./fotos-padronizadas.views.js"
+import { abrirCameraGuiada, abrirCameraGuiadaPaciente } from "./fotos-padronizadas.views.js"
 import { recursoDisponivel } from "../core/regiao.js"
 import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, nomesDiasSemana, nomesMeses, simboloMoeda } from "../utils/formato.js"
 import { seloDoSinal } from "../utils/sinal-agendamento.js"
@@ -1909,6 +1909,7 @@ async function openSlotPanel(id){
     ${seloSinal ? `<p class="agenda-panel__sinal ${seloSinal.classe}">${escapeHtml(seloSinal.texto)}</p>` : ""}
     ${proximaHtml}
     ${baixaRegistradaHtml}
+    ${clientId && !isEvent && !item.cancelled_at ? `<button type="button" class="btn-secondary agenda-panel__btn-foto" id="agendaPanelBtnFoto">📷 ${escapeHtml(t("Tirar foto"))}</button>` : ""}
     ${protocolosDestaAgenda.length ? `<p class="agenda-panel__hint">Já há ${protocolosDestaAgenda.length} registro(s) de protocolo nesta sessão.</p>` : ""}
     <details class="agenda-panel__mais">
       <summary>Outras ações</summary>
@@ -1961,6 +1962,20 @@ async function openSlotPanel(id){
    btnGravar.onclick = () => {
     closeSlotPanel()
     abrirGravacaoConsulta({ client: { id: clientId, name: cliente?.name || "" }, agendaId: item.id || id })
+   }
+  }
+  // Um lugar só para fotos: a mesma câmera guiada da ficha, já ligada à paciente deste horário.
+  const btnFoto = document.getElementById("agendaPanelBtnFoto")
+  if (btnFoto && clientId && !isEvent) {
+   btnFoto.onclick = async () => {
+    closeSlotPanel()
+    await abrirCameraGuiadaPaciente(clientId, {
+     // Já atendido: a foto da sessão é o "depois"; antes disso, o "antes".
+     tipo: temRegistro || temBaixa ? "depois" : "antes",
+     procedimento: item.procedimento || "",
+     // Foto salva: volta para o painel do horário.
+     onSalvo: () => openSlotPanel(id),
+    })
    }
   }
   const btnFinalizarEl = document.getElementById("agendaPanelBtnFinalizar")

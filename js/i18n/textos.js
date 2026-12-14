@@ -1223,4 +1223,11 @@ export default [
   ["Voltar ao padrão", "Volver a lo predeterminado", "Back to default"],
   ["Menu salvo. A equipe vê a mudança ao abrir o app de novo.", "Menú guardado. El equipo ve el cambio al abrir la app de nuevo.", "Menu saved. The team sees the change next time they open the app."],
   ["Menu de volta ao padrão.", "Menú vuelto a lo predeterminado.", "Menu back to default."],
+  // ---- Um lugar só para fotos (anamnese e agenda usam a câmera guiada da ficha) ----
+  ["Tirar foto", "Tomar foto", "Take photo"],
+  ["Tirar foto guiada", "Tomar foto guiada", "Take guided photo"],
+  ["Escolha a paciente antes de tirar a foto.", "Elija la paciente antes de tomar la foto.", "Choose the patient before taking the photo."],
+  ["Selecione a paciente antes de tirar a foto.", "Seleccione la paciente antes de tomar la foto.", "Select the patient before taking the photo."],
+  ["Foto gravada em Antes e depois da paciente.", "Foto guardada en Antes y después de la paciente.", "Photo saved to the patient’s Before and after."],
+  ["Fotos desta sessão", "Fotos de esta sesión", "Photos from this session"],
 ];
