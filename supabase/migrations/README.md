@@ -50,3 +50,4 @@
 -- 20261213100000_transcricao_consulta.sql — transcrição da consulta por IA: consentimento, transcrição e evolução aprovada (colar: supabase-transcricao-consulta-colar.sql)
 -- 20261215100000_fotos_padronizadas.sql — ângulo da foto e autorização de uso da imagem separada do prontuário (colar: supabase-fotos-padronizadas-colar.sql)
 -- 20261217100000_simulacao_resultado.sql — simulação de resultado por IA na consulta: aceite, quem gerou e imagem salva só no prontuário (colar: supabase-simulacao-resultado-colar.sql)
+-- 20261219100000_whatsapp_economia.sql — economia no WhatsApp: janela de 24h, registro grátis/pago, campanha só pelo portal e preparo do procedimento (colar: supabase-whatsapp-economia-colar.sql)

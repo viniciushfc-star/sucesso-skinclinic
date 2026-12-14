@@ -91,7 +91,8 @@ function dataBr(data) {
   return a && m && d ? `${d}/${m}` : "";
 }
 
-function prazoBr(iso) {
+/** Prazo do sinal em Brasília ("dd/mm, hh:mm"). Pix e WhatsApp oficial só existem no Brasil. */
+export function prazoBr(iso) {
   if (!iso) return "";
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";

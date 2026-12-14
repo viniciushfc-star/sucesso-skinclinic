@@ -103,23 +103,36 @@ export function normalizarCampanha(input = {}) {
   if (!nome) return { ok: false, erro: "Dê um nome para a campanha (só a clínica vê)." };
   const mensagem = String(input.mensagem ?? "").trim().slice(0, MAX_MENSAGEM);
   if (mensagem.length < 10) return { ok: false, erro: "Escreva a mensagem (pelo menos 10 letras)." };
-  const usar_portal = input.usar_portal !== false;
-  const usar_whatsapp = input.usar_whatsapp === true;
-  return { ok: true, campanha: { nome, mensagem, filtro: normalizarFiltro(input.filtro || {}), usar_portal, usar_whatsapp } };
+  // "Só portal": custo zero; quem não tem o portal fica de fora (nem WhatsApp, nem clique).
+  const so_portal = input.so_portal === true;
+  const usar_portal = so_portal || input.usar_portal !== false;
+  const usar_whatsapp = !so_portal && input.usar_whatsapp === true;
+  return { ok: true, campanha: { nome, mensagem, filtro: normalizarFiltro(input.filtro || {}), usar_portal, usar_whatsapp, so_portal } };
 }
 
 /**
  * Canal de uma paciente. Portal primeiro (grátis); WhatsApp oficial só com modelo
  * aprovado, fora do silêncio e com telefone; senão, a recepção manda no clique.
  */
-export function canalDaPaciente({ usarPortal = true, temPortal = false, usarWhatsapp = false, whatsappOk = false, emSilencio = false, telefoneOk = false } = {}) {
-  if (usarPortal && temPortal) return { canal: "portal", motivo: null };
+export function canalDaPaciente({ usarPortal = true, temPortal = false, usarWhatsapp = false, whatsappOk = false, emSilencio = false, telefoneOk = false, soPortal = false } = {}) {
+  if ((usarPortal || soPortal) && temPortal) return { canal: "portal", motivo: null };
+  if (soPortal) return { canal: "fora", motivo: "sem_portal" };
   if (usarWhatsapp && whatsappOk && telefoneOk && !emSilencio) return { canal: "whatsapp", motivo: null };
   let motivo = null;
   if (usarWhatsapp && emSilencio) motivo = "silencio";
   else if (usarWhatsapp && !whatsappOk) motivo = "sem_whatsapp_oficial";
   else if (!telefoneOk) motivo = "sem_telefone";
   return { canal: "clique", motivo };
+}
+
+/**
+ * Divisão da campanha para a prévia: quantas de graça pelo portal, quantas pelo
+ * WhatsApp oficial e o custo estimado (pelo custo por mensagem configurado).
+ */
+export function divisaoCampanha(contagem = {}, custoPorMensagem = CAMPANHAS_CONFIG_PADRAO.custo_whatsapp) {
+  const portal = Number(contagem.portal) || 0;
+  const whatsapp = Number(contagem.whatsapp) || 0;
+  return { portal, whatsapp, clique: Number(contagem.clique) || 0, custo: custoEstimado(whatsapp, custoPorMensagem), economia: custoEstimado(portal, custoPorMensagem) };
 }
 
 export function custoEstimado(qtdWhatsapp, custoPorMensagem = CAMPANHAS_CONFIG_PADRAO.custo_whatsapp) {

@@ -4,6 +4,7 @@
 
 import { avisoConfiguracao } from "../core/errors.js";
 import { recursoDisponivel } from "../core/regiao.js";
+import { t as tr } from "../i18n/index.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { toast } from "../ui/toast.js";
@@ -22,6 +23,8 @@ import {
   USAGE_VAGA_PREFIX,
   getSinalFixoProcedimento,
   setSinalFixoProcedimento,
+  getPreparoProcedimento,
+  setPreparoProcedimento,
 } from "../services/procedimentos.service.js";
 import { listProdutosCatalogo } from "../services/estoque-produtos.service.js";
 import { getCustoRealProcedimento, getResumoPorProduto } from "../services/estoque-entradas.service.js";
@@ -908,6 +911,9 @@ async function openEditModal(id) {
       ${recursoDisponivel("pix") ? `<label>Sinal fixo para agendar (R$)</label>
       <input type="number" id="procSinalFixo" step="0.01" min="0" placeholder="Vazio = usa a % do sinal da clínica">
       <span class="procedimento-modal-hint">Só vale se o sinal estiver ligado em Configurações › Empresa › Recebimentos.</span>` : ""}
+      <label for="procPreparo">${tr("Orientações de preparo (opcional)")}</label>
+      <textarea id="procPreparo" rows="3" maxlength="600" placeholder="${tr("Ex.: venha sem maquiagem e evite sol 2 dias antes.")}"></textarea>
+      <span class="procedimento-modal-hint">${tr("Vão junto com o lembrete do horário, na mesma mensagem.")}</span>
       <label>Custo material estimado (R$)</label>
       <input type="number" id="procCusto" step="0.01" min="0" value="${p.custo_material_estimado != null ? p.custo_material_estimado : ""}" placeholder="Para precificação">
       <label>Margem mínima desejada (%)</label>
@@ -991,6 +997,10 @@ async function openEditModal(id) {
     getSinalFixoProcedimento(id).then((v) => {
       const el = document.getElementById("procSinalFixo");
       if (el && v != null) el.value = v;
+    });
+    getPreparoProcedimento(id).then((v) => {
+      const el = document.getElementById("procPreparo");
+      if (el && v) el.value = v;
     });
   } catch (err) {
     console.error("[PROCEDIMENTO] erro openEdit", err);
@@ -1093,6 +1103,14 @@ async function submitEdit(id) {
       aluguelHorasDia: aluguel.horas,
       aluguelEquipamentoNome: aluguel.equip,
     });
+    const preparoEl = document.getElementById("procPreparo");
+    if (preparoEl) {
+      try {
+        await setPreparoProcedimento(id, preparoEl.value);
+      } catch (pErr) {
+        toast(pErr.message || tr("Procedimento salvo; as orientações de preparo não gravaram."));
+      }
+    }
     const sinalEl = document.getElementById("procSinalFixo");
     if (sinalEl) {
       try {

@@ -9,6 +9,7 @@ import { renderTopoPortal } from "./portal-topo.js";
 import { getClinicaByToken } from "./client-portal.service.js";
 import { setRegiaoClinica } from "../i18n/index.js";
 import { iniciarIdiomaNaPagina } from "../i18n/iniciar.js";
+import { convidarParaAvisos, CHAVE_CONVITE_LINK } from "./avisos-celular.client.js";
 
 const routes = {
   "completar-cadastro": {
@@ -60,11 +61,17 @@ async function bootstrap() {
   iniciarIdiomaNaPagina();
   const params = new URLSearchParams(window.location.search);
   const confirmToken = params.get("confirmToken");
+  // Botão "Avisos grátis no app" do lembrete: depois do login, o portal abre o convite.
+  if (params.get("avisos") === "1") {
+    try { sessionStorage.setItem(CHAVE_CONVITE_LINK, "1"); } catch (_) {}
+  }
 
   if (confirmToken) {
+    let confirmou = false;
     try {
       const result = await confirmarHorarioByToken(confirmToken);
       if (result.ok) {
+        confirmou = true;
         toast("Horário confirmado! Obrigado.");
       } else {
         toast(result.error || "Link inválido ou já utilizado.", "warn");
@@ -83,6 +90,8 @@ async function bootstrap() {
         <p>Você pode fechar esta página.</p>
       </section>
     `;
+    // Confirmou pelo link: convite para os próximos lembretes chegarem de graça no celular.
+    if (confirmou) convidarParaAvisos({ momento: "confirmou" }).catch(() => {});
     return;
   }
 

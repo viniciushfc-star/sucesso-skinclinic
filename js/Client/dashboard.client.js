@@ -1,4 +1,4 @@
-import { montarAvisosCelular } from "./avisos-celular.client.js";
+import { montarAvisosCelular, convidarParaAvisos, CHAVE_CONVITE_LINK } from "./avisos-celular.client.js";
 import {
   getSharedRecords,
   getActiveProtocol,
@@ -99,6 +99,13 @@ export async function init(){
   import("./indicacao.client.js").then((m) => m.botaoIndicacaoNoPainel()).catch(() => {});
   import("./imagem.client.js").then((m) => m.botaoImagemNoPainel()).catch(() => {});
   montarAvisosCelular(document.getElementById("portalAvisosCelular")).catch(() => {});
+  // Veio pelo botão "Avisos grátis no app" do lembrete: abre o convite.
+  try {
+    if (sessionStorage.getItem(CHAVE_CONVITE_LINK)) {
+      sessionStorage.removeItem(CHAVE_CONVITE_LINK);
+      convidarParaAvisos({ momento: "link", forcar: true }).catch(() => {});
+    }
+  } catch (_) {}
   import("./novidades.client.js").then((m) => m.montarNovidades(document.getElementById("portalNovidades"))).catch(() => {});
 
  }catch(err){

@@ -27,6 +27,8 @@ import { conferirMensalidadesAtrasadas } from "../lib/clube-assinatura.js";
 import { enviarPesquisasPendentes } from "../lib/avaliacoes-indicacao.js";
 import { processarFilaCampanhas } from "../lib/campanhas.js";
 import { depsReais as depsCampanhas } from "./campanhas.js";
+import { janelaDaPaciente, registrarEnvio } from "../lib/whatsapp-economia.js";
+import { CANAIS, corpoTextoLivre, escolherCanal, textoLembreteJanela } from "../js/utils/whatsapp-economia.js";
 
 /** Hoje, amanhã e hora atual em Brasília (o servidor roda em UTC). */
 export function agoraBrasilia(agora = new Date()) {
@@ -108,6 +110,31 @@ async function sendWhatsapp(toDigits, text) {
     return { sent: false, reason: "whatsapp_erro", detail };
   }
   return { sent: true, channel: "whatsapp" };
+}
+
+/**
+ * O que vai junto no lembrete (numa mensagem só): orientações de preparo do
+ * procedimento e o Pix do sinal ainda em aberto. Banco sem as colunas: nada a juntar.
+ */
+export async function detalhesDoHorario(admin, ag) {
+  const out = { procedimento: "", preparo: "", sinal: null };
+  try {
+    const { data: a } = await admin.from("agenda").select("*").eq("id", ag.id).eq("org_id", ag.org_id).maybeSingle();
+    if (!a) return out;
+    out.procedimento = a.procedimento || "";
+    if (a.procedure_id) {
+      const { data: p } = await admin.from("procedures").select("*").eq("id", a.procedure_id).eq("org_id", ag.org_id).maybeSingle();
+      if (p) {
+        out.procedimento = p.name || out.procedimento;
+        out.preparo = String(p.preparo || "").trim();
+      }
+    }
+    if ((a.sinal_status === "pendente" || a.sinal_status === "atrasado") && a.sinal_cobranca_id) {
+      const { data: cob } = await admin.from("cobrancas_app").select("status, valor, copia_e_cola").eq("id", a.sinal_cobranca_id).maybeSingle();
+      if (cob?.status === "aguardando_pagamento" && cob.copia_e_cola) out.sinal = { valor: Number(cob.valor) || Number(a.sinal_valor) || 0, copiaECola: cob.copia_e_cola, prazo: a.sinal_prazo || null };
+    }
+  } catch (_) {}
+  return out;
 }
 
 async function logEnvio(admin, row) {
@@ -258,6 +285,7 @@ export default async function lembretesAuto(req, res) {
     const assunto = `Lembrete: agendamento ${dataFmt} às ${hora} — ${clinica}`;
 
     const envios = [];
+    const extra = await detalhesDoHorario(admin, ag);
     // E-mail: uma vez por horário (na véspera, ou no dia se foi marcado em cima da hora).
     if (email && !ag.reminder_sent_at) envios.push(await sendEmail(email, assunto, texto));
     // 1º: aviso no celular pelo portal (sem custo). Se chegou, não gasta WhatsApp.
@@ -266,11 +294,12 @@ export default async function lembretesAuto(req, res) {
       const push = await enviarParaPaciente(admin, {
         orgId: ag.org_id,
         clientId: cli.id,
-        aviso: avisoLembrete({ tipo: ag.tipo, clinica, data: dataFmt.slice(0, 5), hora, confirmToken: link ? link.split("confirmToken=")[1] : null, baseUrl }),
+        aviso: avisoLembrete({ tipo: ag.tipo, clinica, data: dataFmt.slice(0, 5), hora, confirmToken: link ? link.split("confirmToken=")[1] : null, baseUrl, sinalPendente: !!extra.sinal, preparo: extra.preparo }),
       });
       if (push.enviados > 0) {
         viaPush = true;
         envios.push({ sent: true, channel: "push", aparelhos: push.enviados });
+        await registrarEnvio(admin, { orgId: ag.org_id, clientId: cli.id, agendaId: ag.id, tipo: "lembrete", canal: CANAIS.portal });
       }
     } catch (_) { /* sem a tabela ou sem chaves: segue para o WhatsApp */ }
     const conexao = viaPush ? null : await conexaoDaClinica(ag.org_id);
@@ -285,7 +314,42 @@ export default async function lembretesAuto(req, res) {
         .limit(50);
       const emSilencio = estaEmSilencio(mapaSilencioPorCliente(evsSil || [], today), cli.id);
       const dec = decisaoWhatsappClinica({ conexao, tipo: ag.tipo, usadasNoMes: conexao.usadas, emSilencio, telefone: tel });
-      if (!dec.enviar) {
+      // A paciente escreveu há menos de 24h: texto normal, de graça, com tudo numa mensagem só.
+      const janela = !emSilencio && (await janelaDaPaciente(admin, { orgId: ag.org_id, telefone: tel, agora: now }));
+      const escolha = escolherCanal({
+        whatsappOk: !!(conexao.ativo && conexao.phone_number_id && conexao.token_cifrado),
+        telefoneOk: true,
+        emSilencio,
+        janelaAberta: janela,
+        modeloAprovado: dec.reason !== "modelo_nao_aprovado",
+        dentroDoLimite: dec.reason !== "limite_mensal",
+      });
+      if (escolha.canal === CANAIS.janela) {
+        let token = null;
+        try {
+          token = decifrarToken(conexao.token_cifrado);
+        } catch (_) {
+          envios.push({ sent: false, reason: "chave_invalida" });
+        }
+        if (token) {
+          const texto = textoLembreteJanela({
+            tipo: ag.tipo,
+            nome,
+            clinica,
+            data: dataFmt.slice(0, 5),
+            hora,
+            linkConfirmar: link,
+            sinal: extra.sinal,
+            preparo: extra.preparo,
+            procedimento: extra.procedimento,
+            baseUrl,
+          });
+          const r = await enviarMensagem({ phoneNumberId: conexao.phone_number_id, token, corpo: corpoTextoLivre(tel, texto) });
+          // Grátis: não conta no limite do plano (canal sem "whatsapp" no nome).
+          envios.push(r.sent ? { ...r, channel: "janela_gratis" } : r);
+          if (r.sent) await registrarEnvio(admin, { orgId: ag.org_id, clientId: cli.id, agendaId: ag.id, tipo: "lembrete", canal: CANAIS.janela });
+        }
+      } else if (!dec.enviar) {
         envios.push({ sent: false, reason: dec.reason });
       } else {
         let token = null;
@@ -306,7 +370,10 @@ export default async function lembretesAuto(req, res) {
           });
           const r = await enviarMensagem({ phoneNumberId: conexao.phone_number_id, token, corpo });
           envios.push(r);
-          if (r.sent) conexao.usadas += 1;
+          if (r.sent) {
+            conexao.usadas += 1;
+            await registrarEnvio(admin, { orgId: ag.org_id, clientId: cli.id, agendaId: ag.id, tipo: "lembrete", canal: CANAIS.modelo });
+          }
         }
       }
     } else if (!viaPush && tel.length >= 12) {
@@ -416,6 +483,9 @@ export default async function lembretesAuto(req, res) {
           const chave = decifrarToken(conexao.token_cifrado);
           return enviarMensagem({ phoneNumberId: conexao.phone_number_id, token: chave, corpo: mensagemPesquisa({ para, nome, clinica, token }) });
         },
+        janelaAberta: ({ orgId, telefone }) => janelaDaPaciente(admin, { orgId, telefone, agora: now }),
+        enviarWhatsTexto: ({ conexao, para, texto }) => enviarMensagem({ phoneNumberId: conexao.phone_number_id, token: decifrarToken(conexao.token_cifrado), corpo: corpoTextoLivre(para, texto) }),
+        registrar: (dados) => registrarEnvio(admin, dados),
       });
     } catch (e) {
       console.warn("[lembretes-auto] pesquisas", e?.message || e);

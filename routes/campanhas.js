@@ -2,7 +2,8 @@
  * Campanhas de mensagem (equipe da clínica).
  * GET  /api/campanhas                         painel: campanhas com resultado e configuração
  * POST /api/campanhas { acao, ... }
- *   previa          { filtro, mensagem, usar_portal, usar_whatsapp }   quem recebe e por onde. Não envia.
+ *   previa          { filtro, mensagem, usar_portal, usar_whatsapp, so_portal }   quem recebe e por onde. Não envia.
+ *                   so_portal = só pelo aviso do portal (custo zero; quem não tem portal fica de fora)
  *   confirmar       { nome, filtro, mensagem, usar_portal, usar_whatsapp, client_ids }  envia
  *   detalhe         { campanha_id }                lista do clique e situação de cada envio
  *   clique_enviado  { envio_id }                   a recepção mandou pelo WhatsApp dela
@@ -56,7 +57,7 @@ export default async function campanhas(req, res) {
   const b = req.body || {};
   const orgId = auth.orgId;
   const responder = (r) => (r.ok ? res.status(200).json(r) : res.status(400).json({ error: r.erro || mensagemCampanhas(r.motivo), motivo: r.motivo || null }));
-  const entrada = { nome: b.nome, mensagem: b.mensagem, filtro: b.filtro || {}, usar_portal: b.usar_portal !== false, usar_whatsapp: b.usar_whatsapp === true };
+  const entrada = { nome: b.nome, mensagem: b.mensagem, filtro: b.filtro || {}, usar_portal: b.usar_portal !== false, usar_whatsapp: b.usar_whatsapp === true, so_portal: b.so_portal === true };
 
   try {
     if (acao === "painel") return responder(await painelCampanhas(admin, orgId));

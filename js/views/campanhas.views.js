@@ -80,6 +80,7 @@ async function desenhar(el) {
       <p class="view-hint">${esc(t("{nome} vira o primeiro nome da paciente e {nome_clinica} o nome da clínica."))}</p>
       <h4>${esc(t("Por onde"))}</h4>
       <label class="pg-sinal-liga"><input type="checkbox" id="cpPortal" checked> ${esc(t("Aviso no celular de quem tem o portal (grátis)"))}</label>
+      <label class="pg-sinal-liga"><input type="checkbox" id="cpSoPortal"> ${esc(t("Só pelo portal (custo zero): quem não tem o portal fica de fora"))}</label>
       ${whatsBr ? `<label class="pg-sinal-liga"><input type="checkbox" id="cpWhats"${w.ok ? "" : " disabled"}> ${esc(t("WhatsApp oficial da clínica (a Meta cobra por mensagem)"))}</label>
         ${w.ok ? "" : `<p class="view-hint">${esc(t(MOTIVO[w.motivo] || "WhatsApp oficial não conectado"))}. ${esc(t("Quem não tiver portal entra na lista para mandar no clique."))}</p>`}` : ""}
       <button type="button" class="btn-primary" id="cpVer">${esc(t("Ver a lista antes de enviar"))}</button>
@@ -107,6 +108,16 @@ async function desenhar(el) {
     if (m) el.querySelector("#cpMsg").value = String(m.body).replace(/\{nome_cliente\}/g, "{nome}");
   });
   el.querySelector("#cpVer").addEventListener("click", () => verPrevia(el));
+  el.querySelector("#cpSoPortal").addEventListener("change", (e) => {
+    const so = e.target.checked;
+    el.querySelector("#cpPortal").checked = true;
+    el.querySelector("#cpPortal").disabled = so;
+    const wh = el.querySelector("#cpWhats");
+    if (wh && w.ok) {
+      if (so) wh.checked = false;
+      wh.disabled = so;
+    }
+  });
   el.querySelector("#cpSalvarCfg")?.addEventListener("click", async () => {
     try {
       await campanhasApi("salvar_config", { config: { limite_diario: el.querySelector("#cpLimite").value, custo_whatsapp: el.querySelector("#cpCusto").value } });
@@ -124,6 +135,7 @@ function entradaDaTela(el) {
     mensagem: el.querySelector("#cpMsg").value,
     usar_portal: el.querySelector("#cpPortal").checked,
     usar_whatsapp: !!el.querySelector("#cpWhats")?.checked,
+    so_portal: !!el.querySelector("#cpSoPortal")?.checked,
     filtro: {
       sumidas_dias: el.querySelector("#cpSumidas").value || null,
       aniversario_mes: el.querySelector("#cpAniv").value || null,
@@ -146,7 +158,7 @@ async function verPrevia(el) {
   }
   const p = previa;
   if (!p.total) {
-    box.innerHTML = `<p class="view-hint">${esc(t("Ninguém neste grupo."))}${p.fora?.optout ? ` ${esc(t("{n} pediram para não receber.", { n: p.fora.optout }))}` : ""}</p>`;
+    box.innerHTML = `<p class="view-hint">${esc(t("Ninguém neste grupo."))}${p.fora?.optout ? ` ${esc(t("{n} pediram para não receber.", { n: p.fora.optout }))}` : ""}${p.fora?.sem_portal ? ` ${esc(t("{n} ficaram de fora por não terem o portal.", { n: p.fora.sem_portal }))}` : ""}</p>`;
     return;
   }
   const w = p.whatsapp || {};
@@ -158,6 +170,9 @@ async function verPrevia(el) {
       <div><strong>${p.contagem.clique}</strong><span>${esc(t("no clique"))}</span></div>
     </div>
     ${p.contagem.whatsapp ? `<p class="cp-custo"><strong>${esc(t("Custo estimado do WhatsApp"))}: <span id="cpCustoTotal">${fmt(p.custo_estimado)}</span></strong> (${fmt(w.custo_por_mensagem)} ${esc(t("por mensagem"))}). ${w.cabem_hoje < p.contagem.whatsapp ? esc(t("Hoje cabem {n}; o resto sai amanhã.", { n: w.cabem_hoje })) : ""}</p>` : ""}
+    ${recursoDisponivel("whatsapp_cloud") ? `<p class="cp-divisao"><strong>${esc(t("{p} de graça pelo portal, {w} pelo WhatsApp (custo estimado {c})", { p: p.contagem.portal, w: p.contagem.whatsapp, c: fmt(p.custo_estimado) }))}</strong></p>
+    <p class="view-hint">${esc(t("Estimativa pelo custo por mensagem configurado abaixo; o valor real está na fatura da Meta."))}${p.contagem.whatsapp && !p.so_portal ? ` ${esc(t("Para zerar o custo, marque “Só pelo portal”."))}` : ""}</p>` : ""}
+    ${p.fora?.sem_portal ? `<p class="view-hint">${esc(t("{n} ficaram de fora por não terem o portal.", { n: p.fora.sem_portal }))}</p>` : ""}
     ${p.fora?.optout ? `<p class="view-hint">${esc(t("{n} pediram para não receber e ficaram de fora.", { n: p.fora.optout }))}</p>` : ""}
     <p class="view-hint">${esc(t("Exemplo"))}: “${esc(p.exemplo)}”</p>
     <ul class="aval-lista cp-pessoas">${p.pessoas
