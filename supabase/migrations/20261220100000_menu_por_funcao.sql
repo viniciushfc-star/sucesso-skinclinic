@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-menu-por-funcao-colar.sql (entrou no projeto em 2026-12-13).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco.
+-- Aplicado no banco em 2026-12-13 (rodado no SQL Editor).
 -- ============================================================
 -- Menu enxuto por função da equipe (relatório de UX, item 20).
 --   organization_menu_funcao.escolha  quais itens do menu aparecem para cada função
