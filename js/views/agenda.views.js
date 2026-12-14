@@ -232,7 +232,7 @@ function bindUI() {
 
   const btnEspera = document.getElementById("btnAgendaListaEspera")
   if (btnEspera) {
-    btnEspera.onclick = () => navigate("crm")
+    btnEspera.onclick = () => navigate("chamar-de-volta")
   }
 
   const filtroProf = document.getElementById("agendaFiltroProfissional")

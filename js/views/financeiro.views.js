@@ -74,6 +74,7 @@ import {
   getMaxParcelasParaValor,
 } from "../services/precificacao-taxas.service.js"
 import { dataHora as fmtDataHora } from "../utils/formato.js"
+import { montarResumoMes } from "./mes-resumo.js"
 
 
 /* =====================
@@ -92,6 +93,8 @@ export async function init(){
    const viewEl = document.getElementById("view-financeiro")
    if (viewEl) viewEl.dataset.currentTab = "visao-geral"
  }
+ // "O mês" mora aqui (Visão geral); Hoje só tem o atalho "Ver o mês".
+ montarResumoMes().catch((e) => console.warn("[FINANCEIRO] Mês:", e))
  await renderFinanceiro()
 }
 

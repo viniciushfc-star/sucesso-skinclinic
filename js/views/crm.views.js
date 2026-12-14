@@ -28,6 +28,8 @@ import {
 import { payloadSilencio, mapaSilencioPorCliente, estaEmSilencio, proximoPassoRegua } from "../utils/whatsapp-regua.js";
 import { getOrganizationProfile } from "../services/organization-profile.service.js";
 import { getActiveOrg } from "../core/org.js";
+import { checkPermission } from "../core/permissions.js";
+import { montarRetencao } from "./retencao.views.js";
 import { initFunil } from "./crm-funil.js";
 
 function escapeHtml(s) {
@@ -596,7 +598,14 @@ export async function init() {
 
   const section = sessionStorage.getItem("crm_open_section");
   sessionStorage.removeItem("crm_open_section");
-  if (section === "radar") {
+  const podeRetorno = await ligarRetorno();
+  if (section === "retorno" && podeRetorno) {
+    const det = document.getElementById("chamarRetornoDet");
+    if (det) {
+      det.open = true;
+      det.scrollIntoView({ block: "start" });
+    }
+  } else if (section === "radar") {
     const det = document.getElementById("crmMaisDetalhes");
     if (det) det.open = true;
     document.getElementById("crmListaRadar")?.scrollIntoView({ block: "start" });
@@ -605,4 +614,33 @@ export async function init() {
   } else if (section === "espera") {
     document.getElementById("crmListaEspera")?.scrollIntoView({ block: "start" });
   }
+}
+
+/**
+ * Retorno das pacientes (antiga aba "Retenção" de Hoje), agora dentro de "Chamar de volta".
+ * Mostra receita do clube e telefones: só para quem vê o financeiro.
+ * Só calcula quando a pessoa abre o bloco.
+ */
+async function ligarRetorno() {
+  const det = document.getElementById("chamarRetornoDet");
+  const root = document.getElementById("chamarRetorno");
+  if (!det || !root) return false;
+  const pode = await checkPermission("financeiro:view").catch(() => false);
+  det.hidden = !pode;
+  det.classList.toggle("hidden", !pode);
+  if (!pode) return false;
+  const montar = () => montarRetencao(root).catch((e) => console.warn("[CHAMAR DE VOLTA] Retorno:", e));
+  if (!det.dataset.ligado) {
+    det.dataset.ligado = "1";
+    det.addEventListener("toggle", () => {
+      if (det.open && !det.dataset.montado) {
+        det.dataset.montado = "1";
+        montar();
+      }
+    });
+  }
+  // Ao voltar para a tela, recalcula se o bloco já estava aberto.
+  det.dataset.montado = det.open ? "1" : "";
+  if (det.open) montar();
+  return true;
 }

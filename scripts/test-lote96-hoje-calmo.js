@@ -19,7 +19,7 @@ describe("Lote 96 Hoje calmo", () => {
     assert.equal(r.modo, "calmo");
     assert.match(r.lead, /Não tem ninguém na agenda/);
     assert.equal(r.proximo.view, "agenda");
-    assert.equal(r.fila.view, "crm");
+    assert.equal(r.fila.view, "chamar-de-volta");
     const espera = montarReuniaoHoje({ hojeCount: 0, espera: 3 });
     assert.match(espera.lead, /espera/);
   });

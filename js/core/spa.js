@@ -35,7 +35,7 @@ const VIEW_TITLES = {
   master: "Configurações",
   copiloto: "Copiloto",
   marketing: "Marketing",
-  crm: "Relacionamento",
+  "chamar-de-volta": "Chamar de volta",
   "calendario-conteudo": "Calendário de conteúdo",
   campanhas: "Campanhas",
   "vale-presente": "Vale-presente",
@@ -56,6 +56,18 @@ const VIEW_TITLES = {
 /* =========================
    SPA ROUTER
 ========================= */
+
+/**
+ * Rotas antigas que viraram outra tela. Link salvo, favorito ou botão velho
+ * continuam funcionando: a URL troca para a rota nova e a tela nova abre.
+ * "Relacionamento" (crm) e a aba "Retenção" de Hoje viraram "Chamar de volta" (relatório de UX, item 21).
+ */
+export const ROTAS_ANTIGAS = Object.freeze({
+  logs: "auditoria",
+  crm: "chamar-de-volta",
+  relacionamento: "chamar-de-volta",
+  retencao: "chamar-de-volta",
+});
 
 const routes = {
   
@@ -148,7 +160,7 @@ const routes = {
     view: "marketing.views.js",
     permission: "ia:copilot",
   },
-  crm: {
+  "chamar-de-volta": {
     view: "crm.views.js",
     permission: "clientes:manage",
   },
@@ -692,9 +704,13 @@ if (!route || typeof route !== "string") {
 }
   navSeq += 1;
 
-  if (route === "logs") {
-    history.replaceState({}, "", "#auditoria");
-    return navigate("auditoria");
+  if (ROTAS_ANTIGAS[route]) {
+    const nova = ROTAS_ANTIGAS[route];
+    if (nova === "chamar-de-volta" && route === "retencao" && typeof sessionStorage !== "undefined") {
+      sessionStorage.setItem("crm_open_section", "retorno");
+    }
+    history.replaceState({}, "", "#" + nova);
+    return navigate(nova);
   }
 
   if (route === "bootstrap") {
@@ -1251,7 +1267,7 @@ if (!window.__scSpaNavBound) {
   };
   window.addEventListener("hashchange", () => {
     const hash = location.hash.replace("#", "").trim();
-    if (hash && routes[hash]) navigate(hash);
+    if (hash && (routes[hash] || ROTAS_ANTIGAS[hash])) navigate(hash);
   });
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", init);

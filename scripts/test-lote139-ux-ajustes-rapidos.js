@@ -153,14 +153,14 @@ describe("Lote 139 — itens 4 a 7: pacientes e menu", () => {
     assert.equal((cli.match(/Importar|Traga sua lista|CSV/g) || []).filter((x) => x !== "CSV").length, 1);
   });
 
-  it("ordem do menu: Hoje, Pacientes, Agenda, Financeiro, Relacionamento, Vale-presente", () => {
+  it("ordem do menu: Hoje, Pacientes, Agenda, Financeiro, Chamar de volta, Vale-presente", () => {
     const menu = html.slice(html.indexOf('<ul class="sidebar-menu">'), html.indexOf('class="sidebar-footer"'));
     const ordem = [
       'data-view="dashboard"',
       'data-view="clientes"',
       'data-view="agenda"',
       'id="financeiroWrap"',
-      'data-view="crm"',
+      'data-view="chamar-de-volta"',
       'data-view="vale-presente"',
       'id="gestaoWrap"',
       'id="inteligenciaWrap"',

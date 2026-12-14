@@ -55,9 +55,9 @@ describe("Lote 144 — menu enxuto por função", () => {
     for (const p of ALLOWED_STORED_ROLES) assert.ok(["dona", "gestora", "recepcao", "profissional", "limitado"].includes(funcaoDoPapel(p)), p);
   });
 
-  it("recepção: Hoje, Pacientes, Agenda, Relacionamento e Vale-presente", () => {
+  it("recepção: Hoje, Pacientes, Agenda, Chamar de volta e Vale-presente", () => {
     const { principal, mais } = menuDo("recepcao");
-    assert.deepEqual(principal, ["dashboard", "clientes", "agenda", "crm", "vale-presente"]);
+    assert.deepEqual(principal, ["dashboard", "clientes", "agenda", "chamar-de-volta", "vale-presente"]);
     assert.deepEqual(mais, ["anamnese", "export", "campanhas"]);
   });
 
@@ -108,7 +108,7 @@ describe("Lote 144 — menu enxuto por função", () => {
     assert.deepEqual(normalizarEscolha(escolha), { recepcao: ["dashboard", "agenda", "financeiro"], profissional: ["agenda"] });
     const rec = menuDo("recepcao", escolha);
     assert.deepEqual(rec.principal, ["dashboard", "agenda"]);
-    assert.deepEqual(rec.mais, ["clientes", "crm", "vale-presente", "anamnese", "export", "campanhas"]);
+    assert.deepEqual(rec.mais, ["clientes", "chamar-de-volta", "vale-presente", "anamnese", "export", "campanhas"]);
     assert.deepEqual(menuDo("profissional", escolha).principal, ["agenda"]);
     // A dona não se limita pela escolha.
     assert.deepEqual(itensDaFuncao("dona", { recepcao: [] }), [...CHAVES_MENU]);
@@ -200,7 +200,7 @@ describe("Lote 144 — menu enxuto por função", () => {
     assert.match(editor, /salvarEscolhaMenu\(lerEscolha\(form\)\)/);
     assert.match(editor, /salvarEscolhaMenu\(\{\}\)/, "voltar ao padrão");
     // Só oferece o que a função pode abrir.
-    assert.deepEqual(itensPossiveisDaFuncao("recepcao", ROLE_PERMISSIONS.recepcao), ["dashboard", "clientes", "agenda", "crm", "vale-presente", "anamnese", "export", "campanhas"]);
+    assert.deepEqual(itensPossiveisDaFuncao("recepcao", ROLE_PERMISSIONS.recepcao), ["dashboard", "clientes", "agenda", "chamar-de-volta", "vale-presente", "anamnese", "export", "campanhas"]);
     assert.deepEqual(itensPossiveisDaFuncao("gestora", ROLE_PERMISSIONS.gestor), CHAVES_MENU.filter(permitidoDoPapel("gestor")));
     assert.equal(itensPossiveisDaFuncao("dona", []).length, CHAVES_MENU.length);
   });

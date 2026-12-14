@@ -9,7 +9,7 @@ export const TELAS_POR_PERM = [
   { view: "dashboard", perm: "dashboard:view", label: "Hoje" },
   { view: "agenda", perm: "agenda:view", label: "Agenda" },
   { view: "clientes", perm: "clientes:view", label: "Pacientes" },
-  { view: "crm", perm: "clientes:manage", label: "CRM" },
+  { view: "chamar-de-volta", perm: "clientes:manage", label: "Chamar de volta" },
   { view: "financeiro", perm: "financeiro:view", label: "Financeiro" },
   { view: "contador", perm: "financeiro:view", label: "Aba contador" },
   { view: "procedimento", perm: "procedimentos:view", label: "Procedimentos" },
@@ -34,27 +34,27 @@ export function expectativasPapel() {
   return {
     funcionario: {
       tem: ["dashboard", "agenda", "clientes"],
-      nao: ["financeiro", "contador", "crm", "copiloto", "procedimento", "estoque"],
+      nao: ["financeiro", "contador", "chamar-de-volta", "copiloto", "procedimento", "estoque"],
     },
     recepcao: {
-      tem: ["dashboard", "agenda", "clientes", "crm"],
+      tem: ["dashboard", "agenda", "clientes", "chamar-de-volta"],
       nao: ["financeiro", "contador", "copiloto", "procedimento", "estoque", "planos"],
     },
     profissional: {
       tem: ["dashboard", "agenda", "clientes", "planos", "estoque", "procedimento"],
-      nao: ["financeiro", "contador", "crm", "copiloto"],
+      nao: ["financeiro", "contador", "chamar-de-volta", "copiloto"],
     },
     gestor: {
-      tem: ["dashboard", "agenda", "clientes", "crm", "financeiro", "contador", "copiloto"],
+      tem: ["dashboard", "agenda", "clientes", "chamar-de-volta", "financeiro", "contador", "copiloto"],
       nao: [],
     },
     master: {
-      tem: ["dashboard", "agenda", "clientes", "crm", "financeiro", "contador", "copiloto", "team"],
+      tem: ["dashboard", "agenda", "clientes", "chamar-de-volta", "financeiro", "contador", "copiloto", "team"],
       nao: [],
     },
     viewer: {
       tem: [],
-      nao: ["financeiro", "contador", "crm", "copiloto", "agenda"],
+      nao: ["financeiro", "contador", "chamar-de-volta", "copiloto", "agenda"],
     },
   };
 }
@@ -83,7 +83,7 @@ export function roteiroPilotoClinica() {
     {
       papel: "master",
       testes: [
-        "Hoje, Agenda, Pacientes, Relacionamento, Financeiro (aba Contador), Equipe.",
+        "Hoje, Agenda, Pacientes, Chamar de volta, Financeiro (aba Contador), Equipe.",
         "Criar horário: profissional ≠ quem vendeu.",
         "Lista de espera: Encaixar não manda WhatsApp sozinho.",
         "Skincare: destaque só com fonte.",

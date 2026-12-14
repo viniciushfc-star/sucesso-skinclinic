@@ -22,13 +22,13 @@ describe("Lote 95 UX de todos os módulos", () => {
     assert.match(css, /\.sidebar button\.sidebar-item\{[\s\S]*?width:100%/);
   });
 
-  it("Configurações fecha antes de Pagamento; Relacionamento sem crm2 na cara", () => {
+  it("Configurações fecha antes de Pagamento; Chamar de volta sem crm2 na cara", () => {
     const html = src("dashboard.html");
     const master = html.slice(html.indexOf('id="view-master"'), html.indexOf('id="view-pagamento"'));
     assert.match(master, /<\/section>/);
     assert.match(html, /id="view-pagamento"/);
-    const crm = html.slice(html.indexOf('id="view-crm"'), html.indexOf('id="view-calendario-conteudo"'));
-    assert.match(crm, /<h2>Relacionamento<\/h2>/);
+    const crm = html.slice(html.indexOf('id="view-chamar-de-volta"'), html.indexOf('id="view-calendario-conteudo"'));
+    assert.match(crm, /<h2>Chamar de volta<\/h2>/);
     assert.doesNotMatch(crm, /crm2/);
     // lote 139: instrução de programador saiu da tela da clínica
     assert.doesNotMatch(crm, /supabase|\.sql/i);
