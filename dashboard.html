@@ -2153,13 +2153,8 @@
           <h2>Configurações</h2>
           <p class="view-lead">Informações e configurações importantes da organização. Cada assunto tem a sua página curta.</p>
         </div>
+        <h3 class="master-grupo-titulo">Do dia a dia</h3>
         <div class="master-settings-grid">
-          <div class="master-settings-card" data-view="para-clinicas">
-            <span class="master-settings-icon">❓</span>
-            <h3>Central de ajuda</h3>
-            <p>FAQ, atalhos para as telas e tutorial. Dúvidas de uso e como obter suporte.</p>
-            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
-          </div>
           <div class="master-settings-card" data-view="empresa-clinica">
             <span class="master-settings-icon">🏢</span>
             <h3>Minha clínica</h3>
@@ -2190,6 +2185,23 @@
             <p>Clube de assinatura, avaliação no Google, indicação e fidelidade.</p>
             <button type="button" class="btn-secondary master-card-btn">Abrir</button>
           </div>
+          <div class="master-settings-card master-settings-card--wide" id="masterCardEquipe">
+            <span class="master-settings-icon">👥</span>
+            <h3>Equipe e convites</h3>
+            <p><strong id="masterTotalUsers">0</strong> usuário(s) na organização. Convites pendentes:</p>
+            <ul id="masterListaConvites" class="master-convites-list"></ul>
+            <button type="button" id="btnMasterEquipe" class="btn-secondary master-card-btn">Gerenciar equipe</button>
+          </div>
+        </div>
+        <details class="master-mais">
+          <summary>Mais configurações <span class="master-mais-dica">idioma, assinatura, taxas, documentos, robô, modelos, backup e auditoria</span></summary>
+          <div class="master-settings-grid">
+          <div class="master-settings-card" data-view="para-clinicas">
+            <span class="master-settings-icon">❓</span>
+            <h3>Central de ajuda</h3>
+            <p>FAQ, atalhos para as telas e tutorial. Dúvidas de uso e como obter suporte.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
           <div class="master-settings-card" data-view="empresa-idioma">
             <span class="master-settings-icon">🌎</span>
             <h3>Idioma e país</h3>
@@ -2212,18 +2224,6 @@
             <span class="master-settings-icon">📐</span>
             <h3>Taxas da maquininha</h3>
             <p>Configure as taxas reais do banco. O sistema usa esses dados na precificação dos procedimentos e dos planos para mostrar margem real e como cobrar.</p>
-            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
-          </div>
-          <div class="master-settings-card" data-view="backup">
-            <span class="master-settings-icon">💾</span>
-            <h3>Backup</h3>
-            <p>Baixar backup completo ou restaurar dados.</p>
-            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
-          </div>
-          <div class="master-settings-card" data-view="auditoria">
-            <span class="master-settings-icon">📜</span>
-            <h3>Auditoria</h3>
-            <p>Quem alterou o quê. Também está em Gestão → Auditoria.</p>
             <button type="button" class="btn-secondary master-card-btn">Abrir</button>
           </div>
           <div class="master-settings-card" data-view="documentos-termos">
@@ -2256,13 +2256,21 @@
             <p>O Pix já cobra pela Agenda. Maquininha de cartão pelo app: em breve, com taxa menor que a do mercado.</p>
             <button type="button" class="btn-secondary master-card-btn">Abrir</button>
           </div>
-          <div class="master-settings-card master-settings-card--wide" id="masterCardEquipe">
-            <span class="master-settings-icon">👥</span>
-            <h3>Equipe e convites</h3>
-            <p><strong id="masterTotalUsers">0</strong> usuário(s) na organização. Convites pendentes:</p>
-            <ul id="masterListaConvites" class="master-convites-list"></ul>
-            <button type="button" id="btnMasterEquipe" class="btn-secondary master-card-btn">Gerenciar equipe</button>
+          <div class="master-settings-card" data-view="backup">
+            <span class="master-settings-icon">💾</span>
+            <h3>Backup</h3>
+            <p>Baixar backup completo ou restaurar dados.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
           </div>
+          <div class="master-settings-card" data-view="auditoria">
+            <span class="master-settings-icon">📜</span>
+            <h3>Auditoria</h3>
+            <p>Quem alterou o quê. Também está em Gestão → Auditoria.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
+          </div>
+        </details>
+        <div class="master-settings-grid">
           <div class="master-settings-card master-settings-card--wide" id="masterCardVisao">
             <span class="master-settings-icon">📊</span>
             <h3>Visão geral (esta organização)</h3>

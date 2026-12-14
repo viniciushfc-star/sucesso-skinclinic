@@ -1,12 +1,30 @@
 import { supabase } from "../core/supabase.js";
 import { getActiveOrg, withOrg } from "../core/org.js";
-import { retryUnknownColumns } from "../utils/supabase-unknown-col.js";
+import { columnFromPostgrestError, retryUnknownColumns } from "../utils/supabase-unknown-col.js";
 import { joinUsageRef, labelUnidadeQtd, qtyFromUsaRende, splitUsageRef } from "../utils/estoque-custo.js";
 
 function getOrgOrThrow() {
   const orgId = getActiveOrg();
   if (!orgId) throw new Error("Organização ativa não definida");
   return orgId;
+}
+
+/*
+ * Colunas que o banco desta clínica ainda não tem (ex.: aluguel_equipamento_dia antes do SQL).
+ * Tira só a que falta e lembra disso: antes cada tela repetia o erro 400 e caía numa lista
+ * reduzida, perdendo código, categoria, custo e margem (tour no navegador de 13/12/2026).
+ */
+const colunasAusentes = new Set();
+
+async function selecionarSemAusentes(montar, colunas) {
+  for (let i = 0; i < 6; i++) {
+    const cols = colunas.split(",").map((s) => s.trim()).filter((s) => s && !colunasAusentes.has(s));
+    const res = await montar(cols.join(", "));
+    const col = res.error && columnFromPostgrestError(res.error.message);
+    if (!col || !cols.includes(col)) return res;
+    colunasAusentes.add(col);
+  }
+  return montar(colunas);
 }
 
 /**
@@ -18,12 +36,10 @@ export async function getProcedure(id) {
   const full =
     "id, name, duration_minutes, tipo_procedimento, valor_cobrado, custo_material_estimado, margem_minima_desejada, comissao_profissional_pct, aluguel_equipamento_dia, aluguel_horas_dia, aluguel_equipamento_nome";
   const basic = "id, name, duration_minutes, tipo_procedimento, valor_cobrado";
-  let { data, error } = await supabase
-    .from("procedures")
-    .select(full)
-    .eq("id", id)
-    .eq("org_id", orgId)
-    .single();
+  let { data, error } = await selecionarSemAusentes(
+    (cols) => supabase.from("procedures").select(cols).eq("id", id).eq("org_id", orgId).single(),
+    full
+  );
   if (error) {
     const fallback = await supabase
       .from("procedures")
@@ -57,11 +73,12 @@ export async function listProcedureCategories() {
 export async function listProcedures(activeOnly = false) {
   const orgId = getOrgOrThrow();
   const fullSelect = "id, name, description, duration_minutes, valor_cobrado, active, codigo, category_id, custo_material_estimado, margem_minima_desejada, comissao_profissional_pct, tipo_procedimento, termo_especifico, aluguel_equipamento_dia, aluguel_horas_dia, aluguel_equipamento_nome, created_at";
-  let q = withOrg(supabase.from("procedures").select(fullSelect).order("name"));
-  if (activeOnly) q = q.eq("active", true);
-  let { data, error } = await q;
+  let { data, error } = await selecionarSemAusentes((cols) => {
+    let q1 = withOrg(supabase.from("procedures").select(cols).order("name"));
+    return activeOnly ? q1.eq("active", true) : q1;
+  }, fullSelect);
   if (error) {
-    q = withOrg(supabase.from("procedures").select("id, name, description, duration_minutes, valor_cobrado, active, tipo_procedimento, created_at").order("name"));
+    let q = withOrg(supabase.from("procedures").select("id, name, description, duration_minutes, valor_cobrado, active, tipo_procedimento, created_at").order("name"));
     if (activeOnly) q = q.eq("active", true);
     const fallback = await q;
     if (fallback.error) throw fallback.error;

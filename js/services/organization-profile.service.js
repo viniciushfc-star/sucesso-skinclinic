@@ -60,45 +60,69 @@ function saveCrmLocal(orgId, payload) {
  * Retorna o perfil da organização ativa. Usa selects progressivos (mínimo primeiro) para evitar 400 quando colunas não existem.
  * Em caso de erro (400/404/conexão), retorna null para o app exibir banner e não quebrar.
  */
+/*
+ * Memória curta do perfil: ao abrir o app ele era lido duas vezes, em 10 consultas
+ * seguidas cada (~2,5 s por leitura; tour no navegador de 13/12/2026). Agora:
+ * 1) tenta tudo numa consulta só; 2) se alguma coluna não existir no banco, cai nos
+ * pedaços, mas em paralelo; 3) guarda o resultado por 30 s (salvar limpa a memória).
+ */
+const PERFIL_TTL_MS = 30 * 1000;
+const perfilCache = new Map();
+
+export function limparMemoriaPerfilOrg() {
+  perfilCache.clear();
+}
+
 export async function getOrganizationProfile() {
+  let orgId;
   try {
-    const orgId = getOrgOrThrow();
-    const baseSelect = () => supabase.from("organizations").select("id, name").eq("id", orgId).single();
+    orgId = getOrgOrThrow();
+  } catch (_) {
+    return null;
+  }
+  const salvo = perfilCache.get(orgId);
+  // Cópia: quem recebe pode mexer no objeto sem estragar a memória.
+  if (salvo && Date.now() - salvo.em < PERFIL_TTL_MS) return Promise.resolve(salvo.valor).then((v) => (v ? { ...v } : v));
+  const busca = lerPerfilDoBanco(orgId).then((valor) => {
+    if (valor) perfilCache.set(orgId, { valor, em: Date.now() });
+    else perfilCache.delete(orgId);
+    return valor;
+  });
+  perfilCache.set(orgId, { valor: busca, em: Date.now() });
+  return busca.then((v) => (v ? { ...v } : v));
+}
 
-    const { data: d1, error: e1 } = await baseSelect();
+async function lerPerfilDoBanco(orgId) {
+  try {
+    const PEDACOS = [PROFILE_STEP2, PROFILE_STEP3, PROFILE_STEP4, PROFILE_TAXAS, PROFILE_TAXAS_BANDEIRAS, PROFILE_PARCELAMENTO, PROFILE_MARGEM_COMISSAO, PROFILE_CRM];
+    const juntar = (dCanal, partes, base) => {
+      let result = { ...(base ?? {}), ...ALL_DEFAULTS };
+      for (const d of partes) if (d) result = { ...result, ...d };
+      if (dCanal && (dCanal.vende_para_profissional != null || dCanal.vende_para_cliente != null)) {
+        result = { ...result, ...normalizeCanalVenda(dCanal) };
+      } else {
+        result = { ...result, ...mergeCanalVenda(result, orgId) };
+      }
+      return mergeCrmLocal(orgId, result);
+    };
+
+    // 1) Tudo de uma vez (o caso normal, com o banco em dia).
+    const tudo = ["id, name", ...PEDACOS, PROFILE_CANAL].join(", ");
+    const { data: dTudo, error: eTudo } = await supabase.from("organizations").select(tudo).eq("id", orgId).single();
+    if (!eTudo && dTudo) {
+      const { vende_para_cliente, vende_para_profissional, ...resto } = dTudo;
+      return juntar({ vende_para_cliente, vende_para_profissional }, [resto], null);
+    }
+
+    // 2) Alguma coluna falta no banco: lê por pedaços, em paralelo, e usa o que existir.
+    const { data: d1, error: e1 } = await supabase.from("organizations").select("id, name").eq("id", orgId).single();
     if (e1) return null;
-
-    let result = { ...(d1 ?? {}), ...ALL_DEFAULTS };
-
     const trySelect = async (cols) => {
       const { data } = await supabase.from("organizations").select(cols).eq("id", orgId).single();
       return data;
     };
-
-    const d2 = await trySelect(PROFILE_STEP2);
-    if (d2) result = { ...result, ...d2 };
-    const d3 = await trySelect(PROFILE_STEP3);
-    if (d3) result = { ...result, ...d3 };
-    const d4 = await trySelect(PROFILE_STEP4);
-    if (d4) result = { ...result, ...d4 };
-    const d5 = await trySelect(PROFILE_TAXAS);
-    if (d5) result = { ...result, ...d5 };
-    const d6 = await trySelect(PROFILE_TAXAS_BANDEIRAS);
-    if (d6) result = { ...result, ...d6 };
-    const d7 = await trySelect(PROFILE_PARCELAMENTO);
-    if (d7) result = { ...result, ...d7 };
-    const d8 = await trySelect(PROFILE_MARGEM_COMISSAO);
-    if (d8) result = { ...result, ...d8 };
-    const d9 = await trySelect(PROFILE_CRM);
-    if (d9) result = { ...result, ...d9 };
-    const dCanal = await trySelect(PROFILE_CANAL);
-    if (dCanal && (dCanal.vende_para_profissional != null || dCanal.vende_para_cliente != null)) {
-      result = { ...result, ...normalizeCanalVenda(dCanal) };
-    } else {
-      result = { ...result, ...mergeCanalVenda(result, orgId) };
-    }
-
-    return mergeCrmLocal(orgId, result);
+    const [partes, dCanal] = await Promise.all([Promise.all(PEDACOS.map(trySelect)), trySelect(PROFILE_CANAL)]);
+    return juntar(dCanal, partes, d1);
   } catch (_) {
     return null;
   }
@@ -108,6 +132,7 @@ export async function getOrganizationProfile() {
  * Atualiza o perfil da organização (cadastro da empresa).
  */
 export async function updateOrganizationProfile(payload) {
+  perfilCache.clear();
   const orgId = getOrgOrThrow();
   const { name, cidade, estado, logo_url, endereco, cep, complemento, cnpj, telefone, menu_anamnese_visible, taxa_transacao_pct, taxa_avista_pct, taxa_avista_debito_pct, taxa_avista_credito_pct, taxa_parcelado_2_6_pct, taxa_parcelado_7_12_pct, brinde_aniversario_habilitado, nota_fiscal_emitir_url, google_review_url, fidelidade_visitas, taxas_bandeiras, parcelamento_margem_minima_pct, parcelamento_max_parcelas, margem_alvo_padrao_pct, comissao_profissional_padrao_pct, vende_para_cliente, vende_para_profissional } = payload;
   const update = {};

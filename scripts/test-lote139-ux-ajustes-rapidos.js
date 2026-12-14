@@ -198,7 +198,10 @@ describe("Lote 139 — itens 4 a 7: pacientes e menu", () => {
 describe("Lote 139 — itens 8 a 12: rótulos da ficha, fotos, portal, guia e baixa", () => {
   it("ficha e agenda usam os nomes novos", () => {
     const ficha = src("js/views/cliente-perfil.views.js");
-    assert.match(ficha, /data-tab="evolucao">Prontuário e fotos</);
+    // Tour no navegador: as abas ganharam nomes que batem com o conteúdo.
+    assert.match(ficha, /data-tab="historico">Prontuário</);
+    assert.match(ficha, /data-tab="evolucao">Antes e depois</);
+    assert.doesNotMatch(ficha, />Registrar feito</);
     const agenda = src("js/views/agenda.views.js");
     // Item 15: um botão só no painel do horário.
     assert.match(agenda, /t\("Finalizar atendimento"\)/);
@@ -290,7 +293,8 @@ describe("Lote 139 — textos novos nos três idiomas", () => {
       "Importar pacientes",
       "Toque na paciente para ver, agendar ou chamar no WhatsApp.",
       "Marketing e ideias",
-      "Prontuário e fotos",
+      "Prontuário",
+      "Antes e depois",
       "Anotar o que foi feito",
       "Dar baixa e cobrar por Pix",
       "Ver simulação de desconto e parcelas",
