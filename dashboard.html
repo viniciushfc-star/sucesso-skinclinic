@@ -15,7 +15,7 @@
  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
 </script>
 
-<link rel="stylesheet" href="./js/css/style.css?v=menu-funcao-1">
+<link rel="stylesheet" href="./js/css/style.css?v=empresa-paginas-1">
 <link rel="stylesheet" href="./js/css/tema-claro.css?v=funil-1">
 
 <!-- Chart.js 3 (UMD completo: line, scales) para gráficos do dashboard -->
@@ -398,38 +398,46 @@
       </section>
 
       <section id="view-empresa" class="view hidden">
+        <!-- Uma tela, várias páginas curtas: cada rota empresa-* mostra só os blocos com o data-secao dela (js/utils/empresa-secoes.js). -->
         <div class="empresa-header">
-          <h2>Cadastro da empresa</h2>
-          <p class="empresa-lead">Informações da clínica usadas em todo o sistema e na identidade visual.</p>
+          <button type="button" class="btn-secondary empresa-voltar" data-view="master">← Voltar para Configurações</button>
+          <h2 id="empresaTitulo">Minha clínica</h2>
+          <p class="empresa-lead" id="empresaLead">Nome, logo, endereço, dados fiscais e salas da clínica.</p>
         </div>
-        <div class="empresa-card" id="empresaLinkAgendaCard">
+        <div class="empresa-card" id="empresaLinkAgendaCard" data-secao="agendamento">
           <h3 class="empresa-card-title">Link para o cliente agendar sozinho</h3>
           <p class="view-hint">Mande no Instagram, WhatsApp Status ou bio. A pessoa escolhe horário sem cadastro prévio.</p>
+          <label for="empresaLinkAgenda" class="sr-only">Link de agendamento</label>
           <input type="text" id="empresaLinkAgenda" readonly>
-          <button type="button" class="btn-primary" id="empresaBtnCopiarAgenda">Copiar link</button>
-          <button type="button" class="btn-secondary" id="empresaBtnWhatsAgenda">Mandar no WhatsApp</button>
+          <div class="empresa-botoes">
+            <button type="button" class="btn-primary" id="empresaBtnCopiarAgenda">Copiar link</button>
+            <button type="button" class="btn-secondary" id="empresaBtnWhatsAgenda">Mandar no WhatsApp</button>
+          </div>
         </div>
-        <div class="empresa-card" id="empresaLinkCadastroCard">
+        <div class="empresa-card" id="empresaLinkCadastroCard" data-secao="agendamento">
           <h3 class="empresa-card-title">Link para a paciente se cadastrar</h3>
           <p class="view-hint">A pessoa preenche os próprios dados e aceita a LGPD. O cadastro entra em Pacientes como "Pré-cadastro" e você aprova na ficha.</p>
+          <label for="empresaLinkCadastro" class="sr-only">Link de cadastro</label>
           <input type="text" id="empresaLinkCadastro" readonly>
-          <button type="button" class="btn-primary" id="empresaBtnCopiarCadastro">Copiar link</button>
-          <button type="button" class="btn-secondary" id="empresaBtnWhatsCadastro">Mandar no WhatsApp</button>
+          <div class="empresa-botoes">
+            <button type="button" class="btn-primary" id="empresaBtnCopiarCadastro">Copiar link</button>
+            <button type="button" class="btn-secondary" id="empresaBtnWhatsCadastro">Mandar no WhatsApp</button>
+          </div>
         </div>
-        <div class="empresa-card" id="empresaAssinaturaCard">
+        <div class="empresa-card" id="empresaAssinaturaCard" data-secao="assinatura">
           <h3 class="empresa-card-title">Assinatura do SkinClinic</h3>
           <div id="empresaAssinatura" aria-live="polite"></div>
         </div>
-        <div class="empresa-card" id="empresaRegiaoCard">
+        <div class="empresa-card" id="empresaRegiaoCard" data-secao="idioma">
           <h3 class="empresa-card-title">Idioma, país e moeda</h3>
           <div id="empresaRegiao" aria-live="polite"></div>
         </div>
-        <div id="empresaResumo" class="empresa-resumo hidden">
+        <div id="empresaResumo" class="empresa-resumo hidden" data-secao="clinica">
           <div class="empresa-resumo-content"></div>
           <button type="button" id="empresaBtnEditar" class="btn-primary">Editar cadastro</button>
         </div>
         <form id="empresaForm" class="empresa-form">
-          <section class="empresa-card" aria-labelledby="empresa-identidade-title">
+          <section class="empresa-card" aria-labelledby="empresa-identidade-title" data-secao="clinica">
             <h3 id="empresa-identidade-title" class="empresa-card-title">Identidade</h3>
             <div class="empresa-field">
               <label for="empresaNome">Nome</label>
@@ -464,7 +472,7 @@
               <input type="tel" id="empresaTelefone" placeholder="Telefone da empresa">
             </div>
           </section>
-          <section class="empresa-card" aria-labelledby="empresa-fiscal-title">
+          <section class="empresa-card" aria-labelledby="empresa-fiscal-title" data-secao="clinica">
             <h3 id="empresa-fiscal-title" class="empresa-card-title">Endereço e dados fiscais</h3>
             <div class="empresa-field empresa-field-cep" data-so-brasil="cep">
               <label for="empresaCep">CEP</label>
@@ -487,13 +495,34 @@
               <label for="empresaCnpj">CNPJ</label>
               <input type="text" id="empresaCnpj" placeholder="CNPJ">
             </div>
-            <div class="empresa-field" data-so-brasil="nfse">
+          </section>
+          <section class="empresa-card" aria-labelledby="empresa-recebimentos-title" data-so-brasil="pix" data-secao="pagamentos">
+            <h3 id="empresa-recebimentos-title" class="empresa-card-title">Pix, sinal e nota fiscal pelo app</h3>
+            <p class="view-hint">Com a conta Asaas da clínica conectada, o Pix gerado no app cai direto na conta da clínica, a baixa no financeiro é automática e a nota fiscal sai no CNPJ dela.</p>
+            <div id="empresaPagamentoConta" class="wa-clinica" aria-live="polite"></div>
+          </section>
+          <section class="empresa-card" aria-labelledby="empresa-nf-title" data-so-brasil="nfse" data-secao="pagamentos">
+            <h3 id="empresa-nf-title" class="empresa-card-title">Nota fiscal por fora do app</h3>
+            <div class="empresa-field">
               <label for="empresaNotaFiscalEmitirUrl">Link para emitir nota fiscal</label>
               <input type="url" id="empresaNotaFiscalEmitirUrl" placeholder="https://… (sistema da prefeitura ou contador)">
               <span class="empresa-hint-inline">Aparece em Notas fiscais → Emitir nota fiscal.</span>
             </div>
           </section>
-          <section class="empresa-card empresa-card-preferences" aria-labelledby="empresa-prefs-title">
+          <section class="empresa-card" aria-labelledby="empresa-google-title" data-secao="fidelizar">
+            <h3 id="empresa-google-title" class="empresa-card-title">Cartão fidelidade</h3>
+            <!-- O link do Google se edita em "Avaliações e indicações", logo abaixo; este campo fica só para leitura do perfil e não é gravado daqui. -->
+            <div class="empresa-field" hidden>
+              <label for="empresaGoogleReviewUrl">Link para avaliar no Google</label>
+              <input type="url" id="empresaGoogleReviewUrl" placeholder="https://g.page/r/… ou busca da clínica no Maps">
+            </div>
+            <div class="empresa-field">
+              <label for="empresaFidelidadeVisitas">Cortesia na visita número</label>
+              <input type="number" id="empresaFidelidadeVisitas" min="3" max="50" value="10" inputmode="numeric">
+            </div>
+            <p class="empresa-hint-inline">Ex.: 10 = a 10ª visita sai de cortesia. Aparece em Marketing → CRM.</p>
+          </section>
+          <section class="empresa-card empresa-card-preferences" aria-labelledby="empresa-prefs-title" data-secao="clinica">
             <h3 id="empresa-prefs-title" class="empresa-card-title">Preferências</h3>
             <p class="empresa-preferences-intro">Como o menu e as mensagens de aniversário se comportam para a sua equipe.</p>
             <div class="empresa-preferences-grid">
@@ -506,44 +535,47 @@
                 <span class="empresa-toggle-text">Incluir brinde no texto de aniversário</span>
               </label>
             </div>
-            <label for="empresaGoogleReviewUrl">Link para avaliar no Google</label>
-            <input type="url" id="empresaGoogleReviewUrl" placeholder="https://g.page/r/… ou busca da clínica no Maps">
-            <label for="empresaFidelidadeVisitas">Fidelidade: cortesia na visita número</label>
-            <input type="number" id="empresaFidelidadeVisitas" min="3" max="50" value="10">
-            <p class="empresa-preferences-note">Anamnese continua acessível pelo perfil do cliente e pela agenda. Brinde: o texto sugerido em Agenda → Aniversariantes passa a incluir oferta; a empresa decide se oferece. Google e fidelidade alimentam Marketing → CRM.</p>
+            <p class="empresa-preferences-note">Anamnese continua acessível pelo perfil do cliente e pela agenda. Brinde: o texto sugerido em Agenda → Aniversariantes passa a incluir oferta; a empresa decide se oferece.</p>
           </section>
-          <section class="empresa-card" aria-labelledby="empresa-whatsapp-title" data-so-brasil="whatsapp_cloud">
+          <section class="empresa-card" aria-labelledby="empresa-wa-clinica-title" data-so-brasil="whatsapp_cloud" data-secao="whatsapp">
+            <h3 id="empresa-wa-clinica-title" class="empresa-card-title">WhatsApp da clínica: lembrete automático</h3>
+            <p class="view-hint">Com o número oficial da clínica conectado, a paciente recebe o lembrete na véspera e no dia, com botão para confirmar a presença, sem ninguém precisar clicar.</p>
+            <div id="empresaWhatsappClinica" class="wa-clinica" aria-live="polite"></div>
+          </section>
+          <section class="empresa-card" aria-labelledby="empresa-whatsapp-title" data-so-brasil="whatsapp_cloud" data-secao="whatsapp">
             <h3 id="empresa-whatsapp-title" class="empresa-card-title">WhatsApp automático (o que o Brasil exige)</h3>
             <p class="view-hint">O app manda o lembrete sozinho uma vez por dia, por volta das 8h. Sem o WhatsApp da clínica conectado, o botão abaixo ainda abre o status — o envio cai no WhatsApp Web nos outros botões do app.</p>
             <p id="empresaIntegracoesStatus" class="view-hint">Checando integrações…</p>
-            <button type="button" class="btn-secondary" id="empresaBtnStatusIntegracoes">Atualizar status</button>
-            <button type="button" class="btn-primary" id="empresaBtnLembretesAgora">Enviar lembretes desta clínica agora</button>
+            <div class="empresa-botoes">
+              <button type="button" class="btn-secondary" id="empresaBtnStatusIntegracoes">Atualizar status</button>
+              <button type="button" class="btn-primary" id="empresaBtnLembretesAgora">Enviar lembretes desta clínica agora</button>
+            </div>
           </section>
-          <section class="empresa-card" aria-labelledby="empresa-wa-clinica-title" data-so-brasil="whatsapp_cloud">
-            <h3 id="empresa-wa-clinica-title" class="empresa-card-title">WhatsApp da clínica: lembrete automático</h3>
-            <p class="view-hint">Com o número oficial da clínica conectado, a paciente recebe o lembrete na véspera e no dia, com botão para confirmar a presença, sem ninguém precisar clicar. O mesmo número pode ter o <a href="#" data-view="robo-atendimento">robô de atendimento</a>.</p>
-            <div id="empresaWhatsappClinica" class="wa-clinica" aria-live="polite"></div>
-          </section>
-          <section class="empresa-card" aria-labelledby="empresa-recebimentos-title" data-so-brasil="pix">
-            <h3 id="empresa-recebimentos-title" class="empresa-card-title">Recebimentos: Pix e nota fiscal</h3>
-            <p class="view-hint">Com a conta Asaas da clínica conectada, o Pix gerado no app cai direto na conta da clínica, a baixa no financeiro é automática e a nota fiscal sai no CNPJ dela.</p>
-            <div id="empresaPagamentoConta" class="wa-clinica" aria-live="polite"></div>
-          </section>
-          <div class="empresa-form-actions">
+          <div class="empresa-form-actions" id="empresaFormAcoes">
             <button type="submit" id="empresaBtnSalvar" class="btn-primary">Salvar</button>
           </div>
         </form>
-        <section class="empresa-card" aria-labelledby="empresa-clube-title" data-so-brasil="pix">
+        <section class="empresa-card" aria-labelledby="empresa-robo-title" data-secao="whatsapp">
+          <h3 id="empresa-robo-title" class="empresa-card-title">Robô de atendimento</h3>
+          <p class="view-hint">O mesmo número pode ter o robô, que responde no WhatsApp 24h e marca na agenda da clínica.</p>
+          <button type="button" class="btn-secondary" data-view="robo-atendimento">Abrir Robô de atendimento</button>
+        </section>
+        <section class="empresa-card" aria-labelledby="empresa-clube-title" data-so-brasil="pix" data-secao="fidelizar">
           <h3 id="empresa-clube-title" class="empresa-card-title">Clube de assinatura</h3>
           <p class="view-hint">Planos mensais para as pacientes (ex.: 1 limpeza por mês e 10% em produtos), cobrados pelo Pix Automático na conta Asaas da clínica. Cada mensalidade paga entra no Financeiro sozinha. Atraso só avisa: nada é bloqueado.</p>
           <div id="empresaClube" class="wa-clinica" aria-live="polite"></div>
         </section>
-        <section class="empresa-card" aria-labelledby="empresa-avaliacoes-title">
+        <section class="empresa-card" aria-labelledby="empresa-avaliacoes-title" data-secao="fidelizar">
           <h3 id="empresa-avaliacoes-title" class="empresa-card-title">Avaliações e indicações</h3>
           <p class="view-hint">Depois do atendimento, a paciente dá uma nota de 1 a 5. Quem gostou vê o botão para avaliar no Google; quem não gostou deixa um comentário e a clínica recebe um aviso para resolver. A indicação dá crédito ou desconto quando a amiga faz o primeiro atendimento.</p>
           <div id="empresaAvaliacoes" class="wa-clinica" aria-live="polite"></div>
         </section>
-        <section class="empresa-card empresa-salas-block" aria-labelledby="empresa-salas-title">
+        <section class="empresa-card" aria-labelledby="empresa-vale-title" data-secao="fidelizar">
+          <h3 id="empresa-vale-title" class="empresa-card-title">Vale-presente</h3>
+          <p class="view-hint">Venda vales para a paciente dar de presente. Quem ganha vira paciente nova.</p>
+          <button type="button" class="btn-secondary" data-view="vale-presente">Abrir Vale-presente</button>
+        </section>
+        <section class="empresa-card empresa-salas-block" aria-labelledby="empresa-salas-title" data-secao="clinica">
           <h3 id="empresa-salas-title" class="empresa-card-title">Salas e capacidade</h3>
           <p class="empresa-salas-hint">Cadastre salas e cabines e os tipos de procedimento que cada uma suporta. Na agenda, só aparecem salas compatíveis com o procedimento escolhido.</p>
           <div class="empresa-salas-actions">
@@ -1693,7 +1725,7 @@
         <div id="nfseAviso" class="nfse-aviso"></div>
         <div class="view-card" id="nfseDadosCard">
           <h3 class="view-card-title">Dados fiscais da clínica</h3>
-          <p class="view-hint">Preenche uma vez, com a ajuda do contador. CNPJ, cidade e estado vêm de <a href="#" data-view="empresa">Empresa</a>.</p>
+          <p class="view-hint">Preenche uma vez, com a ajuda do contador. CNPJ, cidade e estado vêm de <a href="#" data-view="empresa-clinica">Minha clínica</a>.</p>
           <form id="nfseDadosForm" class="nfse-form">
             <label for="nfseInscricao">Inscrição municipal</label>
             <input type="text" id="nfseInscricao" maxlength="30" autocomplete="off">
@@ -2092,7 +2124,7 @@
           <details class="para-clinicas-details">
             <summary>Lembrete de agendamento e mensagem de aniversário</summary>
             <p>Na <strong>Agenda</strong>, cada agendamento tem: <strong>✉️ E-mail</strong> (abre seu programa de e-mail com mensagem personalizada — custo zero), <strong>📋 Lembrete</strong> (copia o texto com link de confirmação) e <strong>📲 WhatsApp</strong>. Use E-mail quando o cliente tiver e-mail cadastrado. Abaixo da lista do dia, o bloco <strong>Aniversariantes</strong> mostra aniversariantes da semana; use <strong>Enviar mensagem</strong> para parabéns. Em <strong>Empresa</strong> você pode habilitar oferta de brinde de aniversário.</p>
-            <p><a href="#" data-view="agenda">Ir para Agenda</a> · <a href="#" data-view="empresa">Empresa</a></p>
+            <p><a href="#" data-view="agenda">Ir para Agenda</a> · <a href="#" data-view="empresa-clinica">Minha clínica</a></p>
           </details>
           <details class="para-clinicas-details">
             <summary>O que é o indicador de acurácia de estoque?</summary>
@@ -2119,7 +2151,7 @@
       <section id="view-master" class="view hidden">
         <div class="view-header">
           <h2>Configurações</h2>
-          <p class="view-lead">Informações e configurações importantes da organização. Dados da empresa e planos de assinatura ficam aqui.</p>
+          <p class="view-lead">Informações e configurações importantes da organização. Cada assunto tem a sua página curta.</p>
         </div>
         <div class="master-settings-grid">
           <div class="master-settings-card" data-view="para-clinicas">
@@ -2128,10 +2160,46 @@
             <p>FAQ, atalhos para as telas e tutorial. Dúvidas de uso e como obter suporte.</p>
             <button type="button" class="btn-secondary master-card-btn">Abrir</button>
           </div>
-          <div class="master-settings-card" data-view="empresa">
+          <div class="master-settings-card" data-view="empresa-clinica">
             <span class="master-settings-icon">🏢</span>
-            <h3>Dados da empresa</h3>
-            <p>Nome, endereço, CNPJ, logo e salas da clínica.</p>
+            <h3>Minha clínica</h3>
+            <p>Nome, logo, endereço, CNPJ, salas e preferências do menu.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
+          <div class="master-settings-card" data-view="empresa-agendamento">
+            <span class="master-settings-icon">🔗</span>
+            <h3>Agendamento online e cadastro</h3>
+            <p>Links para a paciente marcar horário ou se cadastrar sozinha.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
+          <div class="master-settings-card" data-view="empresa-pagamentos" data-so-brasil="pix">
+            <span class="master-settings-icon">💰</span>
+            <h3>Receber pagamentos</h3>
+            <p>Pix, sinal e nota fiscal.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
+          <div class="master-settings-card" data-view="empresa-whatsapp" data-so-brasil="whatsapp_cloud">
+            <span class="master-settings-icon">📲</span>
+            <h3>WhatsApp</h3>
+            <p>Conectar o número da clínica e os lembretes automáticos.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
+          <div class="master-settings-card" data-view="empresa-fidelizar">
+            <span class="master-settings-icon">💜</span>
+            <h3>Fidelizar pacientes</h3>
+            <p>Clube de assinatura, avaliação no Google, indicação e fidelidade.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
+          <div class="master-settings-card" data-view="empresa-idioma">
+            <span class="master-settings-icon">🌎</span>
+            <h3>Idioma e país</h3>
+            <p>Idioma do app, país e moeda da clínica.</p>
+            <button type="button" class="btn-secondary master-card-btn">Abrir</button>
+          </div>
+          <div class="master-settings-card" data-view="empresa-assinatura">
+            <span class="master-settings-icon">⭐</span>
+            <h3>Assinatura do SkinClinic</h3>
+            <p>Seu plano no SkinClinic, situação e troca de plano.</p>
             <button type="button" class="btn-secondary master-card-btn">Abrir</button>
           </div>
           <div class="master-settings-card" data-view="planos">

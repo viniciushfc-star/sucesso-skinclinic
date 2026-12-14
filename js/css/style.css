@@ -1308,6 +1308,19 @@ body.dark .sidebar-powered strong{ color:rgba(226,232,240,.9); }
 .empresa-row input{ flex:1; min-width:120px; }
 .empresa-form-actions{ margin-top:0.25rem; }
 .empresa-card-preferences .empresa-card-title{ margin-bottom:0.5rem; }
+/* "Dados da empresa" em páginas curtas: cada página mostra só os blocos dela. */
+.empresa-secao-oculta{ display:none !important; }
+#view-empresa{ display:flex; flex-direction:column; gap:1.5rem; max-width:760px; }
+#view-empresa .empresa-header{ margin-bottom:0; }
+.empresa-voltar{ display:inline-flex; align-items:center; min-height:44px; margin-bottom:0.75rem; }
+.empresa-botoes{ display:flex; flex-wrap:wrap; gap:0.5rem; margin-top:0.75rem; }
+#empresaLinkAgenda, #empresaLinkCadastro{ width:100%; box-sizing:border-box; }
+@media (max-width: 768px){
+  #view-empresa button, #view-empresa .empresa-logo-import-btn{ min-height:44px; }
+  #view-empresa input[type=text], #view-empresa input[type=url], #view-empresa input[type=tel], #view-empresa input[type=number]{ min-height:44px; max-width:none; font-size:16px; }
+  .empresa-botoes > button{ flex:1 1 100%; }
+  #view-empresa .empresa-card{ padding:1rem; }
+}
 .empresa-preferences-intro{ font-size:0.9rem; color:#64748b; margin:0 0 1rem; line-height:1.4; }
 .empresa-preferences-grid{ display:flex; flex-wrap:wrap; gap:1rem 1.5rem; margin-bottom:0.75rem; }
 .empresa-toggle{ display:flex; align-items:center; gap:0.5rem; cursor:pointer; font-weight:500; font-size:0.9rem; color:#334155; }

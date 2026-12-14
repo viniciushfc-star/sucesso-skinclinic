@@ -2187,7 +2187,7 @@ async function pedirAvaliacaoGoogle(item, { silenciosoSeVazio = false } = {}) {
   const profile = await getOrganizationProfile().catch(() => ({}))
   const url = (profile?.google_review_url || "").trim()
   if (!url) {
-    if (!silenciosoSeVazio) toast("Cadastre o link do Google em Empresa.")
+    if (!silenciosoSeVazio) toast("Cadastre o link do Google em Configurações › Fidelizar pacientes.")
     return
   }
   const cliente = item.clientes || item.clients || {}
@@ -2195,7 +2195,7 @@ async function pedirAvaliacaoGoogle(item, { silenciosoSeVazio = false } = {}) {
   const tel = cliente.telefone || cliente.phone || ""
   const msg = `Oi${nome ? `, ${nome}` : ""}! Obrigada pela visita. Se puder, avalia a gente no Google: ${url}`
   if (!String(tel).replace(/\D/g, "").length) {
-    if (!silenciosoSeVazio) toast("Cliente sem telefone. Copie o link do Google em Empresa.")
+    if (!silenciosoSeVazio) toast("Cliente sem telefone. Copie o link do Google em Configurações › Fidelizar pacientes.")
     return
   }
   await sendWhatsapp(tel, msg, { origem: "agenda_avaliacao", clientId: item.cliente_id || item.client_id || "" })

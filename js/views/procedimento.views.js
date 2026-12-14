@@ -910,7 +910,7 @@ async function openEditModal(id) {
       <input type="number" id="procValor" step="0.01" min="0" value="${p.valor_cobrado != null ? p.valor_cobrado : ""}" placeholder="Valor usado em métricas e finanças">
       ${recursoDisponivel("pix") ? `<label>Sinal fixo para agendar (R$)</label>
       <input type="number" id="procSinalFixo" step="0.01" min="0" placeholder="Vazio = usa a % do sinal da clínica">
-      <span class="procedimento-modal-hint">Só vale se o sinal estiver ligado em Configurações › Empresa › Recebimentos.</span>` : ""}
+      <span class="procedimento-modal-hint">Só vale se o sinal estiver ligado em Configurações › Receber pagamentos.</span>` : ""}
       <label for="procPreparo">${tr("Orientações de preparo (opcional)")}</label>
       <textarea id="procPreparo" rows="3" maxlength="600" placeholder="${tr("Ex.: venha sem maquiagem e evite sol 2 dias antes.")}"></textarea>
       <span class="procedimento-modal-hint">${tr("Vão junto com o lembrete do horário, na mesma mensagem.")}</span>

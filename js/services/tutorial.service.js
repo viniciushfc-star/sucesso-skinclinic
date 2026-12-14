@@ -34,9 +34,9 @@ export const TUTORIAL_STEPS = [
     body: "Cadastre cada serviço e o valor. Use o bloco «Apoio à precificação» ao criar/editar para sugerir preço com base em custo e margem.",
   },
   {
-    view: "empresa",
-    title: "Dados da empresa",
-    body: "Nome, endereço, logo e o link de agendamento para mandar às pacientes. Em «Recebimentos» você liga o Pix; em «WhatsApp» conecta o número da clínica.",
+    view: "empresa-clinica",
+    title: "Minha clínica",
+    body: "Nome, endereço e logo da clínica. Em Configurações cada assunto tem a sua página: «Agendamento online» tem o link para mandar às pacientes, «Receber pagamentos» liga o Pix e «WhatsApp» conecta o número da clínica.",
   },
   {
     view: "financeiro",

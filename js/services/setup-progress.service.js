@@ -82,15 +82,15 @@ export async function getSetupProgress() {
 
   // Ordem do primeiro dia: o que traz paciente e dinheiro logo vem antes do que é avançado.
   const steps = [
-    { id: "empresa", ok: !!(profile?.name && String(profile.name).trim() && profile?.cidade), view: "empresa", minutes: SETUP_STEP_MINUTES.empresa, label: "Nome e cidade da clínica (~2 min)" },
+    { id: "empresa", ok: !!(profile?.name && String(profile.name).trim() && profile?.cidade), view: "empresa-clinica", minutes: SETUP_STEP_MINUTES.empresa, label: "Nome e cidade da clínica (~2 min)" },
     { id: "equipe", ok: (members || []).length >= 1, view: "team", minutes: SETUP_STEP_MINUTES.equipe, label: "Pelo menos 1 profissional (~2 min)" },
     { id: "procedimento", ok: temProcPreco, view: "procedimento", minutes: SETUP_STEP_MINUTES.procedimento, label: "1 procedimento com duração e preço (~3 min)" },
-    { id: "link_agenda", ok: linkAgendaCopiado(), view: "empresa", minutes: SETUP_STEP_MINUTES.link_agenda, label: "Copiar o link de agendamento para o Instagram e o WhatsApp (~1 min)" },
-    pix && { id: "pix", ok: !!pix.pix_ativo, view: "empresa", minutes: SETUP_STEP_MINUTES.pix, label: "Ligar o Pix para receber pelo app (~2 min)" },
-    whatsapp !== null && { id: "whatsapp", ok: whatsapp, view: "empresa", minutes: SETUP_STEP_MINUTES.whatsapp, label: "Conectar o WhatsApp da clínica (~2 min)" },
+    { id: "link_agenda", ok: linkAgendaCopiado(), view: "empresa-agendamento", minutes: SETUP_STEP_MINUTES.link_agenda, label: "Copiar o link de agendamento para o Instagram e o WhatsApp (~1 min)" },
+    pix && { id: "pix", ok: !!pix.pix_ativo, view: "empresa-pagamentos", minutes: SETUP_STEP_MINUTES.pix, label: "Ligar o Pix para receber pelo app (~2 min)" },
+    whatsapp !== null && { id: "whatsapp", ok: whatsapp, view: "empresa-whatsapp", minutes: SETUP_STEP_MINUTES.whatsapp, label: "Conectar o WhatsApp da clínica (~2 min)" },
     { id: "cliente", ok: nClientes > 0, view: "clientes", minutes: SETUP_STEP_MINUTES.cliente, label: "1 paciente (cadastre ou importe a sua lista) (~2 min)" },
     { id: "agenda", ok: nAgenda > 0, view: "agenda", minutes: SETUP_STEP_MINUTES.agenda, label: "1 horário na agenda (~2 min)" },
-    // A Anamnese só entra no guia quando está no menu (Dados da empresa → Preferências); senão ela se abre pela ficha da paciente.
+    // A Anamnese só entra no guia quando está no menu (Configurações › Minha clínica → Preferências); senão ela se abre pela ficha da paciente.
     profile?.menu_anamnese_visible && { id: "anamnese", ok: nAnamnese > 0, view: "anamnese", minutes: SETUP_STEP_MINUTES.anamnese, label: "1 anamnese no primeiro atendimento (~3 min)" },
     { id: "custo", ok: temCusto, view: "estoque", minutes: SETUP_STEP_MINUTES.custo, label: "Quanto de produto cada procedimento gasta, ou 1 item no estoque (~2 min)" },
     { id: "plano", ok: nPlanos > 0, view: "procedimento", openPlanos: true, minutes: SETUP_STEP_MINUTES.plano, label: "1 plano de tratamento (pacote de sessões) (~2 min)" },

@@ -162,7 +162,7 @@ export async function executarAcao(id) {
     ]);
     const pix = await statusPix().catch(() => ({ pix_ativo: false }));
     if (!pix?.pix_ativo) {
-      toast(t("O Pix do app ainda não está ligado. A dona liga em Configurações → Empresa → Receber pagamentos."));
+      toast(t("O Pix do app ainda não está ligado. A dona liga em Configurações → Receber pagamentos."));
       return;
     }
     const pago = await abrirCobrancaPix({ teste: !!pix.pix_teste });
