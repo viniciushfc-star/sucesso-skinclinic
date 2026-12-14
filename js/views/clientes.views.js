@@ -63,6 +63,11 @@ export async function init() {
   }
   await loadClientes();
   bindUI();
+  // "+ Nova paciente" da barra do celular: abre o cadastro já ao chegar.
+  if (sessionStorage.getItem("clientesAbrirNovo") === "1") {
+    sessionStorage.removeItem("clientesAbrirNovo");
+    if (canEdit) openCreateModal();
+  }
 }
 
 function bindImportClientes() {

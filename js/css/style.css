@@ -6311,3 +6311,150 @@ body.dark .retencao-frase, body.dark .retencao-controles label { color: #cbd5e1;
   .fin-add-produto select, .fin-add-produto #finProdutoLote { grid-column: auto; }
   .fin-foto { width: auto; }
 }
+
+/* =====================
+   BARRA FIXA EMBAIXO NO CELULAR (relatório de UX, item 19)
+   Só em telas estreitas (mesma largura do menu em gaveta ☰). No computador nada muda.
+===================== */
+:root{ --barra-celular-altura: 60px; }
+.barra-celular{ display:none; }
+.barra-celular[hidden], .barra-celular li[hidden]{ display:none !important; }
+
+@media (max-width: 800px){
+  body.tem-barra-celular .barra-celular:not([hidden]){
+    display:block;
+    position:fixed;
+    left:0;
+    right:0;
+    bottom:0;
+    /* Abaixo do menu ☰ (30/40), das janelas (100) e dos avisos. */
+    z-index:25;
+    background:var(--sc-surface, #fff);
+    border-top:1px solid var(--sc-line);
+    box-shadow:0 -4px 18px rgba(28,22,18,.08);
+    /* Área segura do iPhone (barrinha de baixo). */
+    padding:0 max(4px, env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px, env(safe-area-inset-left));
+  }
+  .barra-celular-lista{
+    display:flex;
+    justify-content:space-around;
+    align-items:stretch;
+    margin:0;
+    padding:0;
+    list-style:none;
+    min-height:var(--barra-celular-altura);
+  }
+  .barra-celular-lista > li{ flex:1 1 0; display:flex; min-width:0; }
+  body .barra-celular .barra-celular-item{
+    flex:1 1 auto;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    gap:2px;
+    width:100%;
+    min-width:44px;
+    min-height:48px;
+    margin:0;
+    padding:6px 2px;
+    border:0;
+    border-radius:12px;
+    background:transparent;
+    color:var(--sc-ink-muted);
+    font:inherit;
+    font-size:0.75rem;
+    font-weight:600;
+    line-height:1.1;
+    letter-spacing:0;
+    box-shadow:none;
+    cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .barra-celular-rotulo{ max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  body .barra-celular .barra-celular-item.barra-celular-item--ativo,
+  body .barra-celular .barra-celular-item[aria-current="page"]{
+    color:var(--sc-teal);
+    background:color-mix(in srgb, var(--sc-teal) 11%, transparent);
+  }
+  body .barra-celular .barra-celular-item:focus-visible{
+    outline:2px solid var(--sc-teal);
+    outline-offset:-2px;
+  }
+  body .barra-celular .barra-celular-mais .sc-ico{
+    width:30px;
+    height:30px;
+    padding:3px;
+    border-radius:50%;
+    background:var(--sc-teal);
+    color:#fff;
+  }
+  /* Tema escuro: fundo do menu e verde claro para o item aceso (contraste bom). */
+  body.dark .barra-celular:not([hidden]){ background:var(--sc-sidebar, #0d0b0a); box-shadow:0 -4px 18px rgba(0,0,0,.4); }
+  body.dark .barra-celular .barra-celular-item{ background:transparent; color:var(--sc-ink-muted); }
+  body.dark .barra-celular .barra-celular-item.barra-celular-item--ativo,
+  body.dark .barra-celular .barra-celular-item[aria-current="page"]{ color:#8fd8dc; background:rgba(143,216,220,.12); }
+  body.dark .barra-celular .barra-celular-mais .sc-ico{ background:#8fd8dc; color:#0d0b0a; }
+
+  /* Espaço embaixo das telas: o fim das listas e os botões não ficam atrás da barra. */
+  body.tem-barra-celular:has(.barra-celular:not([hidden])) .content-area{
+    /* !important: design-system.css força "2rem !important" em telas até 640px. */
+    padding-bottom:calc(var(--barra-celular-altura) + env(safe-area-inset-bottom) + 1.5rem) !important;
+  }
+  /* Assistente, painel dele e tutorial sobem para cima da barra. */
+  body.tem-barra-celular:has(.barra-celular:not([hidden])) .copilot-fab{
+    bottom:calc(var(--barra-celular-altura) + env(safe-area-inset-bottom) + 0.75rem);
+  }
+  body.tem-barra-celular:has(.barra-celular:not([hidden])) .copilot-panel{
+    bottom:calc(var(--barra-celular-altura) + env(safe-area-inset-bottom) + 4.5rem);
+  }
+  body.tem-barra-celular:has(.barra-celular:not([hidden])) .tutorial-wrap{
+    bottom:calc(var(--barra-celular-altura) + env(safe-area-inset-bottom) + 0.75rem);
+  }
+
+  /* A barra some com o teclado aberto e quando uma janela cheia está na frente. */
+  body.teclado-aberto .barra-celular,
+  body:has(#modal:not(.hidden)) .barra-celular,
+  body:has(#confirmModal:not(.hidden)) .barra-celular,
+  body:has(dialog[open]) .barra-celular,
+  body:has(.agenda-panel:not(.agenda-panel--hidden)) .barra-celular,
+  body:has(.sidebar:not(.sidebar-collapsed)) .barra-celular{
+    display:none !important;
+  }
+}
+
+/* Folha "+": ações rápidas (sobe de baixo no celular). */
+.barra-folha{
+  width:min(480px, 100vw);
+  max-width:100vw;
+  margin:auto auto 0;
+  padding:1rem 1rem calc(1rem + env(safe-area-inset-bottom));
+  border:0;
+  border-radius:18px 18px 0 0;
+  background:var(--sc-surface, #fff);
+  color:var(--sc-ink);
+  box-shadow:0 -8px 30px rgba(0,0,0,.18);
+}
+.barra-folha::backdrop{ background:rgba(0,0,0,.45); }
+.barra-folha-titulo{ margin:0 0 0.5rem; font-size:1rem; font-weight:700; }
+.barra-folha-lista{ list-style:none; margin:0 0 0.5rem; padding:0; display:flex; flex-direction:column; gap:4px; }
+body .barra-folha .barra-folha-acao{
+  display:flex;
+  align-items:center;
+  gap:0.75rem;
+  width:100%;
+  min-height:52px;
+  margin:0;
+  padding:0.6rem 0.75rem;
+  border:1px solid var(--sc-line);
+  border-radius:12px;
+  background:transparent;
+  color:var(--sc-ink);
+  font:inherit;
+  font-size:1rem;
+  font-weight:600;
+  text-align:left;
+}
+body .barra-folha .barra-folha-acao .sc-ico{ color:var(--sc-teal); }
+body.dark .barra-folha .barra-folha-acao{ background:transparent; color:var(--sc-ink); }
+body.dark .barra-folha .barra-folha-acao .sc-ico{ color:#8fd8dc; }
+body .barra-folha .barra-folha-fechar{ width:100%; min-height:44px; margin:0.25rem 0 0; }
