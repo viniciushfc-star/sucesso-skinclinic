@@ -27,7 +27,7 @@ describe("Lote 109 abas da ficha", () => {
 
 describe("Lote 109 tela Hoje", () => {
   const html = src("dashboard.html");
-  const pane = html.slice(html.indexOf('id="cockpitPaneHoje"'), html.indexOf('id="cockpitPaneMes"'));
+  const pane = html.slice(html.indexOf('id="cockpitPaneHoje"'), html.indexOf('id="dashboardMoreMetrics"'));
   const pos = (id) => pane.indexOf(`id="${id}"`);
 
   it("ordem: números, agenda, atenção, fechar o dia e por último a análise dobrada", () => {

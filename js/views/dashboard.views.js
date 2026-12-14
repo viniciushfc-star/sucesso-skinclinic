@@ -25,7 +25,7 @@ import { salaEsperaStatus } from "../utils/sala-espera.js"
 import { listProcedures } from "../services/procedimentos.service.js"
 import { resumoAluguelNaAgenda, textoAluguelNaAgenda } from "../utils/aluguel-dia.js"
 import { getEntradasHojeComAgenda } from "../services/financeiro.service.js"
-import { getCockpitSnapshot, getCockpitMesSnapshot } from "../services/cockpit.service.js"
+import { getCockpitSnapshot } from "../services/cockpit.service.js"
 import { textoContextoReuniao, diaCalmoHoje } from "../utils/reuniao-hoje.js"
 import { chaveSessaoFecharDia, payloadAuditoriaFecharDia } from "../utils/fechar-dia.js"
 import { audit } from "../services/audit.service.js"
@@ -34,7 +34,6 @@ import { getSetupProgress } from "../services/setup-progress.service.js"
 import { proximoPassoSetup } from "../utils/golden-flow.js"
 import { navigate } from "../core/spa.js"
 import { data as fmtData, hora as fmtHora } from "../utils/formato.js"
-import { montarRetencao } from "./retencao.views.js"
 // Chart.js 3: aguardar window.Chart (script pode carregar após o módulo)
 async function waitForChart(retries = 25) {
   for (let i = 0; i < retries; i++) {
@@ -348,15 +347,11 @@ export async function init() {
 
   /* Botão "Abrir Agenda" já tem data-view="agenda"; navegação feita pelo SPA (bindMenu) */
 
-  document.querySelectorAll("[data-cockpit-tab]").forEach((btn) => {
-    btn.addEventListener("click", () => setCockpitTab(btn.dataset.cockpitTab))
-  })
-  // Retenção mostra receita do clube e telefones: só para quem vê o financeiro (gestão).
-  const tabRetencao = document.getElementById("cockpitTabRetencao")
-  if (tabRetencao) {
-    tabRetencao.hidden = true
+  // "O mês" mora em Financeiro → Visão geral. Em Hoje fica só o atalho, para quem vê o financeiro.
+  const verMes = document.getElementById("hojeVerMesWrap")
+  if (verMes) {
     checkPermission("financeiro:view")
-      .then((ok) => { tabRetencao.hidden = !ok })
+      .then((ok) => { verMes.hidden = !ok; verMes.classList.toggle("hidden", !ok) })
       .catch(() => {})
   }
 
@@ -647,7 +642,7 @@ function renderReuniaoHoje(reuniao) {
       <p class="cockpit-reuniao-lead">${escapeHtml(r.lead || "Não tem ninguém na agenda hoje.")}</p>
       <div class="cockpit-reuniao-acoes">
         <button type="button" class="btn-primary" data-view="agenda">${escapeHtml(r.proximo?.acao || "Marcar horário")}</button>
-        <button type="button" class="btn-secondary" data-view="crm">${escapeHtml(r.fila?.acao || "Ver a fila")}</button>
+        <button type="button" class="btn-secondary" data-view="chamar-de-volta">${escapeHtml(r.fila?.acao || "Ver a fila")}</button>
       </div>`
     return
   }
@@ -790,81 +785,6 @@ function insightRow(card) {
     ? `${causa ? `<span class="cockpit-row-causa">Causa: ${causa}</span>` : ""}${impacto ? `<span class="cockpit-row-impacto">Impacto: ${impacto}</span>` : ""}${fonte ? `<span class="cockpit-row-fonte">Fonte: ${fonte}</span>` : ""}`
     : (reason ? `<span class="cockpit-row-reason">${reason}</span>` : "")
   return `<button type="button" class="cockpit-row cockpit-row--insight" data-view="${view}"${crmAttr}${finAttr}${fonte ? ` title="Dados: ${fonte}"` : ""}><span class="cockpit-row-text"><strong>${title}</strong>${corpo}${action ? `<span class="cockpit-row-action">${action}</span>` : ""}</span></button>`
-}
-
-async function renderCockpitMes() {
-  const kpisEl = document.getElementById("cockpitMesKpis")
-  const rankEl = document.getElementById("cockpitMesRanking")
-  const hintEl = document.getElementById("cockpitMesHint")
-  const metasEl = document.getElementById("cockpitMesMetas")
-  const lucroEl = document.getElementById("cockpitMesLucroHora")
-  if (!kpisEl) return
-  const snap = await getCockpitMesSnapshot()
-  const k = snap.kpis
-  kpisEl.innerHTML = `
-    <div class="cockpit-kpi"><b>${k.sessoes}</b><span>sessões no mês</span></div>
-    <div class="cockpit-kpi"><b>${k.clientes}</b><span>clientes</span></div>
-    <div class="cockpit-kpi"><b>R$ ${Number(k.faturamento || 0).toFixed(2).replace(".", ",")}</b><span>entradas no mês</span></div>`
-  if (rankEl) {
-    if (!snap.ranking.length) {
-      rankEl.innerHTML = `<p class="cockpit-empty">Ainda sem procedimentos com baixa neste mês. Use a Agenda e dê baixa no Financeiro.</p>`
-    } else {
-      rankEl.innerHTML = snap.ranking
-        .map((p) => `<div class="cockpit-row" data-view="procedimento"><span>${escapeHtml(p.procedure_name)}</span><span class="muted">${p.total} · R$ ${Number(p.receita || 0).toFixed(2).replace(".", ",")}</span></div>`)
-        .join("")
-    }
-  }
-  if (hintEl) {
-    const risco = snap.produtosRisco.length
-    hintEl.innerHTML = risco
-      ? `${risco} produto(s) com aumento de custo recente. Revise em <a href="#" data-view="procedimento">Procedimentos</a>. O sistema não altera preço.`
-      : "Sem alerta de margem em risco neste recorte."
-  }
-  if (lucroEl) {
-    lucroEl.textContent = snap.lucroHora?.copy || "Lucro/hora não informado."
-  }
-  if (metasEl) {
-    const rows = snap.metasMes || []
-    if (!rows.length) {
-      metasEl.innerHTML = `<p class="cockpit-empty">Sem meta de receita/lucro neste mês. Master cadastra em Financeiro → Reserva e metas. Projeção, não garantia.</p>`
-    } else {
-      metasEl.innerHTML = rows
-        .map((m) => {
-          const label = m.tipo === "lucro_mensal" ? "Lucro" : "Receita"
-          const copy = escapeHtml(m.ritmo?.copy || "")
-          const cls = m.ritmo?.onTrack === false ? "cockpit-row cockpit-row--insight meta-offtrack" : "cockpit-row cockpit-row--insight"
-          return `<button type="button" class="${cls}" data-view="financeiro"><span class="cockpit-row-text"><strong>${label}</strong><span class="cockpit-row-reason">${copy}</span></span></button>`
-        })
-        .join("")
-    }
-  }
-}
-
-function setCockpitTab(tab) {
-  const hoje = document.getElementById("cockpitPaneHoje")
-  const mes = document.getElementById("cockpitPaneMes")
-  document.querySelectorAll("[data-cockpit-tab]").forEach((btn) => {
-    const on = btn.dataset.cockpitTab === tab
-    btn.classList.toggle("is-active", on)
-    btn.setAttribute("aria-selected", on ? "true" : "false")
-  })
-  if (hoje) {
-    hoje.classList.toggle("hidden", tab !== "hoje")
-    hoje.hidden = tab !== "hoje"
-  }
-  if (mes) {
-    mes.classList.toggle("hidden", tab !== "mes")
-    mes.hidden = tab !== "mes"
-  }
-  const retencao = document.getElementById("cockpitPaneRetencao")
-  if (retencao) {
-    retencao.classList.toggle("hidden", tab !== "retencao")
-    retencao.hidden = tab !== "retencao"
-  }
-  const titleEl = document.getElementById("headerViewTitle")
-  if (titleEl) titleEl.textContent = tab === "mes" ? "Mês" : tab === "retencao" ? "Retenção" : "Hoje"
-  if (tab === "mes") renderCockpitMes().catch((e) => console.warn("[DASHBOARD] Mês:", e))
-  if (tab === "retencao") montarRetencao(retencao).catch((e) => console.warn("[DASHBOARD] Retenção:", e))
 }
 
 function escapeHtml(s) {

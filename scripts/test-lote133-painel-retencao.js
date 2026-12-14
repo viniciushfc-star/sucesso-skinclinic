@@ -267,12 +267,12 @@ describe("Mensagens prontas", () => {
 });
 
 describe("Tela e banco", () => {
-  it("cockpit tem a aba Retenção, só para quem vê o financeiro", () => {
+  it("o painel mora em Chamar de volta (item 21), só para quem vê o financeiro", () => {
     const html = src("dashboard.html");
-    assert.ok(html.includes('data-cockpit-tab="retencao"'));
-    assert.ok(html.includes('id="cockpitPaneRetencao"'));
-    const v = src("js/views/dashboard.views.js");
-    assert.match(v, /montarRetencao\(retencao\)/);
+    assert.ok(!html.includes('data-cockpit-tab="retencao"'));
+    assert.ok(html.includes('id="chamarRetorno"'));
+    const v = src("js/views/crm.views.js");
+    assert.match(v, /montarRetencao\(root\)/);
     assert.match(v, /checkPermission\("financeiro:view"\)/);
   });
   it("cada cartão mostra Conta e Fonte; WhatsApp só no clique pelo mesmo caminho do CRM", () => {

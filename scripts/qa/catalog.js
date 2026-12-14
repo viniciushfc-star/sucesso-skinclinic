@@ -170,7 +170,7 @@ export const VIEWS = [
   "pagamento",
   "copiloto",
   "marketing",
-  "crm",
+  "chamar-de-volta",
   "calendario-conteudo",
   "estoque",
   "ocr",

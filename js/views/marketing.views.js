@@ -36,7 +36,7 @@ function renderCampaigns(list) {
     </article>
   `).join("")
   el.querySelectorAll(".mkt-intel-crm").forEach((btn) => {
-    btn.onclick = () => navigate("crm")
+    btn.onclick = () => navigate("chamar-de-volta")
   })
 }
 

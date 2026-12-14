@@ -64,7 +64,7 @@ describe("Lote 10 smoke produção", { skip: SKIP }, () => {
     assert.equal(r.status, 200);
     assert.match(r.text, /id="view-agenda"/);
     assert.match(r.text, /id="view-clientes"/);
-    assert.match(r.text, /id="view-crm"/);
+    assert.match(r.text, /id="view-(crm|chamar-de-volta)"/); // item 21: Relacionamento virou "Chamar de volta"
     assert.match(r.text, /id="view-financeiro"/);
     assert.equal(GOLDEN_CYCLE.length, 11);
   });

@@ -6503,3 +6503,9 @@ body .barra-folha .barra-folha-fechar{ width:100%; min-height:44px; margin:0.25r
 .master-mais > .master-settings-grid{ margin-bottom:1rem; }
 body.dark .master-mais{ background:transparent; border-color:rgba(255,255,255,.12); }
 body.dark .master-mais > summary{ color:inherit; }
+
+/* Item 21 (UX): atalho "Ver o mês" em Hoje e o mês dentro de Financeiro → Visão geral */
+.cockpit-atalho-mes{ margin:0 0 1rem; }
+.financeiro-mes{ margin:1rem 0; }
+.financeiro-mes > .cockpit-card-title{ margin:0 0 .5rem; }
+#chamarRetornoDet .chamar-retorno{ margin-top:.75rem; }

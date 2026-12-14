@@ -1,5 +1,5 @@
 /**
- * Relacionamento → Funil de vendas: leads por etapa, retorno do dia,
+ * Chamar de volta → Funil de vendas: leads por etapa, retorno do dia,
  * histórico de contatos, motivo de perda, conversão em paciente e relatório.
  * O sistema não manda mensagem sozinho: WhatsApp abre pronto para revisar.
  */

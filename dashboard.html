@@ -64,7 +64,7 @@
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="financeiro" data-financeiro-tab="custo-fixo" title="Custo fixo"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></span><span class="sidebar-label">Custo fixo</span></button></li>
           </ul>
         </li>
-        <li><button type="button" class="sidebar-item" data-view="crm" title="Relacionamento: inativos e lista de espera"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.5-7.5-10A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7.5 3c0 5.5-7.5 10-7.5 10z"/></svg></span><span class="sidebar-label">Relacionamento</span></button></li>
+        <li><button type="button" class="sidebar-item" data-view="chamar-de-volta" title="Chamar de volta: inativos, lista de espera e retorno"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.5-7.5-10A4.5 4.5 0 0 1 12 7a4.5 4.5 0 0 1 7.5 3c0 5.5-7.5 10-7.5 10z"/></svg></span><span class="sidebar-label">Chamar de volta</span></button></li>
         <li data-so-brasil><button type="button" class="sidebar-item" data-view="vale-presente" title="Vender e conferir vale-presente"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="8" width="17" height="12" rx="2"/><path d="M3.5 12h17M12 8v12M12 8c-1.5-3-5-3.5-5-1s3 1 5 1zM12 8c1.5-3 5-3.5 5-1s-3 1-5 1z"/></svg></span><span class="sidebar-label">Vale-presente</span></button></li>
         <li class="sidebar-nav-label" aria-hidden="true">Clínica</li>
         <li id="menuWrapAnamnese" class="menu-item-hidden"><button type="button" class="sidebar-item" data-view="anamnese" title="Ficha de Anamnese"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3.5" width="14" height="17" rx="2.5"/><path d="M9 3.5h6v3H9zM8.5 11h7M8.5 14.5h7M8.5 18h4"/></svg></span><span class="sidebar-label">Anamnese</span></button></li>
@@ -189,12 +189,10 @@
           <h2 class="cockpit-title">O que precisa da sua atenção agora?</h2>
           <p class="cockpit-lead">O próximo passo do dia.</p>
         </div>
-        <div class="cockpit-tabs" role="tablist" aria-label="Período do cockpit">
-          <button type="button" class="cockpit-tab is-active" role="tab" aria-selected="true" data-cockpit-tab="hoje" id="cockpitTabHoje">Hoje</button>
-          <button type="button" class="cockpit-tab" role="tab" aria-selected="false" data-cockpit-tab="mes" id="cockpitTabMes">Mês</button>
-          <button type="button" class="cockpit-tab" role="tab" aria-selected="false" data-cockpit-tab="retencao" id="cockpitTabRetencao">Retenção</button>
-        </div>
-        <div id="cockpitPaneHoje" class="cockpit-pane" role="tabpanel" aria-labelledby="cockpitTabHoje">
+        <p class="cockpit-atalho-mes hidden" id="hojeVerMesWrap" hidden>
+          <a href="#" class="btn-secondary btn-sm" id="btnHojeVerMes" data-view="financeiro" data-financeiro-tab="visao-geral">Ver o mês</a>
+        </p>
+        <div id="cockpitPaneHoje" class="cockpit-pane">
         <div class="cockpit-kpis" id="cockpitKpis" aria-live="polite"></div>
         <div class="dashboard-agenda-hoje" id="dashboardAgendaHoje">
           <div class="dashboard-agenda-hoje-header">
@@ -232,23 +230,6 @@
           <div id="cockpitExecutive" class="cockpit-executive" aria-live="polite"></div>
         </details>
         </div>
-        <div id="cockpitPaneMes" class="cockpit-pane hidden" role="tabpanel" aria-labelledby="cockpitTabMes" hidden>
-          <div class="cockpit-kpis" id="cockpitMesKpis" aria-live="polite"></div>
-          <div class="cockpit-card">
-            <h3 class="cockpit-card-title">Procedimentos no mês</h3>
-            <div id="cockpitMesRanking" class="cockpit-list"></div>
-          </div>
-          <p class="cockpit-lead" id="cockpitMesHint" style="margin-top:1rem;"></p>
-          <div class="cockpit-card" style="margin-top:1rem;">
-            <h3 class="cockpit-card-title">Lucro / hora (estimativa)</h3>
-            <p class="cockpit-lead" id="cockpitMesLucroHora"></p>
-          </div>
-          <div class="cockpit-card" style="margin-top:1rem;">
-            <h3 class="cockpit-card-title">Metas do mês</h3>
-            <div id="cockpitMesMetas" class="cockpit-list"></div>
-          </div>
-        </div>
-        <div id="cockpitPaneRetencao" class="cockpit-pane hidden" role="tabpanel" aria-labelledby="cockpitTabRetencao" hidden></div>
         <details class="cockpit-more" id="dashboardMoreMetrics">
           <summary>Números e gráficos do período</summary>
         <div class="filter-bar">
@@ -876,6 +857,23 @@
           <div id="financeiroImportacaoBanner" class="financeiro-importacao-banner hidden" role="status" aria-live="polite"></div>
           <div id="financeiroResumo" class="financeiro-resumo"></div>
           <div id="financeiroResumoMes" class="financeiro-resumo-mes" aria-label="Resumo do mês atual"></div>
+          <section id="financeiroMes" class="financeiro-mes" aria-label="O mês da clínica">
+            <h3 class="cockpit-card-title">Este mês</h3>
+            <div class="cockpit-kpis" id="cockpitMesKpis" aria-live="polite"></div>
+            <div class="cockpit-card">
+              <h3 class="cockpit-card-title">Procedimentos no mês</h3>
+              <div id="cockpitMesRanking" class="cockpit-list"></div>
+            </div>
+            <p class="cockpit-lead" id="cockpitMesHint" style="margin-top:1rem;"></p>
+            <div class="cockpit-card" style="margin-top:1rem;">
+              <h3 class="cockpit-card-title">Lucro / hora (estimativa)</h3>
+              <p class="cockpit-lead" id="cockpitMesLucroHora"></p>
+            </div>
+            <div class="cockpit-card" style="margin-top:1rem;">
+              <h3 class="cockpit-card-title">Metas do mês</h3>
+              <div id="cockpitMesMetas" class="cockpit-list"></div>
+            </div>
+          </section>
           <div id="financeiroPrevistoReceber" class="financeiro-previsto-receber" aria-label="A receber com agendamentos"></div>
           <div id="financeiroChartMensal" class="financeiro-chart-mensal" aria-label="Gráfico entradas e saídas por mês"></div>
           <div id="financeiroRankingLucro" class="financeiro-ranking-lucro" aria-label="O que mais traz lucro"></div>
@@ -1424,11 +1422,11 @@
         <button type="button" id="btnMarketingParaCalendario" class="btn-secondary" style="margin-top:0.5rem;">Adicionar sugestão ao calendário</button>
       </section>
 
-      <section id="view-crm" class="view hidden">
+      <section id="view-chamar-de-volta" class="view hidden">
         <div id="crmRoot">
           <div class="view-header">
-            <h2>Relacionamento</h2>
-            <p class="view-lead">Fila de quem precisa de um toque. WhatsApp é um clique por pessoa — o sistema não dispara sozinho. Origem do lead fica no prontuário.</p>
+            <h2>Chamar de volta</h2>
+            <p class="view-lead">Tudo de quem precisa de um toque num lugar só: a fila do dia, quem sumiu, a lista de espera e o retorno das pacientes. WhatsApp é um clique por pessoa — o sistema não dispara sozinho.</p>
           </div>
           <div class="view-card" id="crmFunil">
             <div class="funil-topo">
@@ -1480,6 +1478,10 @@
             <p class="view-hint">Uma pessoa, um motivo, no máximo 15. Pacote em aberto, plano encerrado e espera entram na frente. Sem envio em massa.</p>
             <div id="crmListaFila" class="crm-list"></div>
           </div>
+          <details class="crm-mais hidden" id="chamarRetornoDet" hidden>
+            <summary>Retorno das pacientes: quem voltou, quem sumiu e os números</summary>
+            <div id="chamarRetorno" class="chamar-retorno"></div>
+          </details>
           <details class="crm-mais" id="crmMaisDetalhes">
             <summary>Origem, régua, radar e fidelidade</summary>
           <div class="view-card">

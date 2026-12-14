@@ -67,7 +67,7 @@ export function gargaloDoCiclo({
       titulo: n(espera) === 1 ? "1 pessoa na espera" : `${n(espera)} pessoas na espera`,
       texto: "Há demanda parada. O encaixe sugere; você confirma. WhatsApp não sai daqui.",
       fonte: "lista de espera aberta",
-      view: "crm",
+      view: "chamar-de-volta",
       elo: "encaixe",
     });
   }
@@ -85,7 +85,7 @@ export function gargaloDoCiclo({
       titulo: n(inativos) === 1 ? "1 pessoa sem retorno recente" : `${n(inativos)} pessoas sem retorno recente`,
       texto: "O gargalo é o ciclo depois da sessão. Mensagem só se você clicar.",
       fonte: "CRM inativos ≥90 dias",
-      view: "crm",
+      view: "chamar-de-volta",
       elo: "retorno",
     });
   }
@@ -180,7 +180,7 @@ export function montarReuniaoHoje(input = {}) {
       fraco: null,
       gargalo: null,
       proximo: { acao: "Marcar horário", view: "agenda" },
-      fila: { acao: "Ver a fila", view: "crm" },
+      fila: { acao: "Ver a fila", view: "chamar-de-volta" },
     };
   }
   const gargalo = gargaloDoCiclo(input);
@@ -199,7 +199,7 @@ export function montarReuniaoHoje(input = {}) {
     fraco: fraco && gargalo && fraco.titulo === gargalo.titulo ? null : fraco && forte && fraco.titulo === forte.titulo ? null : fraco,
     gargalo,
     proximo: proximo
-      ? { acao: `Abrir ${proximo.view === "crm" ? "o Relacionamento" : proximo.view === "agenda" ? "a agenda" : "a tela"} e decidir o próximo passo.`, view: proximo.view }
+      ? { acao: `Abrir ${proximo.view === "chamar-de-volta" ? "o Chamar de volta" : proximo.view === "agenda" ? "a agenda" : "a tela"} e decidir o próximo passo.`, view: proximo.view }
       : { acao: "Nada urgente com fonte. Bom sinal — confira a agenda mesmo assim.", view: "agenda" },
   };
 }

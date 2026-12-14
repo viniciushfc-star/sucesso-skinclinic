@@ -1,5 +1,5 @@
 /**
- * Cockpit → aba "Retenção": os números que mais fazem a receita crescer.
+ * "Chamar de volta" → Retorno das pacientes (antiga aba "Retenção" de Hoje): os números que mais fazem a receita crescer.
  * Cada número mostra a conta e de onde vem. Só mostra e sugere:
  * WhatsApp abre no clique, nada sai sozinho.
  */
@@ -209,7 +209,7 @@ function htmlControles(cfg) {
 
 let ligado = null;
 
-/** Monta a aba Retenção dentro de `root`. */
+/** Monta o painel de retorno dentro de `root` (tela Chamar de volta). */
 export async function montarRetencao(root) {
   if (!root) return;
   const cfg = lerConfig();

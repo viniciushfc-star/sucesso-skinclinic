@@ -128,7 +128,7 @@ describe("Funil de vendas — tela e banco", () => {
     assert.match(src("supabase/migrations/README.md"), /20261202200000_funil_vendas\.sql/);
   });
 
-  it("Relacionamento mostra o funil e não envia sozinho", () => {
+  it("Chamar de volta mostra o funil e não envia sozinho", () => {
     const html = src("dashboard.html");
     for (const id of ["crmFunil", "funilBtnNovo", "funilForm", "funilEtapas", "funilLista", "funilRelatorio", "funilHoje"]) {
       assert.ok(html.includes(`id="${id}"`), `falta #${id}`);

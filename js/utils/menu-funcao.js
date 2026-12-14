@@ -16,7 +16,7 @@ export const ITENS_MENU = Object.freeze([
   Object.freeze({ chave: "clientes", rotulo: "Pacientes", permissao: "clientes:view" }),
   Object.freeze({ chave: "agenda", rotulo: "Agenda", permissao: "agenda:view" }),
   Object.freeze({ chave: "financeiro", rotulo: "Financeiro", permissao: "financeiro:view" }),
-  Object.freeze({ chave: "crm", rotulo: "Relacionamento", permissao: "clientes:manage" }),
+  Object.freeze({ chave: "chamar-de-volta", rotulo: "Chamar de volta", permissao: "clientes:manage" }),
   Object.freeze({ chave: "vale-presente", rotulo: "Vale-presente", permissao: "clientes:manage", recurso: "pix" }),
   Object.freeze({ chave: "anamnese", rotulo: "Anamnese", permissao: "clientes:view" }),
   Object.freeze({ chave: "protocolo", rotulo: "Protocolo", permissao: "ia:assist" }),
@@ -47,7 +47,7 @@ export const FUNCOES = Object.freeze([
 
 /** Menu enxuto padrão de cada função. Gestora: tudo (o raro já fica nos grupos de baixo). */
 export const PADRAO_POR_FUNCAO = Object.freeze({
-  recepcao: Object.freeze(["dashboard", "agenda", "clientes", "crm", "vale-presente"]),
+  recepcao: Object.freeze(["dashboard", "agenda", "clientes", "chamar-de-volta", "vale-presente"]),
   profissional: Object.freeze(["dashboard", "agenda", "clientes", "anamnese", "protocolo"]),
   gestora: CHAVES_MENU,
   limitado: Object.freeze(["dashboard", "agenda", "clientes"]),
@@ -68,13 +68,16 @@ export function funcaoDoPapel(papel) {
 }
 
 /** Limpa a escolha salva: só funções e itens conhecidos, sem repetição. */
+/** Chaves que mudaram de nome: a escolha já gravada pela dona continua valendo. */
+const CHAVES_ANTIGAS = Object.freeze({ crm: "chamar-de-volta" });
+
 export function normalizarEscolha(escolha) {
   const saida = {};
   if (!escolha || typeof escolha !== "object" || Array.isArray(escolha)) return saida;
   for (const { id } of FUNCOES) {
     const lista = escolha[id];
     if (!Array.isArray(lista)) continue;
-    saida[id] = [...new Set(lista.filter((c) => CHAVES_MENU.includes(c)))];
+    saida[id] = [...new Set(lista.map((c) => CHAVES_ANTIGAS[c] || c).filter((c) => CHAVES_MENU.includes(c)))];
   }
   return saida;
 }
