@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-origem-pacientes-colar.sql (entrou no projeto em 2026-12-14).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco.
+-- Aplicado no banco em 2026-12-15 (rodado no SQL Editor).
 -- ============================================================
 -- De onde vêm as pacientes (origem e valor por canal).
 --   1) clients.origem (instagram, indicacao, google, whatsapp, portal, espera, outro),
