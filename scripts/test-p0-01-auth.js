@@ -251,6 +251,12 @@ describe("P0 fail-closed e CORS", () => {
     assert.match(vercel, /X-Frame-Options/);
     assert.match(vercel, /\/js\/\(\.\*\)/);
     assert.match(vercel, /no-store/);
+    // JS: o celular guarda, mas confere com o servidor a cada abertura (nunca usa código velho).
+    const cfg = JSON.parse(vercel);
+    const val = (src) => cfg.headers.find((h) => h.source === src)?.headers.find((x) => x.key === "Cache-Control")?.value;
+    assert.equal(val("/js/(.*)"), "no-cache");
+    assert.equal(val("/(.*)\\.html"), "no-store");
+    assert.equal(val("/sw.js"), "no-store");
   });
 
   it("membership lê JWT primeiro; vazio é 403 (service role só se a leitura JWT der erro)", () => {
