@@ -39,6 +39,7 @@ import {
 } from "../utils/portal-link-cadastro.js";
 import { data as fmtData } from "../utils/formato.js";
 import { recursoDisponivel } from "../core/regiao.js";
+import { opcoesOrigemHtml, origemDoCampo } from "../utils/origem-valor.js";
 
 let ultimaBuscaAbreOrcamento = false;
 
@@ -435,6 +436,8 @@ function openCreateModal() {
     </select>
     <label>Observações iniciais</label>
     <textarea id="notes" rows="2" placeholder="Opcional"></textarea>
+    <label for="origemCliente">Como conheceu a clínica?</label>
+    <select id="origemCliente">${opcoesOrigemHtml("")}</select>
     <label>Relação comercial</label>
     <select id="relacaoComercial">
       <option value="">Não definido</option>
@@ -519,6 +522,7 @@ async function createCliente() {
       notes: notes || undefined,
       state,
       relacao_comercial: relacao_comercial || undefined,
+      origem: origemDoCampo(document.getElementById("origemCliente")?.value) || undefined,
       ...endereco,
     });
 
