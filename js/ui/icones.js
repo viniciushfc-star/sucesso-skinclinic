@@ -45,6 +45,8 @@ export const ICONES = {
   historico: '<path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.5"/><path d="M4 4v4.5h4.5M12 8v4.5l3 2"/>',
   grafico: '<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>',
   relogio: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  mais: '<path d="M12 5v14M5 12h14"/>',
+  seta: '<path d="M9 6l6 6-6 6"/>',
 };
 
 /** Nomes existentes (os testes conferem que todo nome usado está aqui). */

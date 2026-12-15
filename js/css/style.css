@@ -5889,3 +5889,100 @@ body.dark .master-mais > summary{ color:inherit; }
 
 /* Item 25 (UX): "Salvar" da janela espera as listas chegarem (Novo agendamento abre na hora). */
 #modalForm button[type="submit"]:disabled{ opacity:.55; cursor:progress; }
+
+/* ===== Hoje por função (painel / lista do que fazer / linha do tempo). js/views/hoje-funcao.views.js ===== */
+.hoje-funcao{ display:flex; flex-direction:column; gap:20px; max-width:720px; margin:0 0 1.25rem; position:relative; }
+.hoje-carregando{ margin:0; color:var(--sc-ink-muted,#5c534c); font-size:.95rem; }
+.hoje-cab{ display:flex; flex-direction:column; gap:4px; }
+.hoje-cab-data{ margin:0; font-size:13px; color:var(--sc-ink-muted,#5c534c); }
+.hoje-cab-titulo{ margin:0; font-family:var(--sc-display,"Plus Jakarta Sans",sans-serif); font-weight:700; font-size:28px; line-height:1.15; letter-spacing:-0.02em; color:var(--sc-ink,#1a1614); }
+.hoje-cab-sub{ margin:2px 0 0; font-size:15px; color:var(--sc-ink-muted,#5c534c); }
+.hoje-nums{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; }
+.hoje-nums--2{ grid-template-columns:repeat(2,minmax(0,1fr)); }
+.hoje-num{ background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); border-radius:14px; padding:14px 12px; display:flex; flex-direction:column; gap:4px; min-width:0; }
+.hoje-num-valor{ font-family:var(--sc-num,"Plus Jakarta Sans",sans-serif); font-size:24px; font-weight:700; color:var(--sc-teal,#0f5c62); line-height:1.1; overflow-wrap:anywhere; }
+.hoje-num--dinheiro .hoje-num-valor{ font-size:20px; }
+.hoje-num-rotulo{ font-size:12px; line-height:1.3; color:var(--sc-ink-muted,#5c534c); }
+.hoje-bloco{ display:flex; flex-direction:column; gap:10px; }
+.hoje-bloco-cab{ display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.hoje-bloco-titulo{ margin:0; font-size:16px; font-weight:600; color:var(--sc-ink,#1a1614); }
+.hoje-link{ display:inline-flex; align-items:center; gap:4px; min-height:44px; font-size:14px; font-weight:600; color:var(--sc-teal,#0f5c62); text-decoration:none; }
+.hoje-link:hover{ color:var(--sc-ink,#1a1614); }
+.hoje-cartoes,.hoje-lista-horarios,.hoje-tarefas,.hoje-tempo{ list-style:none; margin:0; padding:0; }
+.hoje-cartoes{ display:flex; flex-direction:column; gap:10px; }
+#hojeFuncao .hoje-cartao{ all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:flex; align-items:center; gap:12px; padding:14px; min-height:44px; background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); border-radius:14px; color:var(--sc-ink,#1a1614); }
+#hojeFuncao .hoje-cartao:hover{ border-color:var(--sc-teal,#0f5c62); }
+.hoje-cartao:focus-visible,.hoje-horario:focus-visible,.hoje-tarefa:focus-visible,.hoje-tempo-corpo:focus-visible,.hoje-grande:focus-visible,.hoje-aba:focus-visible,.hoje-fab:focus-visible{ outline:2px solid var(--sc-teal,#0f5c62); outline-offset:2px; }
+.hoje-cartao-ico{ width:40px; height:40px; border-radius:10px; background:var(--sc-teal-soft,#e4f1f1); color:var(--sc-teal,#0f5c62); display:flex; align-items:center; justify-content:center; flex:none; }
+.hoje-cartao-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.hoje-cartao-titulo{ font-size:15px; font-weight:500; }
+.hoje-cartao-acao{ font-size:13px; font-weight:600; color:var(--sc-teal,#0f5c62); }
+.hoje-cartao-seta{ color:var(--sc-ink-muted,#5c534c); display:flex; }
+.hoje-calmo{ background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); border-radius:14px; padding:14px; }
+.hoje-calmo p{ margin:0 0 10px; color:var(--sc-ink-muted,#5c534c); }
+.hoje-calmo-acoes{ display:flex; flex-wrap:wrap; gap:8px; }
+.hoje-calmo-acoes .btn-secondary{ min-height:44px; }
+.hoje-lista-horarios{ background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); border-radius:14px; overflow:hidden; }
+.hoje-lista-horarios li + li{ border-top:1px solid var(--sc-line,rgba(28,22,18,.10)); }
+#hojeFuncao .hoje-horario{ all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:flex; align-items:center; gap:12px; padding:12px 14px; min-height:44px; color:var(--sc-ink,#1a1614); }
+#hojeFuncao .hoje-horario:hover{ background:var(--sc-paper-2,#faf7f2); }
+.hoje-horario-hora{ width:44px; flex:none; font-size:14px; font-weight:600; font-variant-numeric:tabular-nums; }
+.hoje-horario-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.hoje-horario-nome{ font-size:15px; font-weight:500; }
+.hoje-horario-proc{ font-size:13px; color:var(--sc-ink-muted,#5c534c); }
+.hoje-selo{ flex:none; font-size:12px; font-weight:600; padding:4px 10px; border-radius:999px; color:#8a4b0f; background:#fbeedc; white-space:nowrap; }
+.hoje-selo--ok,.hoje-selo--feito{ color:#2d6a4f; background:#e3f1e9; }
+.hoje-selo--atendimento{ color:#0a4247; background:#e4f1f1; }
+.hoje-selo--atraso{ color:#9b2c2c; background:#fbeaea; }
+.hoje-vazio{ margin:0; padding:14px; background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); border-radius:14px; color:var(--sc-ink-muted,#5c534c); font-size:14px; }
+/* Lista do que fazer */
+.hoje-progresso{ height:8px; border-radius:999px; background:var(--sc-teal-soft,#e4f1f1); overflow:hidden; }
+.hoje-progresso span{ display:block; height:100%; background:var(--sc-teal,#0f5c62); transition:width .2s ease; }
+.hoje-abas{ display:flex; gap:4px; padding:4px; border-radius:12px; background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); }
+#hojeFuncao .hoje-aba{ all:unset; box-sizing:border-box; cursor:pointer; flex:1; min-height:44px; border-radius:9px; text-align:center; font-size:14px; font-weight:600; color:var(--sc-ink-muted,#5c534c); }
+#hojeFuncao .hoje-aba.is-ativa{ background:var(--sc-teal,#0f5c62); color:#fff; }
+.hoje-tarefas{ background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); border-radius:14px; overflow:hidden; }
+.hoje-tarefas li + li{ border-top:1px solid var(--sc-line,rgba(28,22,18,.10)); }
+#hojeFuncao .hoje-tarefa{ all:unset; box-sizing:border-box; cursor:pointer; width:100%; display:flex; align-items:center; gap:12px; padding:12px 14px; min-height:52px; color:var(--sc-ink,#1a1614); }
+#hojeFuncao .hoje-tarefa:hover{ background:var(--sc-paper-2,#faf7f2); }
+.hoje-tarefa-caixa{ width:22px; height:22px; flex:none; border-radius:6px; border:2px solid var(--sc-teal,#0f5c62); display:flex; align-items:center; justify-content:center; color:#fff; box-sizing:border-box; }
+.hoje-tarefa.is-feita .hoje-tarefa-caixa{ background:var(--sc-teal,#0f5c62); }
+.hoje-tarefa-txt{ flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
+.hoje-tarefa-titulo{ font-size:15px; font-weight:500; }
+.hoje-tarefa-det{ font-size:13px; color:var(--sc-ink-muted,#5c534c); }
+.hoje-tarefa.is-feita .hoje-tarefa-titulo{ text-decoration:line-through; color:var(--sc-ink-muted,#5c534c); }
+.hoje-grandes{ display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; }
+#hojeFuncao .hoje-grande{ all:unset; box-sizing:border-box; cursor:pointer; min-height:52px; padding:0 12px; border-radius:12px; background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); display:flex; align-items:center; justify-content:center; gap:8px; font-size:14px; font-weight:600; color:var(--sc-ink,#1a1614); }
+.hoje-grande .sc-ico{ color:var(--sc-teal,#0f5c62); }
+#hojeFuncao .hoje-grande:hover{ border-color:var(--sc-teal,#0f5c62); }
+/* Linha do tempo */
+.hoje-agora{ background:var(--sc-surface,#fffcf8); border:1px solid var(--sc-line,rgba(28,22,18,.10)); border-left:4px solid var(--sc-teal,#0f5c62); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:6px; }
+.hoje-agora-kicker{ margin:0; font-size:12px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--sc-teal,#0f5c62); }
+.hoje-agora-nome{ margin:0; font-family:var(--sc-display,"Plus Jakarta Sans",sans-serif); font-size:20px; font-weight:700; color:var(--sc-ink,#1a1614); }
+.hoje-agora-proc{ margin:0; font-size:14px; color:var(--sc-ink-muted,#5c534c); }
+.hoje-agora-acoes{ display:flex; gap:8px; margin-top:6px; }
+.hoje-agora-btn{ flex:1; min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.hoje-tempo{ display:flex; flex-direction:column; }
+.hoje-tempo-item{ display:grid; grid-template-columns:48px 14px 1fr; column-gap:14px; position:relative; }
+.hoje-tempo-hora{ padding-top:14px; font-size:13px; font-weight:600; color:var(--sc-ink-muted,#5c534c); font-variant-numeric:tabular-nums; }
+.hoje-tempo-item.is-atual .hoje-tempo-hora{ color:var(--sc-teal,#0f5c62); }
+.hoje-tempo-ponto{ position:relative; display:block; }
+.hoje-tempo-ponto::before{ content:""; position:absolute; left:6px; top:0; bottom:0; width:2px; background:var(--sc-line,rgba(28,22,18,.10)); }
+.hoje-tempo-item:first-child .hoje-tempo-ponto::before{ top:22px; }
+.hoje-tempo-item:last-child .hoje-tempo-ponto::before{ bottom:calc(100% - 22px); }
+.hoje-tempo-ponto::after{ content:""; position:absolute; left:1px; top:16px; width:12px; height:12px; border-radius:50%; background:var(--sc-surface,#fffcf8); border:2px solid var(--sc-teal,#0f5c62); box-sizing:border-box; }
+.hoje-tempo-item.is-atual .hoje-tempo-ponto::after{ background:var(--sc-teal,#0f5c62); }
+.hoje-tempo-item.is-passado .hoje-tempo-ponto::after{ border-color:var(--sc-ink-muted,#5c534c); }
+#hojeFuncao .hoje-tempo-corpo{ all:unset; box-sizing:border-box; cursor:pointer; min-width:0; min-height:44px; padding:10px 0 14px; display:flex; align-items:flex-start; justify-content:space-between; gap:8px; color:var(--sc-ink,#1a1614); }
+/* Consultas passadas em tom mais claro, mas com contraste de leitura (sem opacidade). */
+.hoje-tempo-item.is-passado .hoje-horario-nome{ color:var(--sc-ink-muted,#5c534c); font-weight:400; }
+.hoje-tempo-item.is-passado .hoje-selo{ background:transparent; border:1px solid var(--sc-line-strong,rgba(28,22,18,.14)); }
+.hoje-link--grande{ align-self:flex-start; }
+#hojeFuncao .hoje-fab{ all:unset; box-sizing:border-box; cursor:pointer; position:fixed; right:20px; bottom:24px; width:56px; height:56px; border-radius:50%; background:var(--sc-teal,#0f5c62); color:#fff; display:flex; align-items:center; justify-content:center; box-shadow:0 8px 24px rgba(15,92,98,.28); z-index:24; }
+#hojeFuncao .hoje-fab:hover{ background:var(--sc-teal-deep,#0a4247); }
+@media (max-width: 800px){ #hojeFuncao .hoje-fab{ bottom:calc(88px + env(safe-area-inset-bottom, 0px)); } }
+/* Mais do dia: o que a tela Hoje já tinha, recolhido */
+.hoje-mais{ border-top:1px solid var(--sc-line,rgba(28,22,18,.10)); padding-top:.5rem; }
+.hoje-mais > summary{ cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:16px; font-weight:600; color:var(--sc-teal,#0f5c62); }
+.hoje-mais-dica{ margin:0 0 1rem; font-size:13px; color:var(--sc-ink-muted,#5c534c); }
+@media (max-width: 420px){ .hoje-num-valor{ font-size:20px; } .hoje-num--dinheiro .hoje-num-valor{ font-size:16px; } }

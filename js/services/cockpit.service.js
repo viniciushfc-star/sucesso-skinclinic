@@ -208,6 +208,8 @@ export async function getCockpitSnapshot() {
     }),
     ontem,
     agenda: itens,
+    // Recados do portal (já buscados acima): a lista da recepção mostra "Responder mensagens".
+    recadosPortal: (recados || []).length,
     atencao,
     oportunidades,
     lucroHora,
