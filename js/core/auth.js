@@ -135,9 +135,15 @@ export async function sendReset(email) {
   if (error) throw error
 }
 
+/** Mesma regra do Supabase Auth: 8+ caracteres, com letra e número. */
+export function senhaForte(senha) {
+  const s = String(senha || "")
+  return s.length >= 8 && /[A-Za-z]/.test(s) && /[0-9]/.test(s)
+}
+
 export async function updatePassword(password) {
-  if (!password || String(password).length < 6) {
-    throw new Error("A senha precisa ter pelo menos 6 caracteres.")
+  if (!senhaForte(password)) {
+    throw new Error("A senha precisa ter pelo menos 8 caracteres, com letras e números.")
   }
 
   const { data: sessionData } = await supabase.auth.getSession()

@@ -133,7 +133,7 @@ function traduzirErro(err, fallback) {
     return "Este e-mail já tem conta. Entre com a senha ou use “Esqueci minha senha”.";
   }
   if (code === "weak_password" || (s.includes("password") && (s.includes("least") || s.includes("6 character") || s.includes("too short") || s.includes("weak")))) {
-    return "A senha precisa ter pelo menos 6 caracteres.";
+    return "A senha precisa ter pelo menos 8 caracteres, com letras e números.";
   }
   if (code === "email_address_invalid" || s.includes("invalid email") || s.includes("unable to validate email")) {
     return "E-mail inválido. Confira o endereço.";

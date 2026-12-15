@@ -1,5 +1,5 @@
 import { icone } from "../ui/icones.js";
-import { updatePassword, authErrorMessage } from "../core/auth.js";
+import { updatePassword, authErrorMessage, senhaForte } from "../core/auth.js";
 import { supabase } from "../core/supabase.js";
 import { redirect } from "../core/base-path.js";
 
@@ -84,8 +84,8 @@ async function boot() {
     const password = passInput?.value || "";
     const confirm = confirmInput?.value || "";
 
-    if (password.length < 6) {
-      showMessage("A senha deve ter no mínimo 6 caracteres");
+    if (!senhaForte(password)) {
+      showMessage("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
       return;
     }
     if (password !== confirm) {

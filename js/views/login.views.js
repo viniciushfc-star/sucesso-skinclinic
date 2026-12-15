@@ -2,7 +2,7 @@
    IMPORTS
 ========================= */
 import { icone } from "../ui/icones.js";
-import { loginEmail, loginGoogle, registerEmail, authErrorMessage }
+import { loginEmail, loginGoogle, registerEmail, authErrorMessage, senhaForte }
   from "../core/auth.js";
 
 import { bootstrapAfterLogin }
@@ -204,8 +204,8 @@ function bindRegister() {
       if (pass !== confirm) {
         throw new Error("Senhas não conferem");
       }
-      if (pass.length < 6) {
-        throw new Error("A senha precisa ter pelo menos 6 caracteres.");
+      if (!senhaForte(pass)) {
+        throw new Error("A senha precisa ter pelo menos 8 caracteres, com letras e números.");
       }
 
       const exigeCpf = recursoDisponivel("cpf");
