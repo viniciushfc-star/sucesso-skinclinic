@@ -1391,5 +1391,6 @@ export default [
   ["Este relatório ainda não está pronto nesta clínica. Fale com o suporte.", "Este informe aún no está listo en esta clínica. Hable con soporte.", "This report is not ready for this clinic yet. Contact support."],
   ["Não foi possível montar o relatório agora.", "No se pudo armar el informe ahora.", "Could not build the report now."],
   ["Voltaram = 2 ou mais atendimentos.", "Volvieron = 2 o más atenciones.", "Came back = 2 or more visits."],
+  ["Faturaram = tudo o que cada uma pagou desde que chegou: atendimentos, pacotes, clube, vale-presente usado e entradas com o nome dela. Pacote pago em parcelas ou Pix com o nome dela conta uma vez só.", "Facturaron = todo lo que cada una pagó desde que llegó: atenciones, paquetes, club, vale de regalo usado y entradas con su nombre. Un paquete pagado en cuotas o Pix con su nombre cuenta una sola vez.", "Revenue = everything each client paid since arriving: visits, packages, club, gift card used and entries under their name. A package paid in installments or by Pix under their name counts only once."],
 ];
 

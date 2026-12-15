@@ -1,11 +1,15 @@
 /**
  * De onde vêm as pacientes: regras puras (sem banco), usadas pela tela e pelos testes.
- * A soma pesada (pacientes, atendimentos, entradas do financeiro) é feita no banco
- * pela função relatorio_origem_pacientes; aqui só arrumamos o resultado.
+ * A soma pesada (pacientes, atendimentos, pacotes, clube, vales e entradas do financeiro)
+ * é feita no banco pela função relatorio_origem_pacientes; aqui só arrumamos o resultado.
  */
 import { LEAD_ORIGENS, origemValida } from "./crm-origem.js";
 
 export const NAO_INFORMADO = "nao_informado";
+
+/** O que entra em "Faturaram" (mesma regra da função relatorio_origem_pacientes). */
+export const FATURARAM_AJUDA =
+  "Faturaram = tudo o que cada uma pagou desde que chegou: atendimentos, pacotes, clube, vale-presente usado e entradas com o nome dela. Pacote pago em parcelas ou Pix com o nome dela conta uma vez só.";
 
 /** Opções do campo "Como conheceu a clínica?" na ficha (mesmos ids do funil). */
 export const ORIGENS_PACIENTE = LEAD_ORIGENS.map((o) =>
