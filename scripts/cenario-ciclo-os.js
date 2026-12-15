@@ -88,7 +88,7 @@ export async function runCenariosCicloOs(env = process.env) {
   });
 
   await step("sql_portal_login", async () => {
-    const { error } = await anon.rpc("login_client_portal", {
+    const { data, error } = await anon.rpc("login_client_portal", {
       p_email: "naoexiste@example.com",
       p_password: "12345678",
     });
@@ -96,7 +96,9 @@ export async function runCenariosCicloOs(env = process.env) {
     if (/does not exist|42883|schema cache/i.test(msg)) {
       throw new Error("Falta RPC — rode supabase-fase0-portal-login-colar.sql");
     }
-    if (!/conferem|Clinica|clinica/i.test(msg)) {
+    // Senha errada volta sem token (a tentativa fica gravada); depois de 5, o banco bloqueia.
+    const semToken = !error && !(Array.isArray(data) ? data[0]?.token : data?.token);
+    if (!semToken && !/conferem|Clinica|clinica|tentativas/i.test(msg)) {
       throw new Error(`RPC inesperado: ${msg.slice(0, 120)}`);
     }
     return "RPC recusou senha/e-mail falso (não é Auth da equipe)";
