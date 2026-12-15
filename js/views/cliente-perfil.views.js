@@ -85,6 +85,7 @@ import { bindMapa3d, htmlToolbarMapa3d } from "../utils/mapa-3d.js";
 import { mountMapaAnatomicoEstatico } from "../utils/mapa-anatomico-estatico.js";
 import { data as fmtData, dataHora as fmtDataHora, dinheiroSemMilhar, simboloMoeda } from "../utils/formato.js";
 import { recursoDisponivel } from "../core/regiao.js";
+import { opcoesOrigemHtml, origemDoCampo, labelOrigemPaciente } from "../utils/origem-valor.js";
 
 let orcamentoTaxasCtx = {};
 
@@ -323,6 +324,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
             <p class="cliente-perfil-meta">
               <span class="cliente-state-badge cliente-state-${(client.state || client.status || "").replace("_", "-")}">${stateLabel(client.state || client.status)}</span>
               <span class="clientes-relacao clientes-relacao-${escapeHtml(client.relacao_comercial || "none")}">${escapeHtml(relacaoComercialLabel(client.relacao_comercial))}</span>
+              ${client.origem ? ` · Veio por: ${escapeHtml(labelOrigemPaciente(client.origem))}` : ""}
               ${client.phone ? ` · ${escapeHtml(client.phone)}` : ""}
               ${client.email ? ` · ${escapeHtml(client.email)}` : ""}
             </p>
@@ -2773,6 +2775,8 @@ function openEditModal(client) {
       <option value="M" ${client.sex === "M" ? "selected" : ""}>Masculino</option>
       <option value="Outro" ${client.sex === "Outro" ? "selected" : ""}>Outro</option>
     </select>
+    <label for="editOrigem">Como conheceu a clínica?</label>
+    <select id="editOrigem">${opcoesOrigemHtml(client.origem)}</select>
     <label>Relação comercial</label>
     <select id="editRelacaoComercial">
       <option value="" ${!client.relacao_comercial ? "selected" : ""}>Não definido</option>
@@ -2837,6 +2841,9 @@ function openEditModal(client) {
           model_discount_pct: model_discount_pct,
         };
         if (normalizedCpf !== undefined) updates.cpf = normalizedCpf || null;
+        // Só grava a origem se mudou (banco sem o SQL de origem: a coluna sai sozinha).
+        const origemNova = origemDoCampo(document.getElementById("editOrigem")?.value);
+        if (origemNova !== (client.origem || null)) updates.origem = origemNova;
 
         await updateClient(client.id, updates);
 

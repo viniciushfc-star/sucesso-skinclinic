@@ -8,6 +8,7 @@ import { mudancaDeEtapa, normalizarLead, pacienteDoLead } from "../utils/funil-v
 import { createClient } from "./clientes.service.js";
 import { createClientEvent } from "./client-events.service.js";
 import { payloadLeadOrigem } from "../utils/crm-origem.js";
+import { origemDoLead } from "../utils/origem-valor.js";
 
 export const SQL_FUNIL = "supabase-funil-vendas-colar.sql";
 
@@ -104,11 +105,20 @@ export async function listContatos(leadId) {
 export async function converterEmPaciente(lead) {
   let clientId = lead.client_id;
   if (!clientId) {
-    const novo = await createClient(pacienteDoLead(lead));
+    const novo = await createClient({ ...pacienteDoLead(lead), ...origemDoLead(lead) });
     clientId = novo?.id || novo?.data?.id || null;
     if (!clientId) throw new Error("Não consegui criar o cadastro da paciente.");
     const payload = payloadLeadOrigem(clientId, lead.origem);
     if (payload) await createClientEvent(payload).catch(() => {});
+  } else {
+    // Já era paciente: leva a origem do lead só se a ficha ainda não tem (antes do SQL, só ignora).
+    const origem = origemDoLead(lead);
+    if (origem.origem) {
+      await withOrg(supabase.from("clients").update(origem).eq("id", clientId).is("origem", null)).then(
+        () => {},
+        () => {}
+      );
+    }
   }
   const patch = { ...mudancaDeEtapa(lead, "ganho"), client_id: clientId };
   const { data, error } = await withOrg(supabase.from("leads").update(patch).eq("id", lead.id)).select().single();

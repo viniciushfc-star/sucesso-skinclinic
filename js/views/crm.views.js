@@ -31,6 +31,7 @@ import { getOrganizationProfile } from "../services/organization-profile.service
 import { getActiveOrg } from "../core/org.js";
 import { checkPermission } from "../core/permissions.js";
 import { montarRetencao } from "./retencao.views.js";
+import { ligarOrigemValor } from "./origem-valor.views.js";
 import { initFunil } from "./crm-funil.js";
 
 function escapeHtml(s) {
@@ -600,6 +601,7 @@ export async function init() {
   const section = sessionStorage.getItem("crm_open_section");
   sessionStorage.removeItem("crm_open_section");
   const podeRetorno = await ligarRetorno();
+  ligarOrigemValor();
   if (section === "retorno" && podeRetorno) {
     const det = document.getElementById("chamarRetornoDet");
     if (det) {
@@ -610,6 +612,12 @@ export async function init() {
     const det = document.getElementById("crmMaisDetalhes");
     if (det) det.open = true;
     document.getElementById("crmListaRadar")?.scrollIntoView({ block: "start" });
+  } else if (section === "origem") {
+    const det = document.getElementById("origemValorDet");
+    if (det) {
+      det.open = true;
+      det.scrollIntoView({ block: "start" });
+    }
   } else if (section === "funil") {
     document.getElementById("crmFunil")?.scrollIntoView({ block: "start" });
   } else if (section === "espera") {

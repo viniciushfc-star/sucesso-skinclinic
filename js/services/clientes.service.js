@@ -338,6 +338,8 @@ export async function createClient({
   complemento,
   cidade,
   estado,
+  origem,
+  origem_campanha,
 }) {
   if (!name || !name.trim()) throw new Error("Nome é obrigatório");
   if (!email && !phone) throw new Error("Informe telefone ou e-mail");
@@ -394,6 +396,9 @@ export async function createClient({
     if (complemento) row.complemento = String(complemento).trim();
     if (cidade) row.cidade = String(cidade).trim();
     if (estado) row.estado = String(estado).trim().toUpperCase();
+    // Como conheceu a clínica (sem o SQL de origem, o banco recusa e a coluna sai sozinha).
+    if (origem) row.origem = origem;
+    if (origem_campanha) row.origem_campanha = String(origem_campanha).trim().slice(0, 120);
   }
 
   let attempt = { ...row };
