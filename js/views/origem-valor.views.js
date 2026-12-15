@@ -10,7 +10,7 @@ import { carregandoHtml, vazioHtml } from "../ui/estados.js";
 import { icone } from "../ui/icones.js";
 import { toast, toastErro } from "../ui/toast.js";
 import { dinheiro } from "../utils/formato.js";
-import { ORIGENS_PACIENTE, resumirOrigemValor } from "../utils/origem-valor.js";
+import { FATURARAM_AJUDA, ORIGENS_PACIENTE, resumirOrigemValor } from "../utils/origem-valor.js";
 import { relatorioOrigem, listGastoMensal, salvarGastoMensal } from "../services/origem-valor.service.js";
 
 const PERIODOS = [
@@ -108,7 +108,7 @@ export async function montarOrigemValor(root, { dias = 90 } = {}) {
   }
   const r = resumirOrigemValor(rel.linhas, { gastoMensal: gasto, dias, verDinheiro });
   const ajuda = `<p class="view-hint">Pacientes que chegaram no período. ${
-    verDinheiro ? "Faturaram = entradas do financeiro ligadas aos atendimentos delas, desde que chegaram. " : ""
+    verDinheiro ? `${FATURARAM_AJUDA} ` : ""
   }Voltaram = 2 ou mais atendimentos.</p>`;
   const aviso = r.total.naoInformado
     ? `<p class="view-hint">${icone("alerta")} ${r.total.naoInformado} paciente(s) sem origem (${r.total.pctNaoInformado}%). Marque "Como conheceu a clínica?" na ficha para o número ficar certo.</p>`

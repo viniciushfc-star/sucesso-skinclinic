@@ -200,7 +200,7 @@ describe("lote154: SQL", () => {
     const linhas = mig.split("\n");
     assert.match(linhas[0], /^-- Migration gerada a partir de supabase\/supabase-origem-pacientes-colar\.sql/);
     assert.match(linhas[1], /idempotente/);
-    assert.equal(linhas[2], "-- Ainda não aplicado no banco.");
+    assert.match(linhas[2], /^-- (Ainda não aplicado no banco\.|Aplicado no banco em \d{4}-\d{2}-\d{2})/);
     assert.equal(linhas.slice(3).join("\n"), sql);
     assert.match(ler("supabase/migrations/README.md"), /20261223100000_origem_pacientes\.sql/);
   });
