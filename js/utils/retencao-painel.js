@@ -238,11 +238,11 @@ function resumoItens(itens, metaMin) {
 export function tempoRespostaLeads({ funil = [], robo = [], link = null, metaMin = RESPOSTA_META_MIN } = {}) {
   const origens = [];
   if (funil == null) {
-    origens.push({ id: "funil", label: "Funil (CRM)", disponivel: false, motivo: "O funil de vendas ainda não está ligado no banco desta clínica." });
+    origens.push({ id: "funil", label: "Funil de vendas", disponivel: false, motivo: "O funil de vendas ainda não está ligado no banco desta clínica." });
   } else {
     origens.push({
       id: "funil",
-      label: "Funil (CRM)",
+      label: "Funil de vendas",
       disponivel: true,
       ...resumoItens(funil, metaMin),
       comoMede: "Da hora em que o lead entrou no funil até o 1º contato registrado nele.",

@@ -18,7 +18,7 @@ function renderCampaigns(list) {
   const el = document.getElementById("marketingIntelList")
   if (!el) return
   if (!list.length) {
-    el.innerHTML = `<p class="view-hint">Radar do CRM sem sinais agora. Não inventamos campanha nem preço de concorrente.</p>`
+    el.innerHTML = `<p class="view-hint">Radar do Chamar de volta sem sinais agora. Não inventamos campanha nem preço de concorrente.</p>`
     return
   }
   el.innerHTML = list.map((c) => `
@@ -32,7 +32,7 @@ function renderCampaigns(list) {
       <p><strong>Como medir:</strong> ${escapeHtml(c.comoMedir)}</p>
       <p><strong>Canal:</strong> ${escapeHtml(c.canal)}</p>
       <p class="mkt-intel-disclaimer">${escapeHtml(c.disclaimer || MKT_DISCLAIMER)}</p>
-      <button type="button" class="btn-secondary mkt-intel-crm" data-sinal="${escapeHtml(c.sinal)}">Abrir fila do CRM</button>
+      <button type="button" class="btn-secondary mkt-intel-crm" data-sinal="${escapeHtml(c.sinal)}">Abrir Chamar de volta</button>
     </article>
   `).join("")
   el.querySelectorAll(".mkt-intel-crm").forEach((btn) => {

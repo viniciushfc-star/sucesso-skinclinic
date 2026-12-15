@@ -10,7 +10,7 @@ export const REGUA_PASSOS = [
   { id: "lembrete_1", label: "1ª confirmação (agenda)" },
   { id: "lembrete_2", label: "2ª confirmação (agenda)" },
   { id: "pos", label: "Pós-atendimento (humano clica)" },
-  { id: "fila", label: "Fila CRM (um clique)" },
+  { id: "fila", label: "Fila do Chamar de volta (um clique)" },
 ];
 
 export function payloadSilencio(clientId, { off = false, ate = null } = {}) {

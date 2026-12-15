@@ -70,7 +70,7 @@ export function payloadDesfecho({ clientId, sinal, desfecho, hoje } = {}) {
   return {
     client_id: clientId,
     event_type: CRM_EVENT_TYPE,
-    description: `CRM: ${d.label}${sinal ? ` (${sinal})` : ""}`,
+    description: `Chamar de volta: ${d.label}${sinal ? ` (${sinal})` : ""}`,
     event_date: day || undefined,
     metadata: { origem: "crm_fila", desfecho: d.id, sinal: sinal || "" },
   };

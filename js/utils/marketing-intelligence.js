@@ -50,10 +50,10 @@ const TEMPLATES = {
   },
   inativa: {
     objetivo: "Reabrir conversa com quem parou",
-    publico: "Sem visita no limiar configurado no CRM",
+    publico: "Sem visita no limiar configurado em Chamar de volta",
     metrica: "Respostas e, se fizer sentido, 1 horário",
     prazo: "30 dias",
-    risco: "Disparo em massa. A fila do CRM é um clique por pessoa.",
+    risco: "Disparo em massa. A fila do Chamar de volta é um clique por pessoa.",
   },
   fidelidade: {
     objetivo: "Reconhecer quem já completou o ciclo de visitas",
@@ -122,7 +122,7 @@ export function buildMarketingCampaigns({
       prazo: t.prazo,
       risco: agendaNota ? `${t.risco} ${agendaNota}` : t.risco,
       comoMedir: t.metrica,
-      canal: "WhatsApp só no clique na fila do CRM. Sem disparo da lista.",
+      canal: "WhatsApp só no clique na fila do Chamar de volta. Sem disparo da lista.",
       disclaimer: MKT_DISCLAIMER,
     };
   });

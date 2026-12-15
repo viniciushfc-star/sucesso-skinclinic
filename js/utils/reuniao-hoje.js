@@ -84,7 +84,7 @@ export function gargaloDoCiclo({
     return ponto({
       titulo: n(inativos) === 1 ? "1 pessoa sem retorno recente" : `${n(inativos)} pessoas sem retorno recente`,
       texto: "O gargalo é o ciclo depois da sessão. Mensagem só se você clicar.",
-      fonte: "CRM inativos ≥90 dias",
+      fonte: "Chamar de volta: sem visita há 90 dias ou mais",
       view: "chamar-de-volta",
       elo: "retorno",
     });

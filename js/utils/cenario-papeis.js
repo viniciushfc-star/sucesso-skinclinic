@@ -93,14 +93,14 @@ export function roteiroPilotoClinica() {
     {
       papel: "gestor",
       testes: [
-        "Vê financeiro e contador. Pode CRM e Copiloto.",
+        "Vê financeiro e contador. Pode Chamar de volta e Copiloto.",
         "Não precisa ser a dona para fechar o mês.",
       ],
     },
     {
       papel: "recepcao",
       testes: [
-        "Agenda, pacientes, CRM, WhatsApp no clique.",
+        "Agenda, pacientes, Chamar de volta, WhatsApp no clique.",
         "Não vê Financeiro, Copiloto, Procedimentos, Estoque.",
       ],
     },
@@ -108,7 +108,7 @@ export function roteiroPilotoClinica() {
       papel: "profissional",
       testes: [
         "Agenda, ficha, planos, estoque, procedimentos, IA auxiliar.",
-        "Não vê Financeiro, CRM em massa, Copiloto, WhatsApp API.",
+        "Não vê Financeiro, Chamar de volta em massa, Copiloto, WhatsApp API.",
       ],
     },
     {

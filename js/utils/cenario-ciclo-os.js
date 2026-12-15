@@ -69,7 +69,7 @@ export function roteiroHumanoCicloOs() {
       id: "h-espera-encaixe",
       ator: "clínica",
       titulo: "Chamar de volta: colocar na espera; na agenda Encaixar não manda WhatsApp",
-      como: "CRM → Lista de espera. Cancelar horário sugere aviso só no clique.",
+      como: "Chamar de volta → Lista de espera. Cancelar horário sugere aviso só no clique.",
     },
   ];
 }
