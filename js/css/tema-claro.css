@@ -1,7 +1,7 @@
 /**
  * Tema claro e suave (opção B) — app da clínica.
  * Carregado depois de style.css: menu claro com ícones de linha, item ativo em
- * teal clarinho, botões em pílula (principal em ameixa) e cartões mais arredondados.
+ * teal clarinho, botões em pílula (principal em verde-petróleo, visual Serena) e cartões de 14px.
  * Modo escuro (body.dark) continua como estava.
  */
 
@@ -13,7 +13,7 @@
 }
 
 /* ---------- Ícones de linha ---------- */
-.sc-ico { display: block; flex: 0 0 auto; }
+.sc-ico { display: inline-block; vertical-align: -0.2em; flex: 0 0 auto; }
 .sidebar .sidebar-icon { display: inline-flex; align-items: center; justify-content: center; width: 22px; font-size: 0; }
 .sidebar .sidebar-icon .sc-ico { width: 20px; height: 20px; }
 .sidebar-submenu .sidebar-subitem .sidebar-icon .sc-ico { width: 18px; height: 18px; }
@@ -61,11 +61,11 @@ body:has(.app-wrapper):not(.dark) .notif-bell { background: var(--sc-teal-soft);
 body:has(.app-wrapper):not(.dark) .notif-bell:hover { background: #d5ebeb; }
 body:has(.app-wrapper):not(.dark) .sidebar-open-mobile { background: var(--sc-teal-soft); color: var(--sc-teal-deep); border-radius: 12px; }
 
-/* ---------- Botões: pílula, mesma altura, principal em ameixa ---------- */
+/* ---------- Botões: pílula, mesma altura (44px de toque), principal em verde-petróleo ---------- */
 body:has(.app-wrapper) .btn-primary,
 body:has(.app-wrapper) .btn-secondary {
   border-radius: 999px;
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.5rem 1.15rem;
   font-weight: 600;
   display: inline-flex;
@@ -75,10 +75,10 @@ body:has(.app-wrapper) .btn-secondary {
   text-decoration: none;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
-body:has(.app-wrapper):not(.dark) .btn-primary { background: var(--sc-ameixa); color: #fff; border: none; }
-body:has(.app-wrapper):not(.dark) .btn-primary:hover { background: var(--sc-ameixa-escura); }
+body:has(.app-wrapper):not(.dark) .btn-primary { background: var(--sc-teal); color: #fff; border: none; }
+body:has(.app-wrapper):not(.dark) .btn-primary:hover { background: var(--sc-teal-deep); }
 body:has(.app-wrapper):not(.dark) .btn-secondary { background: #fff !important; color: var(--sc-ink) !important; border: 1px solid var(--sc-line-strong) !important; }
-body:has(.app-wrapper):not(.dark) .btn-secondary:hover { background: var(--sc-ameixa-clara) !important; }
+body:has(.app-wrapper):not(.dark) .btn-secondary:hover { background: var(--sc-teal-soft) !important; }
 body:has(.app-wrapper) .btn-primary.btn-sm,
 body:has(.app-wrapper) .btn-secondary.btn-sm { min-height: 32px; padding: 0.3rem 0.85rem; font-size: 0.88rem; }
 body:has(.app-wrapper) .btn-primary:disabled,
@@ -92,6 +92,13 @@ body:has(.app-wrapper):not(.dark) .cockpit-fechar-dia,
 body:has(.app-wrapper):not(.dark) .cockpit-reuniao { border-radius: var(--sc-radius); }
 body:has(.app-wrapper):not(.dark) .cockpit-row { border-radius: 12px; }
 body:has(.app-wrapper):not(.dark) .cockpit-tab { border-radius: 999px; }
+
+/* "Próximo passo" (bloco verde-petróleo do Hoje): botão principal branco, secundário com contorno branco. Vale também no escuro. */
+body:has(.app-wrapper) .cockpit-reuniao .cockpit-reuniao-acoes .btn-primary { background: #fff; color: #0f5c62; border: none; min-height: 44px; padding: 0 18px; }
+body:has(.app-wrapper) .cockpit-reuniao .cockpit-reuniao-acoes .btn-primary:hover { background: #e4f1f1; }
+body:has(.app-wrapper) .cockpit-reuniao .cockpit-reuniao-acoes .btn-secondary { background: transparent !important; color: #fff !important; border: 1px solid rgba(255, 255, 255, 0.7) !important; min-height: 44px; }
+body:has(.app-wrapper) .cockpit-reuniao .cockpit-reuniao-acoes .btn-secondary:hover { background: rgba(255, 255, 255, 0.12) !important; }
+
 
 /* Itens com submenu e rodapé alinhados como os demais (ícone, texto, seta no fim). */
 .sidebar:not(.sidebar-collapsed) .sidebar-item-parent .sidebar-label { flex: 1; text-align: left; }

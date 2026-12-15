@@ -1,6 +1,7 @@
 /* =========================
    IMPORTS
 ========================= */
+import { icone } from "../ui/icones.js";
 import { loginEmail, loginGoogle, registerEmail, authErrorMessage }
   from "../core/auth.js";
 
@@ -117,7 +118,7 @@ function bindPasswordToggles() {
       input.focus();
       btn.setAttribute("aria-label", t(isPassword ? "Ocultar senha" : "Mostrar senha"));
       btn.setAttribute("title", t(isPassword ? "Ocultar senha" : "Mostrar senha"));
-      btn.textContent = isPassword ? "🙈" : "👁";
+      btn.innerHTML = icone(isPassword ? "olho-fechado" : "olho", { tamanho: 20 });
     });
   });
 }
@@ -178,7 +179,7 @@ function bindLogin() {
       hideLoader();
     }
   });
-} // ✅ FECHAMENTO QUE FALTAVA
+}
 
 /* =========================
    CADASTRO

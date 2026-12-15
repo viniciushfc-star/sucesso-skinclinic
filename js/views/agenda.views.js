@@ -2,6 +2,7 @@
    IMPORTS
 ===================== */
 
+import { icone } from "../ui/icones.js"
 import { avisoConfiguracao, mensagemParaTela, mensagemDeErro } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js"
 import { openModal, closeModal, openConfirmModal, confirmar }
@@ -754,13 +755,13 @@ function htmlAcoesLembrete(a) {
   if (a.item_type === "event") return ""
   const r = rotuloLembrete(a)
   if (!r.enviar) {
-    return `<span class="agenda-lembrete-enviado" title="${escapeHtml(r.title)}">✓</span>`
+    return `<span class="agenda-lembrete-enviado" title="${escapeHtml(r.title)}" role="img" aria-label="${escapeHtml(r.title)}">${icone("check", { tamanho: 16 })}</span>`
   }
   const primeira = a.reminder_sent_at
     ? `<span class="agenda-lembrete-enviado" title="1ª tentativa enviada; ainda sem confirmação">1ª</span>`
     : ""
-  const glyph = r.n >= 2 ? "2ª" : "📋"
-  return `${primeira}<button type="button" class="btn-lembrete btn-icon-sm" data-id="${a.id}" data-tentativa="${r.n}" title="${escapeHtml(r.title)}">${glyph}</button>`
+  const glyph = r.n >= 2 ? "2ª" : icone("prancheta", { tamanho: 18 })
+  return `${primeira}<button type="button" class="btn-lembrete btn-icon-sm" data-id="${a.id}" data-tentativa="${r.n}" title="${escapeHtml(r.title)}" aria-label="${escapeHtml(r.title)}">${glyph}</button>`
 }
 
 /** Timeline: 6h–22h (horário comercial), blocos maiores estilo Google. */
@@ -828,8 +829,8 @@ function renderDayList(date, professionalId = null, weekItems = null) {
       </div>
       <div class="calendar-event-block-actions">
         ${htmlAcoesLembrete(a)}
-        ${!isEvent(a) ? `<button type="button" class="btn-email-lembrete btn-icon-sm" data-id="${a.id}" title="E-mail">✉️</button>` : ""}
-        ${!isEvent(a) ? `<button class="btn-whats btn-icon-sm" title="WhatsApp">📲</button>` : ""}
+        ${!isEvent(a) ? `<button type="button" class="btn-email-lembrete btn-icon-sm" data-id="${a.id}" title="E-mail" aria-label="Lembrete por e-mail">${icone("email", { tamanho: 18 })}</button>` : ""}
+        ${!isEvent(a) ? `<button type="button" class="btn-whats btn-icon-sm" title="WhatsApp" aria-label="Lembrete por WhatsApp">${icone("whatsapp", { tamanho: 18 })}</button>` : ""}
       </div>
     </div>`
         })
@@ -842,7 +843,7 @@ function renderDayList(date, professionalId = null, weekItems = null) {
         const t1 = `${String(fim.getHours()).padStart(2, "0")}:${String(fim.getMinutes()).padStart(2, "0")}`
         const manual = isBloqueioManual(b) && b.id
         const apagar = manual
-          ? `<div class="agenda-day-row-actions"><button type="button" class="btn-icon-sm btn-apagar-bloqueio" data-ext-id="${escapeHtml(b.id)}" title="Apagar bloqueio" aria-label="Apagar bloqueio">✕</button></div>`
+          ? `<div class="agenda-day-row-actions"><button type="button" class="btn-icon-sm btn-apagar-bloqueio" data-ext-id="${escapeHtml(b.id)}" title="Apagar bloqueio" aria-label="Apagar bloqueio">${icone("x", { tamanho: 16 })}</button></div>`
           : ""
         const title = manual ? "Bloqueio manual (outra plataforma)" : "Agenda pessoal — a clínica não vê o conteúdo"
         return `
@@ -901,7 +902,7 @@ async function renderAgendaAfazeres(date) {
       const statusLabel = a.status === "concluido" ? "Concluída" : a.status === "em_andamento" ? "Em andamento" : "Pendente"
       return `
         <div class="calendar-event calendar-event--afazer" data-afazer-id="${a.id}">
-          <div class="calendar-event-time calendar-event-time--afazer" aria-hidden="true">📌</div>
+          <div class="calendar-event-time calendar-event-time--afazer" aria-hidden="true">${icone("alfinete", { tamanho: 16 })}</div>
           <div class="calendar-event-name">
             ${escapeHtml(a.titulo || "Tarefa")}
             <span class="calendar-event-afazer-meta">Responsável: ${responsavelLabel} · ${statusLabel}</span>
@@ -1921,14 +1922,14 @@ async function openSlotPanel(id){
     ${seloSinal ? `<p class="agenda-panel__sinal ${seloSinal.classe}">${escapeHtml(seloSinal.texto)}</p>` : ""}
     ${proximaHtml}
     ${baixaRegistradaHtml}
-    ${clientId && !isEvent && !item.cancelled_at ? `<button type="button" class="btn-secondary agenda-panel__btn-foto" id="agendaPanelBtnFoto">📷 ${escapeHtml(t("Tirar foto"))}</button>` : ""}
+    ${clientId && !isEvent && !item.cancelled_at ? `<button type="button" class="btn-secondary agenda-panel__btn-foto" id="agendaPanelBtnFoto">${icone("camera")} ${escapeHtml(t("Tirar foto"))}</button>` : ""}
     ${protocolosDestaAgenda.length ? `<p class="agenda-panel__hint">Já há ${protocolosDestaAgenda.length} registro(s) de protocolo nesta sessão.</p>` : ""}
     <details class="agenda-panel__mais">
       <summary>Outras ações</summary>
       <p class="agenda-panel__hint">Anamnese e histórico completo: abra o perfil do cliente.</p>
       <button type="button" class="btn-secondary agenda-panel__btn-profile" id="agendaPanelBtnProfile">Abrir perfil do cliente (e Anamnese)</button>
       ${clientId ? `<button type="button" class="btn-secondary" id="agendaPanelBtnOrcamento">Orçamento</button>` : ""}
-      ${clientId && !isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnGravar">🎙 Gravar consulta</button>` : ""}
+      ${clientId && !isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnGravar">${icone("microfone")} Gravar consulta</button>` : ""}
       ${podeFinalizar && !finalizarEmDestaque ? btnFinalizar("btn-secondary agenda-panel__btn-finalizar") : ""}
       ${PAGAMENTO_APP_ENABLED && !temBaixa && !finalizarEmDestaque ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCobrancaApp">Cobrar pelo app</button>` : ""}
       ${podeCobrarSinal ? `<button type="button" class="btn-secondary" id="agendaPanelBtnSinal">${item.sinal_status === "pendente" || item.sinal_status === "atrasado" ? "Ver Pix do sinal" : "Cobrar sinal"}</button>` : ""}
@@ -2384,7 +2385,7 @@ async function openPassoFeito(item, { podeFinanceiro }) {
     </div>
     <label for="finObservacao">${escapeHtml(t("Observação"))}</label>
     <textarea id="finObservacao" rows="2" placeholder="${escapeHtml(t("Ex.: áreas, técnica, orientação dada"))}">${escapeHtml(rascunho?.observacao || "")}</textarea>
-    <button type="button" class="btn-secondary fin-foto" id="finFoto">📷 ${escapeHtml(t("Foto guiada"))}</button>
+    <button type="button" class="btn-secondary fin-foto" id="finFoto">${icone("camera")} ${escapeHtml(t("Foto guiada"))}</button>
     <details class="agenda-baixa-mais"${rascunho?.intercorrencia || rascunho?.protocoloId ? " open" : ""}>
       <summary>${escapeHtml(t("Mais opções"))}</summary>
       <label for="finIntercorrencia">${escapeHtml(t("Reação ou efeito adverso"))}</label>

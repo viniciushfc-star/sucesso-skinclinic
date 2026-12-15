@@ -1,3 +1,4 @@
+import { icone } from "./icones.js";
 import { userFacingError, mensagemDeErro } from "../core/errors.js";
 
 let container;
@@ -23,16 +24,16 @@ export function toast(
  t.className = `toast toast-${type}`;
 
  const icons = {
-  success:"✔",
-  error:"✖",
-  info:"ℹ"
+  success:icone("check", { tamanho: 18 }),
+  error:icone("alerta", { tamanho: 18 }),
+  info:icone("info", { tamanho: 18 })
  };
 
  const visivel = userFacingError(msg, String(msg ?? ""));
 
  t.innerHTML = `
   <span class="toast-icon">
-   ${icons[type] || "ℹ"}
+   ${icons[type] || icons.info}
   </span>
   <span></span>
  `;

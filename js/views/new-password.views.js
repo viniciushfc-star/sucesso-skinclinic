@@ -1,3 +1,4 @@
+import { icone } from "../ui/icones.js";
 import { updatePassword, authErrorMessage } from "../core/auth.js";
 import { supabase } from "../core/supabase.js";
 import { redirect } from "../core/base-path.js";
@@ -46,7 +47,7 @@ function showMessage(text, type = "error") {
       input.type = isPassword ? "text" : "password";
       btn.setAttribute("aria-label", isPassword ? "Ocultar senha" : "Mostrar senha");
       btn.setAttribute("title", isPassword ? "Ocultar senha" : "Mostrar senha");
-      btn.textContent = isPassword ? "🙈" : "👁";
+      btn.innerHTML = icone(isPassword ? "olho-fechado" : "olho", { tamanho: 20 });
     });
   });
 })();

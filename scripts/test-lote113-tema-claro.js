@@ -40,7 +40,7 @@ describe("Lote 113 tema claro", () => {
     assert.match(css, /:not\(\.dark\) \.sidebar \{\s*background: var\(--sc-paper\) !important;/);
     assert.match(css, /\.sidebar-item\.active,[\s\S]*background: var\(--sc-teal-soft\) !important;/);
     assert.match(css, /\.btn-primary,\s*body:has\(\.app-wrapper\) \.btn-secondary \{\s*border-radius: 999px;/);
-    assert.match(css, /:not\(\.dark\) \.btn-primary \{ background: var\(--sc-ameixa\)/);
+    assert.match(css, /:not\(\.dark\) \.btn-primary \{ background: var\(--sc-teal\)/);
     assert.ok(!/^body\.dark/m.test(css), "não mexe no modo escuro");
   });
 });

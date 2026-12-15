@@ -23,6 +23,7 @@ const ASSETS = [
   "/js/core/org.js",
   "/js/core/spa.js",
   "/js/core/bootstrap.js",
+  "/js/ui/icones.js",
   "/js/ui/toast.js",
   "/js/ui/modal.js",
   "/manifest.json"

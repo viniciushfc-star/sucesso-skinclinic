@@ -892,7 +892,7 @@ export async function renderFinanceiro(){
       if (topLucro.length === 0) {
         rankingLucroEl.innerHTML = `<h3 class="financeiro-ranking-lucro__title">O que mais traz lucro</h3><p class="financeiro-ranking-lucro__empty">Cadastre <strong>custo estimado de material</strong> nos procedimentos e vincule entradas ao procedimento para ver quais mais bancam a clínica.</p>`
       } else {
-        const medalhas = ["🥇", "🥈", "🥉", "4º", "5º"]
+        const medalhas = ["1º", "2º", "3º", "4º", "5º"]
         rankingLucroEl.innerHTML = `
           <h3 class="financeiro-ranking-lucro__title">O que mais traz lucro (margem R$)</h3>
           <p class="financeiro-ranking-lucro__hint">Procedimentos que mais contribuem para cobrir custos e gerar lucro.</p>
