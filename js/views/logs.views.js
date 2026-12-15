@@ -1,4 +1,6 @@
 import { icone } from "../ui/icones.js";
+import { vazioHtml, semResultadoHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 import { avisoConfiguracao } from "../core/errors.js";
 import { supabase } from "../core/supabase.js";
 import { withOrg, getActiveOrg } from "../core/org.js";
@@ -56,7 +58,7 @@ async function renderOpsSnapshot() {
             return `<li><span class="ops-error-status">${escapeOps(e.status)}</span> ${escapeOps(e.kind)} ${escapeOps(e.route || "")} <span class="ops-error-when">${escapeOps(when)}</span></li>`;
           })
           .join("")}</ul>`
-      : "<p class=\"ops-snapshot-empty\">Nenhum 5xx/webhook/job gravado para esta clínica.</p>";
+      : vazioHtml({ icone: "check", titulo: t("Nenhuma falha registrada"), texto: t("Quando o sistema, um aviso automático ou uma integração falhar nesta clínica, aparece aqui."), compacto: true });
     box.innerHTML = `
       <div class="ops-snapshot-card">
         <p class="ops-snapshot-ai"><strong>IA neste mês:</strong> US$ ${usd.toFixed(4)}${feats ? ` <span class="ops-snapshot-feats">(${feats})</span>` : ""}</p>
@@ -182,12 +184,21 @@ export async function renderLogs() {
       rows = rows.filter((l) => isAcaoOutros(l.action));
     }
 
+    // Filtro sem resultado: oferece limpar. Sem filtro: explica o que aparece aqui.
+    const filtrosUsados = [["logsFilterPeriod", filterPeriod], ["logsFilterType", filterType], ["logsFilterAck", filterAck]].filter(([, v]) => v !== "all").map(([id]) => id);
     const emptyMsg = rows.length === 0
-      ? (filterAck === "pending" ? "Nenhum item pendente de ok." : filterPeriod !== "all" ? "Nenhum registro no período." : "Nenhum registro de auditoria ainda.")
+      ? (filtrosUsados.length
+        ? semResultadoHtml({
+          titulo: filterAck === "pending" ? t("Nenhum item esperando o seu ok") : t("Nenhum registro com esses filtros"),
+          texto: filterAck === "pending" ? t("Tudo já foi conferido. Limpe os filtros para ver o histórico.") : undefined,
+          limpar: filtrosUsados,
+          rotuloLimpar: t("Limpar filtros"),
+        })
+        : vazioHtml({ icone: "documento", titulo: t("Nenhum registro ainda"), texto: t("Cada alteração feita na clínica (financeiro, pacientes, agenda, equipe) fica anotada aqui com quem fez e quando.") }))
       : null;
 
     listaLogs.innerHTML = emptyMsg
-      ? `<p class="logs-empty">${emptyMsg}</p>`
+      ? emptyMsg
       : rows.map((l) => {
           const userLabel = l.metadata?.completed_by_client
             ? "Cliente: " + escapeHtml(l.metadata?.client_name || l.record_id || "—") + " (completou cadastro)"

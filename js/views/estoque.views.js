@@ -23,7 +23,7 @@ import { getOrganizationProfile } from "../services/organization-profile.service
 import { fileFromClipboardEvent } from "../utils/cliente-cadastro.js"
 import { bindGestaoAbas } from "../utils/gestao-abas.js"
 import { normalizePosse, labelPosse, eRepresentacao } from "../utils/produto-posse.js"
-import { vazioHtml } from "../ui/estados.js"
+import { vazioHtml, semResultadoHtml } from "../ui/estados.js"
 import { t } from "../i18n/index.js"
 import { data as fmtData } from "../utils/formato.js"
 
@@ -175,6 +175,36 @@ function filtrarEstoque(q) {
     const okPosse = posseFiltro === "todos" || posse === posseFiltro
     el.classList.toggle("hidden", !(okNome && okPosse))
   })
+  avisarSemResultado(String(q || "").trim())
+}
+
+/** Em cada lista que tem produto mas a busca/filtro escondeu todos: "Nenhum resultado" + limpar. */
+function avisarSemResultado(termo) {
+  const listas = new Set()
+  document.querySelectorAll("[data-estoque-nome]").forEach((el) => el.parentElement && listas.add(el.parentElement))
+  const limpar = []
+  if (termo) limpar.push("estoqueBusca")
+  if (posseFiltro !== "todos") limpar.push("estoquePosseTodos")
+  for (const lista of listas) {
+    const algumVisivel = [...lista.querySelectorAll(":scope > [data-estoque-nome]")].some((el) => !el.classList.contains("hidden"))
+    let aviso = lista.querySelector(":scope > .estoque-sem-resultado")
+    if (algumVisivel || !limpar.length) {
+      aviso?.remove()
+      continue
+    }
+    if (!aviso) {
+      aviso = document.createElement("div")
+      aviso.className = "estoque-sem-resultado"
+      lista.appendChild(aviso)
+    }
+    aviso.innerHTML = semResultadoHtml({
+      termo,
+      limpar,
+      rotuloLimpar: limpar.length > 1 ? t("Limpar busca e filtro") : undefined,
+      cadastrar: lista.id === "estoqueCatalogoList" ? { alvo: "btnEstoqueCadastrarProduto", campo: "estoqueCatNome" } : null,
+      compacto: true,
+    })
+  }
 }
 
 async function renderCatalogo() {

@@ -1,5 +1,6 @@
 import { avisoConfiguracao } from "../core/errors.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js"
+import { t } from "../i18n/index.js"
 import { getTeam } from "../services/user.service.js"
 import { createInvite } from "../services/invite.service.js"
 import { getOrganizationProfile } from "../services/organization-profile.service.js"
@@ -306,7 +307,7 @@ async function renderTeamDesempenho() {
     })
     listEl.innerHTML =
       rows.length === 0
-        ? "<p class=\"view-hint\">Nenhum membro na equipe.</p>"
+        ? vazioHtml({ icone: "equipe", titulo: t("Ninguém na equipe ainda"), texto: t("Cadastre as profissionais para ver faturamento e tarefas de cada uma."), acao: { rotulo: t("Cadastrar profissional"), alvo: "btnInvite" }, compacto: true })
         : `<table class="table-team-desempenho"><thead><tr><th>Profissional</th><th>Faturamento (30 dias)</th><th>Tarefas concluídas</th></tr></thead><tbody>${rows.join("")}</tbody></table>`
   } catch (e) {
     console.error("[TEAM] desempenho", e)
@@ -654,7 +655,7 @@ async function renderTeamPaymentIfMaster() {
       profissional: "Profissional",
     }
     if (!members || members.length === 0) {
-      listEl.innerHTML = "<p class=\"team-payment-empty\">Nenhum membro na organização.</p>"
+      listEl.innerHTML = vazioHtml({ icone: "equipe", titulo: t("Ninguém na equipe ainda"), texto: t("Cadastre a profissional para definir como ela recebe (fixo, comissão ou diária)."), acao: { rotulo: t("Cadastrar profissional"), alvo: "btnInvite" }, compacto: true })
     } else {
       listEl.innerHTML = members.map((m) => {
         const pm = modelByUser[m.user_id]
@@ -900,7 +901,7 @@ async function renderIndiceCuidado() {
   try {
     const items = await getIndiceCuidado()
     if (!items || items.length === 0) {
-      listEl.innerHTML = "<p class=\"team-indice-empty\">Nenhuma avaliação de produto ainda. As avaliações feitas em <strong>Estoque</strong> aparecem aqui.</p>"
+      listEl.innerHTML = vazioHtml({ icone: "caixa", titulo: t("Nenhuma avaliação de produto ainda"), texto: t("As avaliações feitas no Estoque aparecem aqui."), acao: { rotulo: t("Abrir estoque"), view: "estoque" }, compacto: true })
       return
     }
     listEl.innerHTML = `

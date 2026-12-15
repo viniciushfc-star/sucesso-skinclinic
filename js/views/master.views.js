@@ -1,4 +1,6 @@
 import { mensagemDeErro } from "../core/errors.js"
+import { vazioHtml } from "../ui/estados.js"
+import { t } from "../i18n/index.js"
 import { getRole } from "../services/permissions.service.js"
 import { supabase } from "../core/supabase.js"
 import { withOrg, getActiveOrg } from "../core/org.js"
@@ -78,7 +80,7 @@ async function renderConvites() {
       box.appendChild(li)
     })
     if ((data || []).length === 0) {
-      box.innerHTML = "<li class=\"master-convites-empty\">Nenhum convite pendente.</li>"
+      box.innerHTML = `<li class="master-convites-empty">${vazioHtml({ icone: "check", titulo: t("Nenhum convite esperando aprovação"), texto: t("Quando alguém pedir para entrar na clínica, o pedido aparece aqui para você aprovar."), compacto: true })}</li>`
     }
   } catch (_) {
     box.innerHTML = "<li class=\"master-convites-empty\">Erro ao carregar.</li>"

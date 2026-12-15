@@ -334,7 +334,7 @@ export async function renderNotificacoes(){
 
   lista.innerHTML =
    data.length===0
-    ? "<p>Nenhuma notificação</p>"
+    ? vazioHtml({ icone: "sino", titulo: "Tudo em dia", texto: "Quando aparecer um número no sino, vale a pena abrir." })
     : `
       <button
        id="btnLimpar"

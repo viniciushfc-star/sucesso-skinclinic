@@ -1,4 +1,6 @@
 import { mensagemDeErro } from "../core/errors.js";
+import { vazioHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 /**
  * Robô de atendimento no WhatsApp: ligar, ver as conversas, assumir/devolver,
  * e revisar o que ele aprendeu com a atendente (voz da clínica e exemplos).
@@ -79,7 +81,7 @@ function desenhar() {
                   <span class="wa-selo wa-selo--${r.tipo}">${esc(r.texto)}</span> <small>${esc(quando(v.ultima_msg_em))}</small></li>`;
               })
               .join("")
-          : '<li class="view-hint">Nenhuma conversa ainda.</li>'
+          : `<li>${vazioHtml({ icone: "lista", titulo: t("Nenhuma conversa ainda"), texto: t("Quando uma paciente escrever no WhatsApp da clínica, a conversa com o robô aparece aqui."), compacto: true })}</li>`
       }</ul>
       <div id="roboConversa"></div>
     </section>
@@ -164,7 +166,9 @@ async function listarExemplos(status) {
     return;
   }
   if (!r.exemplos.length) {
-    el.innerHTML = `<p class="view-hint">${status === "pendente" ? "Nada para revisar." : "Nenhum exemplo aprovado ainda."}</p>`;
+    el.innerHTML = status === "pendente"
+      ? vazioHtml({ icone: "check", titulo: t("Nada para revisar"), texto: t("As respostas novas do robô que precisam do seu ok aparecem aqui."), compacto: true })
+      : vazioHtml({ icone: "lista", titulo: t("Nenhum exemplo aprovado ainda"), texto: t("Aprove respostas na aba de revisão para o robô aprender o jeito da clínica."), compacto: true });
     return;
   }
   el.innerHTML = r.exemplos
