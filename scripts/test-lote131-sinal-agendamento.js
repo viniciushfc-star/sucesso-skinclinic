@@ -232,6 +232,13 @@ describe("Sinal — pagamento e prazo", () => {
   });
 });
 
+/** Próxima terça com pelo menos 7 dias de folga (a data fixa 2026-12-15 virou passado). */
+function proximaTercaComFolga() {
+  const d = new Date(Date.now() + 7 * 86400000);
+  while (d.getUTCDay() !== 2) d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 describe("Sinal — robô do WhatsApp", () => {
   it("agenda e manda o Pix numa mensagem à parte; a IA não escreve valor nem código", async () => {
     const b = cenario();
@@ -242,7 +249,7 @@ describe("Sinal — robô do WhatsApp", () => {
     };
     const r = await executarAcao(b, {
       orgId: ORG,
-      acao: { tipo: "agendar", procedimento: "Limpeza de pele", data: "2026-12-15", hora: "14:00", nome: "Ana Souza" },
+      acao: { tipo: "agendar", procedimento: "Limpeza de pele", data: proximaTercaComFolga(), hora: "14:00", nome: "Ana Souza" },
       telefone: "5511999990000",
       procedimentos: [{ id: "proc_1", name: "Limpeza de pele", duration_minutes: 60, valor_cobrado: 200 }],
     });

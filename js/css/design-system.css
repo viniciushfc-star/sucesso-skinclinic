@@ -39,7 +39,7 @@
   --sc-focus: #0f5c62;
   --sc-focus-ring: 0 0 0 3px rgba(15, 92, 98, 0.22);
   --sc-blue: #0f5c62;
-  --sc-violet: #5c5270;
+  --sc-violet: #0f5c62; /* Serena: um tom de destaque só (era ameixa #5c5270) */
   --sc-blue-soft: #7d9b9e;
   --sc-muted: var(--sc-ink-muted);
 }

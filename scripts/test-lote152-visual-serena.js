@@ -142,3 +142,13 @@ describe("lote152 — acabamento Serena", () => {
     assert.match(sw, /"\/js\/ui\/icones\.js"/);
   });
 });
+
+describe("Lote 152 — um tom de destaque só", () => {
+  it("as cores antigas de ameixa agora são o verde-petróleo", () => {
+    const ds = readFileSync(join(ROOT, "js/css/design-system.css"), "utf8");
+    const tc = readFileSync(join(ROOT, "js/css/tema-claro.css"), "utf8");
+    assert.match(ds, /--sc-violet: #0f5c62;/);
+    assert.match(tc, /--sc-ameixa: #0f5c62;/);
+    assert.doesNotMatch(ds + tc, /#5c5270;/);
+  });
+});

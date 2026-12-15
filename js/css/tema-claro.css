@@ -7,9 +7,9 @@
 
 :root {
   --sc-radius: 14px;
-  --sc-ameixa: #5c5270;
-  --sc-ameixa-escura: #4a4160;
-  --sc-ameixa-clara: #ece8f1;
+  --sc-ameixa: #0f5c62; /* Serena: era #5c5270 */
+  --sc-ameixa-escura: #0a4247;
+  --sc-ameixa-clara: #e4f1f1;
 }
 
 /* ---------- Ícones de linha ---------- */
