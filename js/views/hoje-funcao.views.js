@@ -132,6 +132,7 @@ function htmlPainel({ snap, setup, agenda, podeVerFinanceiro }) {
     oportunidades: snap?.oportunidades,
     proximoPasso: proximo,
     podeVerFinanceiro,
+    pixPendentes: snap?.pixPendentes,
   })
   const prox = proximosHorarios(agenda?.appointments)
 
@@ -148,7 +149,11 @@ function htmlPainel({ snap, setup, agenda, podeVerFinanceiro }) {
   const listaCartoes = cartoes.length
     ? cartoes
         .map((c) => {
-          const alvo = c.id === "confirmar-amanha" ? ` data-hoje-acao="amanha"` : ` data-view="${esc(c.view)}"${dataAttrs(c.data)}`
+          const alvo = c.id === "confirmar-amanha"
+            ? ` data-hoje-acao="amanha"`
+            : c.hojeAcao
+              ? ` data-hoje-acao="${esc(c.hojeAcao)}"${dataAttrs(c.data)}`
+              : ` data-view="${esc(c.view)}"${dataAttrs(c.data)}`
           return `<li><button type="button" class="hoje-cartao"${alvo}>
             <span class="hoje-cartao-ico">${icone(c.icone, { tamanho: 20 })}</span>
             <span class="hoje-cartao-txt"><span class="hoje-cartao-titulo">${esc(tr(c.titulo))}</span><span class="hoje-cartao-acao">${esc(tr(c.acao))}</span></span>

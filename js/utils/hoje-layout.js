@@ -110,6 +110,37 @@ export function numerosDoPainel(kpis = {}, { podeVerFinanceiro = false } = {}) {
   return lista;
 }
 
+/** Pix de sinal esperando pagamento: quantos, quanto e o primeiro (para abrir na agenda). */
+export function resumoPixPendentes(linhas = []) {
+  const lista = (Array.isArray(linhas) ? linhas : []).filter(
+    (a) => a && (a.sinal_status === "pendente" || a.sinal_status === "atrasado") && !a.cancelled_at
+  );
+  const valor = Math.round(lista.reduce((s, a) => s + (Number(a.sinal_valor) || 0), 0) * 100) / 100;
+  const primeiro = lista[0] ? { id: lista[0].id, data: String(lista[0].data || "").slice(0, 10) } : null;
+  return { n: lista.length, valor, primeiro };
+}
+
+const reais = (v) => `R$ ${(Number(v) || 0).toFixed(2).replace(".", ",").replace(/\B(?=(\d{3})+(?!\d))/g, ".")}`;
+
+/** Cartão "N Pix esperando pagamento — R$ X". Valor só para quem vê o financeiro. null quando N = 0. */
+export function cartaoPixPendente(pix, { podeVerFinanceiro = false } = {}) {
+  const n = Number(pix?.n) || 0;
+  if (n <= 0) return null;
+  const base = `${n} Pix esperando pagamento`;
+  const titulo = podeVerFinanceiro && Number(pix.valor) > 0 ? `${base} — ${reais(pix.valor)}` : base;
+  const p = pix.primeiro || {};
+  return {
+    id: "pix-pendente",
+    titulo,
+    acao: n === 1 ? "Ver o horário" : "Ver na agenda",
+    icone: "dinheiro",
+    view: "agenda",
+    hojeAcao: "abrir",
+    // Um só: abre o horário (com "Ver Pix do sinal"). Vários: a agenda no dia do primeiro.
+    data: { id: n === 1 ? p.id || "" : "", data: p.data || "" },
+  };
+}
+
 /** Ícone de linha de cada tema do cockpit (nomes de js/ui/icones.js). */
 const ICONE_DO_TEMA = Object.freeze({
   atraso: "relogio",
@@ -141,9 +172,11 @@ export function cartoesPrecisaDeVoce({
   oportunidades = [],
   proximoPasso = null,
   podeVerFinanceiro = false,
+  pixPendentes = null,
   limite = 6,
 } = {}) {
   const cartoes = [];
+  const pix = cartaoPixPendente(pixPendentes, { podeVerFinanceiro });
   const n = (lembretesAmanha || []).length;
   if (n > 0) {
     cartoes.push({
@@ -155,6 +188,7 @@ export function cartoesPrecisaDeVoce({
       data: { agendaAmanha: "1" },
     });
   }
+  if (pix) cartoes.push(pix);
   if (proximoPasso && proximoPasso.view) {
     cartoes.push({
       id: "primeiro-dia",
