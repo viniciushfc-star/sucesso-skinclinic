@@ -1,0 +1,2 @@
+data;clinica;quem (funcao);tela;o que aconteceu;o que a pessoa disse;gravidade (alta/media/baixa);vezes que apareceu;status (aberto/corrigido/nao vai corrigir);observacao
+2026-12-20;Exemplo;Recepcao;Novo agendamento;Nao achou onde escolher a sala;"Cade a sala?";media;1;aberto;apagar esta linha de exemplo
