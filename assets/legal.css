@@ -1,0 +1,23 @@
+/* Páginas legais (termos.html, privacidade.html) — visual Serena */
+body.legal-page { margin: 0; background: #F4EFE8; color: #1f2a2b; font: 16px/1.65 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: auto; }
+.legal-wrap { max-width: 46rem; margin: 0 auto; padding: 2rem 1.25rem 4rem; }
+.legal-card { background: #FFFCF8; border: 1px solid #e8dfd3; border-radius: 16px; padding: 2rem 1.5rem; }
+.legal-topo { display: flex; justify-content: space-between; align-items: center; gap: 1rem; margin-bottom: 1.25rem; font-size: .9rem; }
+.legal-topo a { color: #0F5C62; text-decoration: none; font-weight: 600; }
+.legal-page h1 { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-size: 1.75rem; line-height: 1.25; margin: 0 0 .35rem; color: #0F5C62; }
+.legal-page h2 { font-family: "Plus Jakarta Sans", Inter, system-ui, sans-serif; font-size: 1.15rem; margin: 2rem 0 .5rem; color: #0F5C62; }
+.legal-page h3 { font-size: 1rem; margin: 1.25rem 0 .35rem; }
+.legal-page p, .legal-page li { margin: .5rem 0; }
+.legal-page ul { padding-left: 1.25rem; }
+.legal-meta { color: #5b6b6c; font-size: .9rem; margin: 0 0 1.5rem; }
+.legal-resumo { background: #e9f2f1; border-radius: 12px; padding: 1rem 1.25rem; margin: 1.25rem 0; }
+.legal-resumo p { margin: .35rem 0; }
+.legal-page table { width: 100%; border-collapse: collapse; font-size: .92rem; margin: .75rem 0; }
+.legal-page th, .legal-page td { text-align: left; vertical-align: top; padding: .55rem .5rem; border-bottom: 1px solid #e8dfd3; }
+.legal-page th { color: #0F5C62; font-weight: 600; }
+.legal-tabela { overflow-x: auto; }
+.preencher { background: #fff3c4; border-radius: 4px; padding: 0 .2rem; }
+.legal-rodape { text-align: center; color: #5b6b6c; font-size: .85rem; margin-top: 1.5rem; }
+.legal-rodape a { color: #0F5C62; }
+@media (max-width: 480px) { .legal-card { padding: 1.5rem 1rem; } .legal-page h1 { font-size: 1.45rem; } }
+@media print { body.legal-page { background: #fff; } .legal-card { border: 0; padding: 0; } .legal-topo { display: none; } .preencher { background: none; } }
