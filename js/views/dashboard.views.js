@@ -35,6 +35,7 @@ import { getSetupProgress } from "../services/setup-progress.service.js"
 import { proximoPassoSetup } from "../utils/golden-flow.js"
 import { navigate } from "../core/spa.js"
 import { data as fmtData, hora as fmtHora } from "../utils/formato.js"
+import { renderHojeFuncao, mostrarCarregandoHoje } from "./hoje-funcao.views.js"
 // Chart.js 3: aguardar window.Chart (script pode carregar após o módulo)
 async function waitForChart(retries = 25) {
   for (let i = 0; i < retries; i++) {
@@ -127,6 +128,11 @@ async function loadAndRender() {
       })
       .catch(avisar("Agenda hoje")),
   ])
+  // Layout por função (painel / lista / linha do tempo): usa o que as seções acima já trouxeram.
+  mostrarCarregandoHoje()
+  const funcaoP = secoes
+    .then(([snap, setup, , agenda]) => renderHojeFuncao({ snap, setup, agenda, recarregar: loadAndRender }))
+    .catch(avisar("Hoje por função"))
   const faturamentoP = canSeeSaldo ? getFaturamentoPorDia(startDate, endDate).catch(() => []) : Promise.resolve([])
 
   let m = { clientes: 0, agendamentosHoje: 0, meusAtendimentosHoje: 0, faturamentoMes: 0 }
@@ -201,6 +207,7 @@ async function loadAndRender() {
     console.warn("[DASHBOARD] Gráfico:", e)
   }
   await secoes
+  await funcaoP
 }
 
 async function renderCharts(m, faturamentoPorDia = []) {
@@ -464,10 +471,12 @@ async function renderAgendaHoje() {
     }
 
     /* Links data-view (Agenda, Procedimentos) são tratados pelo SPA (bindMenu com delegação) */
+    return { appointments: appointments || [], procedures: procedures || [] }
   } catch (err) {
     console.warn("[DASHBOARD] Agendamentos de hoje:", err)
     listEl.innerHTML = "<p class=\"dashboard-agenda-hoje-empty\">Erro ao carregar. Tente novamente.</p>"
     if (previstoEl) previstoEl.innerHTML = ""
+    return null
   }
 }
 
@@ -539,7 +548,7 @@ async function renderCockpit() {
   const kpisEl = document.getElementById("cockpitKpis")
   const atencaoEl = document.getElementById("cockpitAtencaoList")
   const oportEl = document.getElementById("cockpitOportunidadesList")
-  if (!kpisEl && !atencaoEl) return
+  if (!kpisEl && !atencaoEl) return null
 
   const snap = await getCockpitSnapshot()
   const k = snap.kpis
@@ -597,6 +606,7 @@ async function renderCockpit() {
       ? rows.join("")
       : `<p class="cockpit-empty">Sem lista de espera nem radar de retorno agora. Horários vagos estão na <a href="#" data-view="agenda">Agenda</a>.</p>`
   }
+  return snap
 }
 
 /**
@@ -797,14 +807,14 @@ function escapeHtml(s) {
 
 async function renderSetupProgress() {
   const el = document.getElementById("setupProgressBar")
-  if (!el) return
+  if (!el) return null
   const p = await getSetupProgress()
   const faltaAha = p.pct >= 100 && !p.aha
   if (p.pct >= 100 && p.aha) {
     el.classList.add("hidden")
     el.hidden = true
     el.innerHTML = ""
-    return
+    return p
   }
   el.hidden = false
   el.classList.remove("hidden")
@@ -836,4 +846,5 @@ async function renderSetupProgress() {
     </details>
     ${ahaHtml}
   `
+  return p
 }

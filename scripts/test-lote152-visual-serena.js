@@ -134,7 +134,7 @@ describe("lote152 — acabamento Serena", () => {
   });
 
   it("?v= do CSS atualizado e icones.js no cache do service worker", () => {
-    assert.match(ler("dashboard.html"), /style\.css\?v=serena-1/);
+    assert.match(ler("dashboard.html"), /style\.css\?v=(serena-1|hoje-funcao-1)/);
     assert.match(ler("dashboard.html"), /tema-claro\.css\?v=serena-1/);
     assert.match(style, /@import url\('\.\/design-system\.css\?v=serena-1'\)/);
     const sw = ler("sw.js");

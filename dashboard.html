@@ -15,7 +15,7 @@
  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
 </script>
 
-<link rel="stylesheet" href="./js/css/style.css?v=serena-1">
+<link rel="stylesheet" href="./js/css/style.css?v=hoje-funcao-1">
 <link rel="stylesheet" href="./js/css/tema-claro.css?v=serena-1">
 
 <!-- Chart.js 3 (UMD completo: line, scales) para gráficos do dashboard -->
@@ -183,12 +183,13 @@
       <!-- Todas as views com class="view" para o SPA mostrar só uma por vez -->
 
       <section id="view-dashboard" class="view">
+        <!-- Hoje por função: painel (dona/gestora), lista do que fazer (recepção) ou linha do tempo (profissional). js/views/hoje-funcao.views.js -->
+        <div id="hojeFuncao" class="hoje-funcao" aria-live="polite"></div>
+        <!-- Tudo o que a tela Hoje já tinha continua aqui, recolhido. -->
+        <details class="hoje-mais" id="hojeMaisDoDia">
+          <summary>Mais do dia</summary>
+          <p class="hoje-mais-dica">O próximo passo do dia, primeiro dia, agenda completa com sala de espera, avisos, oportunidades, fechar o dia, análise e números do período.</p>
         <div id="setupProgressBar" class="setup-progress hidden" hidden></div>
-        <div class="cockpit-head">
-          <p class="cockpit-kicker">Hoje na clínica</p>
-          <h2 class="cockpit-title">O que precisa da sua atenção agora?</h2>
-          <p class="cockpit-lead">O próximo passo do dia.</p>
-        </div>
         <p class="cockpit-atalho-mes hidden" id="hojeVerMesWrap" hidden>
           <a href="#" class="btn-secondary btn-sm" id="btnHojeVerMes" data-view="financeiro" data-financeiro-tab="visao-geral">Ver o mês</a>
         </p>
@@ -266,6 +267,7 @@
           <h3 class="dashboard-protocolos-dia-title">Protocolos aplicados hoje</h3>
           <div id="dashboardProtocolosDiaList" class="dashboard-protocolos-dia-list"></div>
         </div>
+        </details>
         </details>
       </section>
 
