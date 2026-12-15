@@ -193,6 +193,28 @@ export async function listAppointmentsByDate(date, professionalId = null) {
 }
 
 /**
+ * Pix de sinal esperando pagamento (pendente ou atrasado), de hoje em diante.
+ * Consulta leve para a tela Hoje: poucas colunas, filtrada por org e status.
+ * Sem a coluna (SQL do sinal não aplicado): lista vazia.
+ */
+export async function listSinaisPixPendentes(desde) {
+  const orgId = getActiveOrg();
+  if (!orgId) return [];
+  const { data, error } = await supabase
+    .from("agenda")
+    .select("id, data, hora, sinal_valor, sinal_status")
+    .eq("org_id", orgId)
+    .in("sinal_status", ["pendente", "atrasado"])
+    .is("cancelled_at", null)
+    .gte("data", desde)
+    .order("data")
+    .order("hora")
+    .limit(200);
+  if (error) return [];
+  return data ?? [];
+}
+
+/**
  * Agendamentos num intervalo de datas (grade da semana).
  */
 export async function listAppointmentsByRange(startDate, endDate, professionalId = null) {

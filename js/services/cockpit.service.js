@@ -3,7 +3,7 @@
  * Falha de tabela/permissão vira lista vazia — o dia continua.
  */
 
-import { listAppointmentsByDate } from "./appointments.service.js";
+import { listAppointmentsByDate, listSinaisPixPendentes } from "./appointments.service.js";
 import { listProcedures } from "./procedimentos.service.js";
 import { listInactiveClients, getRadarRetorno } from "./crm.service.js";
 import { listWaitlist } from "./waitlist.service.js";
@@ -26,6 +26,7 @@ import { dataOntemIso, linhasMudancaVsOntem } from "../utils/mudanca-ontem.js";
 import { explicarVariacao, somaConsumoNoDia } from "../utils/ia-executive.js";
 import { montarReuniaoHoje } from "../utils/reuniao-hoje.js";
 import { amanhaIso, pendentesLembrete, montarFecharDia } from "../utils/fechar-dia.js";
+import { resumoPixPendentes } from "../utils/hoje-layout.js";
 
 export { statusAgendaItem, horaAgenda };
 
@@ -82,7 +83,7 @@ export async function getCockpitSnapshot() {
   const now = hhmmNow();
 
   const amanha = amanhaIso(hoje);
-  const [appointments, appointmentsOntem, appointmentsAmanha, entradasHoje, entradasOntem, consumos, procedures, inativos, espera, analises, contas, radar, margem, contratos, recados, pendEstoque, receberVencidas] = await Promise.all([
+  const [appointments, appointmentsOntem, appointmentsAmanha, entradasHoje, entradasOntem, consumos, procedures, inativos, espera, analises, contas, radar, margem, contratos, recados, pendEstoque, receberVencidas, sinaisPix] = await Promise.all([
     soft(() => listAppointmentsByDate(hoje)),
     soft(() => listAppointmentsByDate(ontem)),
     soft(() => listAppointmentsByDate(amanha)),
@@ -100,6 +101,8 @@ export async function getCockpitSnapshot() {
     soft(() => listRecadosPortalRecentes(72)),
     soft(() => listPendenciasEstoque()),
     soft(() => listParcelasVencidas(hoje)),
+    // Pix de sinal esperando pagamento: única consulta nova da tela Hoje, em paralelo com as outras.
+    soft(() => listSinaisPixPendentes(hoje)),
   ]);
 
   const procMap = (procedures || []).reduce((acc, p) => {
@@ -210,6 +213,7 @@ export async function getCockpitSnapshot() {
     agenda: itens,
     // Recados do portal (já buscados acima): a lista da recepção mostra "Responder mensagens".
     recadosPortal: (recados || []).length,
+    pixPendentes: resumoPixPendentes(sinaisPix),
     atencao,
     oportunidades,
     lucroHora,
