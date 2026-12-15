@@ -1,6 +1,9 @@
 /* Tela "clientes": carregada só quando a tela abre (js/core/spa.js → carregarCssDaTela). Blocos movidos inteiros de style.css, na mesma ordem. */
 
 .view-clientes-actions{ display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center; }
+.clientes-link-cadastro{ margin:0 0 1rem; display:grid; gap:0.5rem; max-width:40rem; }
+.clientes-link-cadastro input{ width:100%; }
+.clientes-link-cadastro-botoes{ display:flex; gap:0.5rem; flex-wrap:wrap; }
 
 .view-clientes-toolbar{
  display:flex;

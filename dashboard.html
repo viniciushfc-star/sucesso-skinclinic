@@ -632,6 +632,16 @@
           <div class="view-clientes-actions">
             <button type="button" id="btnNovoCliente" class="btn-primary">Novo paciente</button>
             <button type="button" id="btnTragaLista" class="btn-secondary" title="Planilha, CSV ou cole do Excel. Prévia antes de gravar.">Importar pacientes</button>
+            <button type="button" id="btnLinkCadastroClientes" class="btn-secondary" aria-expanded="false" aria-controls="clientesLinkCadastro">Link de cadastro</button>
+          </div>
+        </div>
+        <div id="clientesLinkCadastro" class="clientes-link-cadastro hidden">
+          <p class="view-hint">Mande para quem ainda não é paciente. A pessoa preenche os próprios dados e aceita a LGPD; o cadastro entra aqui como "Pré-cadastro" e você aprova na ficha.</p>
+          <label for="clientesLinkCadastroUrl" class="sr-only">Link de cadastro</label>
+          <input type="text" id="clientesLinkCadastroUrl" readonly>
+          <div class="clientes-link-cadastro-botoes">
+            <button type="button" class="btn-primary" id="btnCopiarCadastroClientes">Copiar link</button>
+            <button type="button" class="btn-secondary" id="btnWhatsCadastroClientes">Mandar no WhatsApp</button>
           </div>
         </div>
         <div class="view-clientes-toolbar">

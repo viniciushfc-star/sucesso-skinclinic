@@ -32,7 +32,7 @@ import {
   photoFileFromCadastro,
 } from "../utils/cliente-cadastro.js";
 import { bindCpfMask, bindPhoneMask } from "../utils/input-masks.js";
-import { cadastroNovoNaoVisto } from "../utils/cadastro-publico.js";
+import { cadastroNovoNaoVisto, linkCadastro, textoWhatsCadastro } from "../utils/cadastro-publico.js";
 import {
   htmlCheckLinkPortalCadastro,
   querLinkPortalNoCadastro,
@@ -70,6 +70,36 @@ export async function init() {
     sessionStorage.removeItem("clientesAbrirNovo");
     if (canEdit) openCreateModal();
   }
+}
+
+/** Link para quem ainda não é paciente se cadastrar sozinha (o mesmo de Configurações). */
+function bindLinkCadastroClientes() {
+  const btn = document.getElementById("btnLinkCadastroClientes");
+  const painel = document.getElementById("clientesLinkCadastro");
+  const input = document.getElementById("clientesLinkCadastroUrl");
+  const orgId = getActiveOrg();
+  if (!btn || !painel || !input || !orgId) return;
+  const url = linkCadastro(window.location.origin, orgId);
+  input.value = url;
+  btn.onclick = () => {
+    const abrir = painel.classList.contains("hidden");
+    painel.classList.toggle("hidden", !abrir);
+    btn.setAttribute("aria-expanded", abrir ? "true" : "false");
+  };
+  document.getElementById("btnCopiarCadastroClientes").onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast("Link de cadastro copiado.");
+    } catch (_) {
+      input.select();
+      toast("Selecione o link e copie.");
+    }
+  };
+  document.getElementById("btnWhatsCadastroClientes").onclick = () => {
+    const clinica = document.getElementById("mainHeaderTitle")?.textContent?.trim() || "";
+    const t = textoWhatsCadastro(url, clinica);
+    window.open(`https://wa.me/?text=${encodeURIComponent(t)}`, "_blank", "noopener");
+  };
 }
 
 function bindImportClientes() {
@@ -242,6 +272,7 @@ function bindUI() {
   if (filterState) filterState.addEventListener("change", loadClientes);
 
   bindImportClientes();
+  bindLinkCadastroClientes();
 
   const btnModelo = document.getElementById("btnModeloClientes");
   if (btnModelo) {
