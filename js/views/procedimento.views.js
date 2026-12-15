@@ -6,7 +6,7 @@ import { icone } from "../ui/icones.js";
 import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { recursoDisponivel } from "../core/regiao.js";
 import { t as tr } from "../i18n/index.js";
-import { carregandoHtml, vazioHtml } from "../ui/estados.js";
+import { carregandoHtml, vazioHtml, semResultadoHtml } from "../ui/estados.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { toast, toastErro } from "../ui/toast.js";
 import {
@@ -551,7 +551,7 @@ async function runRelatorioProcedimentosRealizados() {
     const rows = await getProcedimentosRealizadosPorPeriodo(start, end, { professionalId });
     relatorioProcedimentosRealizadosCache = rows;
     if (!rows || rows.length === 0) {
-      tableEl.innerHTML = "<p class=\"procedimento-relatorio-empty\">Nenhum procedimento realizado no período (agenda com procedure_id preenchido).</p>";
+      tableEl.innerHTML = vazioHtml({ icone: "agenda", titulo: tr("Nenhum procedimento feito neste período"), texto: tr("Só entram atendimentos da agenda com o procedimento escolhido. Tente um período maior ou outra profissional."), compacto: true });
       return;
     }
     tableEl.innerHTML = `
@@ -654,6 +654,7 @@ export async function renderProcedimentos() {
     const valorFilter = (document.getElementById("procFilterValor") && document.getElementById("procFilterValor").value) || "";
     const sortBy = (document.getElementById("procFilterSort") && document.getElementById("procFilterSort").value) || "name";
 
+    const totalSemFiltro = data.length;
     if (catFilter) data = data.filter((p) => p.category_id === catFilter);
     if (statusFilter === "active") data = data.filter((p) => p.active);
     if (statusFilter === "inactive") data = data.filter((p) => !p.active);
@@ -677,6 +678,12 @@ export async function renderProcedimentos() {
     if (!data || data.length === 0) {
       const lucroElEmpty = document.getElementById("procLucroHora");
       if (lucroElEmpty) lucroElEmpty.textContent = "Lucro/hora não informado — falta preço ou duração.";
+      // Tem procedimento, mas o filtro escondeu todos: oferece limpar o filtro.
+      const filtrosUsados = ["procFilterCategory", "procFilterStatus", "procFilterValor"].filter((id) => document.getElementById(id)?.value);
+      if (totalSemFiltro > 0 && filtrosUsados.length) {
+        listEl.innerHTML = semResultadoHtml({ titulo: tr("Nenhum procedimento com esses filtros"), limpar: filtrosUsados, rotuloLimpar: tr("Limpar filtros") });
+        return;
+      }
       listEl.innerHTML = `
         ${vazioHtml({ icone: "estetoscopio", titulo: "Nenhum procedimento por aqui", texto: "Cadastre o que a clínica faz para usar na agenda e no preço.", acao: { rotulo: "Novo procedimento", alvo: "btnNovoProcedimento" } })}
       `;

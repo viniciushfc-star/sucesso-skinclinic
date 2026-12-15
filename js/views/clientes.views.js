@@ -1,5 +1,6 @@
 import { avisoConfiguracao } from "../core/errors.js";
-import { carregandoHtml, vazioHtml } from "../ui/estados.js";
+import { carregandoHtml, vazioHtml, semResultadoHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 import {
   getClientes,
   getClientById,
@@ -147,11 +148,21 @@ function renderClientes() {
     tbody.innerHTML = "";
     if (emptyEl) {
       emptyEl.classList.remove("hidden");
-      const filtrando = !!(document.getElementById("clientesSearch")?.value?.trim()
+      const termo = document.getElementById("clientesSearch")?.value?.trim() || "";
+      const filtrando = !!(termo
         || document.getElementById("clientesFilterState")?.value
         || document.getElementById("clientesFilterRelacao")?.value);
+      // Telefone digitado vai para o campo Telefone do cadastro; o resto vira o nome.
+      const ehTelefone = /^[\d\s()+-]{8,}$/.test(termo);
       emptyEl.innerHTML = filtrando
-        ? vazioHtml({ icone: "busca", titulo: "Ninguém com essa busca", texto: "Confira o nome ou o telefone, ou limpe os filtros acima." })
+        ? semResultadoHtml({
+          termo,
+          texto: termo ? t("Confira o nome ou o telefone. Se ela ainda não tem cadastro, cadastre agora.") : undefined,
+          // Só o que está preenchido, para recarregar a lista uma vez só.
+          limpar: ["clientesSearch", "clientesFilterState", "clientesFilterRelacao"].filter((id) => document.getElementById(id)?.value),
+          rotuloLimpar: t("Limpar busca e filtros"),
+          cadastrar: canEdit ? { alvo: "btnNovoCliente", campo: ehTelefone ? "phone" : "name" } : null,
+        })
         : vazioHtml({ icone: "pessoa", titulo: "Cadastre sua primeira paciente", texto: "Com o cadastro você agenda, faz a ficha e envia o portal.", acao: { rotulo: "Novo paciente", alvo: "btnNovoCliente" } });
     }
     return;

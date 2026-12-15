@@ -4,7 +4,7 @@
  */
 
 import { icone } from "../ui/icones.js";
-import { vazioHtml } from "../ui/estados.js";
+import { vazioHtml, semResultadoHtml } from "../ui/estados.js";
 import { t } from "../i18n/index.js";
 import {
   listConteudoCalendario,
@@ -85,8 +85,10 @@ async function renderList() {
   const filtro = filtroEl?.value || "";
   try {
     const items = await listConteudoCalendario(filtro || null);
-    listEl.innerHTML = items.length === 0
-      ? vazioHtml({ icone: "agenda", titulo: filtro ? t("Nada com este status") : t("Nenhum conteúdo no calendário"), texto: t("Planeje os posts da clínica: crie um rascunho ou cole a sugestão do Copilot de Marketing."), acao: { rotulo: t("Criar primeiro conteúdo"), alvo: "calendarioConteudoBtnNovo" } })
+    listEl.innerHTML = items.length === 0 && filtro
+      ? semResultadoHtml({ titulo: t("Nada com este status"), limpar: ["calendarioConteudoFiltro"], rotuloLimpar: t("Ver todos os status") })
+      : items.length === 0
+      ? vazioHtml({ icone: "agenda", titulo: t("Nenhum conteúdo no calendário"), texto: t("Planeje os posts da clínica: crie um rascunho ou cole a sugestão do Copilot de Marketing."), acao: { rotulo: t("Criar primeiro conteúdo"), alvo: "calendarioConteudoBtnNovo" } })
       : items.map((item) => renderCard(item)).join("");
 
     listEl.querySelectorAll("[data-action]").forEach((btn) => {

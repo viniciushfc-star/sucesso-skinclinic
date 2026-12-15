@@ -17,6 +17,8 @@ import { getOrganizationProfile, updateOrganizationProfile, uploadOrgLogo } from
 import { listSalas, createSala, updateSala, desativarSala } from "../services/salas.service.js";
 import { buscarCep, maskCepInput, fillAddressFields } from "../utils/cep.service.js";
 import { toast, toastErro } from "../ui/toast.js";
+import { vazioHtml } from "../ui/estados.js";
+import { t } from "../i18n/index.js";
 import { getActiveOrg } from "../core/org.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
@@ -332,7 +334,7 @@ export async function init() {
       if (empresaSalasCount) empresaSalasCount.textContent = `Salas: ${salas.length} cadastrada(s)`;
       if (empresaSalasLista) {
         empresaSalasLista.innerHTML = salas.length === 0
-          ? "<p class=\"empresa-salas-empty\">Nenhuma sala cadastrada. Use o botão \"+ Nova sala\" acima para adicionar.</p>"
+          ? vazioHtml({ icone: "agenda", titulo: t("Nenhuma sala cadastrada"), texto: t("Com as salas, a agenda não marca duas pessoas no mesmo lugar ao mesmo tempo."), acao: { rotulo: t("Cadastrar primeira sala"), alvo: "empresaBtnNovaSala" }, compacto: true })
           : salas.map((s) => {
               const tipos = Array.isArray(s.procedimento_tipos) ? s.procedimento_tipos : [];
               const labelTipo = (t) => TIPOS_PROCEDIMENTO.find((x) => x.value === t)?.label || t;

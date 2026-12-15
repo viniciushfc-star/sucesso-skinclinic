@@ -28,7 +28,8 @@ describe("Lote 114 carregando e vazio", () => {
   });
 
   it("telas usam o componente", () => {
-    assert.match(src("js/views/clientes.views.js"), /titulo: "Ninguém com essa busca"/);
+    // Lote 157: a busca sem resultado passou a usar semResultadoHtml (Limpar busca + Cadastrar "X").
+    assert.match(src("js/views/clientes.views.js"), /semResultadoHtml\(\{/);
     assert.match(src("js/views/clientes.views.js"), /alvo: "btnNovoCliente"/);
     assert.match(src("js/views/agenda.views.js"), /alvo: "btnNovoAgendamento"/);
     assert.match(src("js/views/procedimento.views.js"), /alvo: "btnNovoProcedimento"/);

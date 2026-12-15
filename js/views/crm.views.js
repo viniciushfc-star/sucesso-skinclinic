@@ -1,5 +1,5 @@
 import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
-import { carregandoHtml, vazioHtml } from "../ui/estados.js";
+import { carregandoHtml, vazioHtml, semResultadoHtml } from "../ui/estados.js";
 import { t } from "../i18n/index.js";
 import { toast, toastErro } from "../ui/toast.js";
 import { sendWhatsapp, listWhatsappLogs } from "../services/whatsapp.service.js";
@@ -228,7 +228,9 @@ export async function init() {
     if (!listaRadar) return;
     const rows = radarFilter === "todos" ? radarRows : radarRows.filter((r) => r.sinal === radarFilter);
     if (!rows.length) {
-      listaRadar.innerHTML = "<p class=\"view-hint\">Ninguém neste recorte. Bom sinal — ou ainda falta histórico na agenda.</p>";
+      listaRadar.innerHTML = radarFilter !== "todos" && radarRows.length
+        ? semResultadoHtml({ titulo: t("Ninguém neste recorte"), texto: t("Outras pacientes estão na lista. Volte para Todos para ver quem chamar."), limpar: ["crmRadarTodos"], rotuloLimpar: t("Ver todos"), compacto: true })
+        : vazioHtml({ icone: "check", titulo: t("Ninguém para chamar de volta agora"), texto: t("Bom sinal. Quem precisar de retorno aparece aqui conforme a agenda for sendo usada."), compacto: true });
       return;
     }
     listaRadar.innerHTML = rows

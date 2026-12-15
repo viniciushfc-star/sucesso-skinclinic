@@ -5,6 +5,8 @@
  * nenhuma regra é duplicada.
  */
 
+import { t } from "../i18n/index.js";
+
 const ICONES = {
   pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.8-6.5 7.5-6.5s6.7 2.5 7.5 6.5"/>',
   equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.8.6 3 2.6 3 5.5"/>',
@@ -56,10 +58,62 @@ export function vazioHtml({ icone = "lista", titulo, texto = "", acao = null, co
   </div>`;
 }
 
+/**
+ * Busca ou filtro que não achou nada (mesmo visual do vazio).
+ * termo = o que a pessoa digitou (vira: Nenhum resultado para "X");
+ * limpar = ids do que volta ao normal: "id" zera o campo (select volta à 1ª opção,
+ *   botão é clicado) e "id=valor" põe aquele valor;
+ * cadastrar = { alvo, campo, rotulo? }: aciona o botão #alvo e preenche #campo com o termo.
+ */
+export function semResultadoHtml({ termo = "", titulo, texto, limpar = [], rotuloLimpar, cadastrar = null, compacto = false } = {}) {
+  const q = String(termo || "").trim();
+  const tit = titulo || (q ? t("Nenhum resultado para \"{termo}\"", { termo: q }) : t("Nenhum resultado com esse filtro"));
+  const txt = texto ?? (q ? t("Confira se está escrito certo ou limpe a busca para ver tudo.") : t("Limpe o filtro para ver tudo de novo."));
+  const rotL = rotuloLimpar || (q ? t("Limpar busca") : t("Limpar filtro"));
+  const botoes = [];
+  if (limpar.length) botoes.push(`<button type="button" class="btn-secondary btn-sm" data-vazio-limpar="${esc(limpar.join(","))}">${esc(rotL)}</button>`);
+  if (q && cadastrar?.alvo) {
+    const rot = cadastrar.rotulo || t("Cadastrar \"{termo}\"", { termo: q });
+    const preenche = cadastrar.campo ? ` data-vazio-campo="${esc(cadastrar.campo)}" data-vazio-valor="${esc(q)}"` : "";
+    botoes.push(`<button type="button" class="btn-secondary btn-sm" data-vazio-acao="${esc(cadastrar.alvo)}"${preenche}>${esc(rot)}</button>`);
+  }
+  return `<div class="sc-vazio sc-sem-resultado${compacto ? " sc-vazio--compacto" : ""}" role="status">
+    <span class="sc-vazio-icone">${iconeApp("busca", compacto ? 22 : 28)}</span>
+    <p class="sc-vazio-titulo">${esc(tit)}</p>
+    ${txt ? `<p class="sc-vazio-texto">${esc(txt)}</p>` : ""}
+    ${botoes.length ? `<div class="sc-vazio-acoes">${botoes.join("")}</div>` : ""}
+  </div>`;
+}
+
+/** Volta os campos do filtro ao normal e avisa a tela (input/change), como se a pessoa tivesse mexido. */
+export function limparCampos(lista) {
+  for (const item of String(lista || "").split(",").map((x) => x.trim()).filter(Boolean)) {
+    const [id, valor] = item.split("=");
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (el.tagName === "SELECT") {
+      if (valor != null) el.value = valor;
+      else el.selectedIndex = 0;
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    } else if (/^(INPUT|TEXTAREA)$/.test(el.tagName)) {
+      el.value = valor ?? "";
+      el.dispatchEvent(new Event("input", { bubbles: true }));
+    } else {
+      el.click();
+    }
+  }
+}
+
 // Um ouvinte só para todos os botões de vazio.
 if (typeof document !== "undefined" && !globalThis.__scVazioLigado) {
   globalThis.__scVazioLigado = true;
   document.addEventListener("click", (e) => {
+    const lim = e.target.closest?.("[data-vazio-limpar]");
+    if (lim) {
+      e.preventDefault();
+      limparCampos(lim.dataset.vazioLimpar);
+      return;
+    }
     const b = e.target.closest?.("[data-vazio-acao]");
     if (!b) return;
     e.preventDefault();
@@ -70,6 +124,18 @@ if (typeof document !== "undefined" && !globalThis.__scVazioLigado) {
       alvo.focus?.();
     } else {
       alvo.click();
+      // Cadastrar "X": o formulário abre já com o que a pessoa digitou.
+      const campo = b.dataset.vazioCampo;
+      if (campo) {
+        setTimeout(() => {
+          const c = document.getElementById(campo);
+          if (c && !c.value) {
+            c.value = b.dataset.vazioValor || "";
+            c.dispatchEvent(new Event("input", { bubbles: true }));
+            c.focus?.();
+          }
+        }, 50);
+      }
     }
   });
 }
