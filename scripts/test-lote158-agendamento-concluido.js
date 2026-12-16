@@ -56,3 +56,17 @@ describe("Lote 158 — duração e orientação por procedimento", () => {
     assert.ok(ag.includes("getPreparoProcedimento(procedureId)"));
   });
 });
+
+describe("Lote 158 — ícone do app (gota Serena) em PNG", () => {
+  it("manifestos usam PNG 192/512 e maskable; páginas têm ícone do iPhone", () => {
+    for (const m of ["manifest.json", "manifest-portal.json"]) {
+      const j = JSON.parse(readFileSync(join(ROOT, m), "utf8"));
+      const tam = j.icons.map((i) => `${i.sizes}:${i.purpose}`);
+      assert.ok(tam.includes("192x192:any") && tam.includes("512x512:any") && tam.includes("512x512:maskable"), m);
+      for (const i of j.icons) assert.equal(readFileSync(join(ROOT, i.src)).readUInt32BE(16), Number(i.sizes.split("x")[0]));
+    }
+    for (const p of ["index.html", "dashboard.html", "portal.html"]) {
+      assert.ok(readFileSync(join(ROOT, p), "utf8").includes('rel="apple-touch-icon" href="./assets/icones/apple-touch-icon.png"'), p);
+    }
+  });
+});
