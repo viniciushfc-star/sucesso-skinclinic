@@ -1,0 +1,58 @@
+/**
+ * Lote 158 — mensagem de "agendamento concluído" no WhatsApp depois de criar o horário.
+ * Lê o código; não abre navegador.
+ */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+const ag = readFileSync(join(ROOT, "js/views/agenda.views.js"), "utf8");
+const mt = readFileSync(join(ROOT, "js/services/message-templates.service.js"), "utf8");
+const criar = ag.slice(ag.indexOf("async function createAgenda("), ag.indexOf("async function updateAgenda("));
+
+describe("Lote 158 — agendamento concluído no WhatsApp", () => {
+  it("modelo novo editável, com procedimento, profissional e endereço", () => {
+    assert.ok(mt.includes('id: "agendamento_confirmado"'));
+    for (const k of ["{procedimento}", "{profissional}", "{endereco_clinica}"]) assert.ok(mt.includes(k), k);
+    assert.ok(/if \(tipo === "agendamento_confirmado"\) body = DEFAULT_TEXTS\.agendamento_confirmado/.test(mt));
+  });
+
+  it("depois de criar com paciente, oferece (não envia sozinho)", () => {
+    assert.ok(/if \(clienteId\) \{\s*oferecerMensagemAgendamento\(/.test(criar));
+    const fn = ag.slice(ag.indexOf("async function oferecerMensagemAgendamento("));
+    assert.ok(fn.indexOf("openConfirmModal(") > -1 && fn.indexOf("openConfirmModal(") < fn.indexOf("sendWhatsapp("));
+    assert.ok(fn.includes('buildMessage("agendamento_confirmado"'));
+  });
+
+  it("limparVazios tira ' com .' quando não há profissional", () => {
+    const src = mt.slice(mt.indexOf("export function limparVazios("));
+    const corpo = src.slice(0, src.indexOf("\n}") + 2).replace("export ", "");
+    const limparVazios = new Function(corpo + "; return limparVazios;")();
+    assert.equal(limparVazios("às 10:00,* com .\n\n\n\nAbraços"), "às 10:00,*.\n\nAbraços");
+    assert.equal(limparVazios("com Bianca."), "com Bianca.");
+  });
+});
+
+describe("Lote 158 — duração e orientação por procedimento", () => {
+  const pega = (nome) => {
+    const src = mt.slice(mt.indexOf(`export function ${nome}(`));
+    return new Function(src.slice(0, src.indexOf("\n}") + 2).replace("export ", "") + `; return ${nome};`)();
+  };
+  it("duração em texto de conversa", () => {
+    const d = pega("duracaoTexto");
+    assert.equal(d(120), "2 horas");
+    assert.equal(d(60), "1 hora");
+    assert.equal(d(90), "1h30");
+    assert.equal(d(45), "45 minutos");
+  });
+  it("orientação só aparece se o procedimento tiver preparo", () => {
+    const o = pega("orientacaoTexto");
+    assert.equal(o(""), "");
+    assert.ok(o("Vir de biquíni").startsWith("*Orientação:*\n"));
+    assert.ok(mt.includes("{orientacao}") && mt.includes("{duracao}"));
+    assert.ok(ag.includes("getPreparoProcedimento(procedureId)"));
+  });
+});

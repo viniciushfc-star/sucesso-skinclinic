@@ -1,12 +1,14 @@
 /**
  * Modelos de mensagem por organização.
- * O master define textos; o sistema substitui: {nome_cliente}, {data}, {hora}, {nome_clinica}, {link_confirmar}
+ * O master define textos; o sistema substitui: {nome_cliente}, {data}, {hora}, {nome_clinica}, {link_confirmar},
+ * {procedimento}, {profissional}, {endereco_clinica}, {duracao}, {orientacao}
  */
 
 import { supabase } from "../core/supabase.js";
 import { getActiveOrg } from "../core/org.js";
 
 const TIPOS = [
+  { id: "agendamento_confirmado", label: "Agendamento concluído (WhatsApp)", placeholder: "Oferecido logo depois de criar o horário na agenda. Use *texto* para negrito no WhatsApp." },
   { id: "lembrete_agendamento", label: "Lembrete de agendamento (WhatsApp/SMS)", placeholder: "Usado ao clicar em Lembrete na agenda." },
   { id: "lembrete_email_assunto", label: "E-mail — Assunto do lembrete", placeholder: "Assunto ao abrir e-mail de lembrete." },
   { id: "lembrete_email_corpo", label: "E-mail — Corpo do lembrete", placeholder: "Corpo do e-mail (use quebras de linha)." },
@@ -87,6 +89,11 @@ export function replacePlaceholders(text, vars = {}) {
     hora: vars.hora ?? "",
     nome_clinica: vars.nome_clinica ?? "Clínica",
     link_confirmar: vars.link_confirmar ?? "",
+    procedimento: vars.procedimento ?? "",
+    profissional: vars.profissional ?? "",
+    endereco_clinica: vars.endereco_clinica ?? "",
+    duracao: vars.duracao ?? "",
+    orientacao: vars.orientacao ?? "",
   };
   for (const [key, value] of Object.entries(map)) {
     out = out.replace(new RegExp(`\\{${key}\\}`, "gi"), value);
@@ -98,6 +105,7 @@ export function replacePlaceholders(text, vars = {}) {
  * Textos padrão quando não há modelo salvo.
  */
 export const DEFAULT_TEXTS = {
+  agendamento_confirmado: "Olá, *{nome_cliente}*. ✨\n\nReservamos o seu horário para a sessão de *{procedimento}, no dia {data}, às {hora},* com {profissional}.\n\nPedimos que *reserve {duracao} do seu tempo,* garantindo que possamos realizar o procedimento com todo o cuidado e dedicação que você merece.\n\n{orientacao}\n\nDesde já, contamos com a sua presença. *Caso tenha algum imprevisto ou precise alterar seu horário, pedimos a gentileza de nos avisar o quanto antes possível.*\n\nAbraços,\n{nome_clinica}\n{endereco_clinica}",
   lembrete_agendamento: "Olá, {nome_cliente}! Lembrete: você tem agendamento dia {data} às {hora}. — {nome_clinica}",
   lembrete_com_confirmar: "Olá, {nome_cliente}! Lembrete: você tem agendamento dia {data} às {hora}. Confirme sua presença em um clique: {link_confirmar} — {nome_clinica}",
   lembrete_email_assunto: "Lembrete: agendamento {data} às {hora} — {nome_clinica}",
@@ -116,14 +124,39 @@ export async function buildMessage(tipo, vars, options = {}) {
   let body = (tipo === "lembrete_email_assunto" ? (template?.subject ?? template?.body) : (template?.body || "")) || "";
 
   if (!body.trim()) {
-    if (tipo === "lembrete_agendamento") body = useConfirmar ? DEFAULT_TEXTS.lembrete_com_confirmar : DEFAULT_TEXTS.lembrete_agendamento;
+    if (tipo === "agendamento_confirmado") body = DEFAULT_TEXTS.agendamento_confirmado;
+    else if (tipo === "lembrete_agendamento") body = useConfirmar ? DEFAULT_TEXTS.lembrete_com_confirmar : DEFAULT_TEXTS.lembrete_agendamento;
     else if (tipo === "lembrete_email_assunto") body = DEFAULT_TEXTS.lembrete_email_assunto;
     else if (tipo === "lembrete_email_corpo") body = DEFAULT_TEXTS.lembrete_email_corpo;
     else if (tipo === "aniversario") body = brindeAniversario ? DEFAULT_TEXTS.aniversario_brinde : DEFAULT_TEXTS.aniversario;
     else if (tipo === "marketing") body = DEFAULT_TEXTS.marketing;
   }
 
-  return replacePlaceholders(body, vars);
+  return limparVazios(replacePlaceholders(body, vars));
+}
+
+/** Duração em texto de conversa: 120 → "2 horas", 90 → "1h30", 45 → "45 minutos". */
+export function duracaoTexto(minutos) {
+  const n = Math.round(Number(minutos) || 0);
+  if (n <= 0) return "";
+  if (n < 60) return `${n} minutos`;
+  const h = Math.floor(n / 60), m = n % 60;
+  if (!m) return h === 1 ? "1 hora" : `${h} horas`;
+  return `${h}h${String(m).padStart(2, "0")}`;
+}
+
+/** Orientação do procedimento (campo "Orientações de preparo") com título em negrito. */
+export function orientacaoTexto(preparo) {
+  const txt = String(preparo || "").replace(/\r/g, "").trim().slice(0, 600);
+  return txt ? `*Orientação:*\n${txt}` : "";
+}
+
+/** Tira restos de variável vazia (" com ." sem profissional; linhas em branco sobrando). */
+export function limparVazios(texto) {
+  return String(texto || "")
+    .replace(/,?[ \t]+com[ \t]*([.,])/g, "$1")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 /**
