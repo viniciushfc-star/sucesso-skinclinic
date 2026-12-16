@@ -13,6 +13,11 @@ const PLACEHOLDERS = [
   { key: "hora", desc: "Horário do agendamento" },
   { key: "nome_clinica", desc: "Nome da clínica (Empresa)" },
   { key: "link_confirmar", desc: "Link para o cliente confirmar presença (só em lembrete)" },
+  { key: "procedimento", desc: "Procedimento agendado (só em agendamento concluído)" },
+  { key: "profissional", desc: "Profissional do horário (só em agendamento concluído)" },
+  { key: "endereco_clinica", desc: "Endereço da clínica (Empresa)" },
+  { key: "duracao", desc: "Tempo do horário marcado (ex.: 2 horas)" },
+  { key: "orientacao", desc: "Orientações de preparo do procedimento (some se o procedimento não tiver)" },
 ];
 
 export async function init() {

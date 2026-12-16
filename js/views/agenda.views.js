@@ -43,7 +43,7 @@ import {
 
 import { listSalas, listSalasQueSuportamTipo } from "../services/salas.service.js"
 import { getAgendaConfig } from "../services/agenda-config.service.js"
-import { getProcedure, getProcedureStockUsage, listProcedures } from "../services/procedimentos.service.js"
+import { getProcedure, getProcedureStockUsage, listProcedures, getPreparoProcedimento } from "../services/procedimentos.service.js"
 import { resumoAluguelNaAgenda, textoAluguelNaAgenda } from "../utils/aluguel-dia.js"
 import {
   custoMedioPorNomeFromResumo,
@@ -105,7 +105,7 @@ import { getProtocolos, getProtocolosAplicadosByAgendaId, createProtocoloAplicad
 import { getCustoRealProcedimento, getResumoPorProduto } from "../services/estoque-entradas.service.js"
 import { getTaxas, getTaxaForParcelas } from "../services/precificacao-taxas.service.js"
 import { getOrganizationProfile } from "../services/organization-profile.service.js"
-import { buildMessage, buildEmailLembrete } from "../services/message-templates.service.js"
+import { buildMessage, buildEmailLembrete, duracaoTexto, orientacaoTexto } from "../services/message-templates.service.js"
 import { getTemplateHeaders } from "../services/importacao-lote.service.js"
 import { irParaImportacaoComPrevia } from "../utils/import-ritmo.js"
 import { listAfazeresByPrazo } from "../services/afazeres.service.js"
@@ -3244,8 +3244,23 @@ async function createAgenda(){
     await updateWaitlistStatus(waitlistId, "encaixada").catch(() => {})
   }
 
+  const profNome = profissionalId && profissionalInput?.selectedOptions?.[0]
+    ? String(profissionalInput.selectedOptions[0].textContent || "").trim()
+    : ""
+  const primeiro = slots[0] || {}
   closeModal()
   renderAgenda()
+  if (clienteId) {
+    oferecerMensagemAgendamento({
+      clienteId,
+      data: primeiro.data || dataInput.value,
+      hora: primeiro.hora || horaInput.value,
+      procedimento: primeiro.procedimento || procInput.value || "",
+      procedureId: primeiro.procedure_id || procedureId || "",
+      duracaoMin: primeiro.duration_minutes || durationMinutes,
+      profissional: profNome,
+    }).catch((e) => console.warn("[AGENDA] mensagem de agendamento", e))
+  }
   toast(pulados
     ? `${criados} sessão(ões) do plano na agenda; ${pulados} pulada(s) por conflito.`
     : criados > 1
@@ -3261,6 +3276,47 @@ async function createAgenda(){
  }
 }
 
+
+/** Endereço da clínica numa linha, a partir de Empresa. */
+export function enderecoClinicaTexto(perfil = {}) {
+  const rua = [perfil.endereco, perfil.complemento].map((x) => String(x || "").trim()).filter(Boolean).join(" - ")
+  const cidade = [perfil.cidade, perfil.estado].map((x) => String(x || "").trim()).filter(Boolean).join("/")
+  const cep = String(perfil.cep || "").trim()
+  return [rua, cidade, cep].filter(Boolean).join(", ")
+}
+
+/**
+ * Depois de criar o horário: pergunta se quer mandar "agendamento concluído" no WhatsApp.
+ * Texto vem de Modelos de mensagem (ou o padrão). Nada sai sem a recepção confirmar.
+ */
+async function oferecerMensagemAgendamento({ clienteId, data, hora, procedimento, procedureId, duracaoMin, profissional }) {
+  const { data: cli } = await withOrg(supabase.from("clients").select("name, phone").eq("id", clienteId).maybeSingle())
+  const tel = String(cli?.phone || "").replace(/\D/g, "")
+  if (tel.length < 10) return
+  const perfil = (await getOrganizationProfile().catch(() => null)) || {}
+  const preparo = procedureId ? await getPreparoProcedimento(procedureId).catch(() => "") : ""
+  const [y, m, d] = String(data || "").split("-")
+  const primeiroNome = String(cli?.name || "Cliente").trim().split(/\s+/)[0]
+  const texto = await buildMessage("agendamento_confirmado", {
+    nome_cliente: primeiroNome,
+    data: d ? `${d}/${m}/${y}` : "",
+    hora: String(hora || "").slice(0, 5),
+    procedimento,
+    profissional,
+    duracao: duracaoTexto(duracaoMin),
+    orientacao: orientacaoTexto(preparo),
+    nome_clinica: perfil.name || "Clínica",
+    endereco_clinica: enderecoClinicaTexto(perfil),
+  })
+  openConfirmModal(
+    "Avisar a paciente no WhatsApp?",
+    `Abre o WhatsApp de ${primeiroNome} com a mensagem de agendamento concluído pronta. Você confere antes de enviar. O texto se muda em Modelos de mensagem.`,
+    () => {
+      try { navigator.clipboard.writeText(texto) } catch (_) {}
+      sendWhatsapp(tel, texto, { origem: "agendamento_confirmado", clientId: clienteId })
+    }
+  )
+}
 
 async function updateAgenda(id){
  if (agendaFormCarregando()) {

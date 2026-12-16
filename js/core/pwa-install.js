@@ -8,6 +8,9 @@ export function initPwa() {
     navigator.serviceWorker.register(base + "/sw.js?v=v7", { scope: base + "/" }).catch(() => {});
   }
 
+  // Botão sempre à vista enquanto não está instalado: no iPhone o navegador nunca oferece sozinho.
+  if (!jaInstalado()) showInstallButtons(true);
+
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
     deferredPrompt = e;
@@ -24,7 +27,7 @@ export function initPwa() {
     if (!btn) return;
     ev.preventDefault();
     if (!deferredPrompt) {
-      alert("No Android/Chrome: menu do navegador → Adicionar à tela inicial. No iPhone: Compartilhar → Adicionar à Tela de Início.");
+      alert("Para instalar no celular:\n\niPhone (Safari): toque em Compartilhar (quadrado com seta) → Adicionar à Tela de Início.\n\nAndroid (Chrome): toque nos 3 pontinhos ⋮ → Instalar app (ou Adicionar à tela inicial).");
       return;
     }
     deferredPrompt.prompt();
@@ -32,6 +35,14 @@ export function initPwa() {
     deferredPrompt = null;
     showInstallButtons(false);
   });
+}
+
+function jaInstalado() {
+  try {
+    return window.matchMedia?.("(display-mode: standalone)")?.matches || window.navigator?.standalone === true;
+  } catch (_) {
+    return false;
+  }
 }
 
 function showInstallButtons(visible) {
