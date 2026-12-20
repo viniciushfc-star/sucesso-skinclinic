@@ -5,6 +5,8 @@ const ROLE_ALIASES = {
   "recepção": "recepcao",
   professional: "profissional",
   profissional: "profissional",
+  contador: "contador",
+  accountant: "contador",
 };
 
 /** Alinha convite `staff` ao mapa `funcionario`; recepção/profissional têm mapa próprio. */
@@ -23,10 +25,11 @@ export const ALLOWED_STORED_ROLES = [
   "funcionario",
   "recepcao",
   "profissional",
+  "contador",
 ];
 
 /** Convite pela Equipe (não oferece master). */
-export const ALLOWED_INVITE_ROLES = ["recepcao", "profissional", "staff", "viewer", "master"];
+export const ALLOWED_INVITE_ROLES = ["recepcao", "profissional", "contador", "staff", "viewer", "master"];
 
 export function inviteRoleLabel(role) {
   const r = normalizeRole(role);
@@ -38,6 +41,7 @@ export function inviteRoleLabel(role) {
     viewer: "Visualização",
     recepcao: "Recepção",
     profissional: "Profissional",
+    contador: "Contador",
   };
   return labels[r] || labels[role] || role || "Membro";
 }
@@ -93,6 +97,14 @@ export const ROLE_PERMISSIONS = {
     "ia:assist",
     "estoque:view",
     "procedimentos:view",
+  ],
+
+  /** Contador: só a parte financeira e relatórios. O banco fecha o prontuário para este papel. */
+  contador: [
+    "financeiro:view",
+    "financeiro:export",
+    "relatorios:view",
+    "relatorios:export",
   ],
 
   funcionario: [

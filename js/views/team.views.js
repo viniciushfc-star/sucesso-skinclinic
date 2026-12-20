@@ -26,6 +26,7 @@ import {
   disconnectCalendar,
 } from "../services/google-calendar.service.js"
 import { navigate } from "../core/spa.js"
+import { podeEditarPermissoesDe } from "../utils/permissoes-pessoa.js"
 import { bindGestaoAbas } from "../utils/gestao-abas.js"
 import { dinheiro, data as fmtData, dataHora as fmtDataHora } from "../utils/formato.js"
 
@@ -44,6 +45,7 @@ const ROLE_LABEL = {
   viewer: "Visualização",
   recepcao: "Recepção",
   profissional: "Profissional",
+  contador: "Contador",
 }
 
 
@@ -53,6 +55,9 @@ const ROLE_LABEL = {
 
 /** Modo "gerenciar" (Convidar, Remover, Procedimentos) só para master/gestor e quando vem de Configurações */
 let showManageMode = false
+/** Só o administrador (dona) edita as permissões de cada pessoa. */
+let podeEditarPermissoes = false
+let meuUserId = ""
 
 export async function init() {
   const fromMaster = !!sessionStorage.getItem("teamShowManage")
@@ -62,6 +67,8 @@ export async function init() {
     const role = await getRole()
     showManageMode = role === "master" || role === "gestor"
     ehDona = role === "master" || role === "admin"
+    podeEditarPermissoes = ehDona
+    meuUserId = (await supabase.auth.getSession()).data?.session?.user?.id || ""
   } catch (_) {
     showManageMode = false
   }
@@ -239,6 +246,7 @@ export async function renderTeam(){
        <button type="button" class="team-member-card-menu-btn" aria-label="Abrir menu do profissional" title="Editar ou remover">⋮</button>
        <div class="team-member-card-dropdown hidden">
          <button type="button" class="team-member-card-dropdown-item btnProcedimentosProf" data-user="${u.id}" data-email="${emailSafe}">Procedimentos</button>
+         ${podeEditarPermissoes && podeEditarPermissoesDe(u.role, u.user_id || u.id, meuUserId) ? `<button type="button" class="team-member-card-dropdown-item btnPermissoesPessoa" data-user="${u.user_id || u.id}" data-nome="${nome.replace(/"/g, "&quot;")}" data-role="${u.role}">Permissões</button>` : ""}
          <button type="button" class="team-member-card-dropdown-item team-member-card-dropdown-item--danger btnRemoveUser" data-user="${u.id}" data-email="${emailSafe}" data-role="${u.role}">Remover</button>
        </div>
      </div>` : ""}
@@ -263,6 +271,7 @@ export async function renderTeam(){
   bindTeamCardMenus()
   bindRemoveUser()
   bindProcedimentosProf()
+  bindPermissoesPessoa()
   bindGoogleCalendarButtons()
 
   await renderTeamDesempenho()
@@ -440,6 +449,19 @@ function bindRemoveUser(){
  })
 }
 
+function bindPermissoesPessoa() {
+  document.querySelectorAll(".btnPermissoesPessoa").forEach((btn) => {
+    btn.onclick = async () => {
+      try {
+        const { abrirPermissoesDaPessoa } = await import("./team-permissions.views.js")
+        await abrirPermissoesDaPessoa({ userId: btn.dataset.user, nome: btn.dataset.nome, papel: btn.dataset.role })
+      } catch (err) {
+        toastErro(err, "Não foi possível abrir as permissões.")
+      }
+    }
+  })
+}
+
 function bindProcedimentosProf() {
   document.querySelectorAll(".btnProcedimentosProf").forEach((btn) => {
     btn.onclick = async () => {
@@ -517,6 +539,7 @@ function openInvite(){
    <select id="inviteRole">
     <option value="profissional">Profissional (aparece na agenda depois de aceitar)</option>
     <option value="recepcao">Recepção</option>
+    <option value="contador">Contador (só o financeiro, sem fichas de pacientes)</option>
     <option value="master">Administrador</option>
     <option value="staff">Acesso limitado</option>
     <option value="viewer">Visualização</option>
@@ -653,6 +676,7 @@ async function renderTeamPaymentIfMaster() {
       viewer: "Visualização",
       recepcao: "Recepção",
       profissional: "Profissional",
+      contador: "Contador",
     }
     if (!members || members.length === 0) {
       listEl.innerHTML = vazioHtml({ icone: "equipe", titulo: t("Ninguém na equipe ainda"), texto: t("Cadastre a profissional para definir como ela recebe (fixo, comissão ou diária)."), acao: { rotulo: t("Cadastrar profissional"), alvo: "btnInvite" }, compacto: true })

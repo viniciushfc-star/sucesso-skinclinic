@@ -42,6 +42,7 @@ export const FUNCOES = Object.freeze([
   Object.freeze({ id: "recepcao", rotulo: "Recepção" }),
   Object.freeze({ id: "profissional", rotulo: "Profissional" }),
   Object.freeze({ id: "gestora", rotulo: "Gestora" }),
+  Object.freeze({ id: "contador", rotulo: "Contador" }),
   Object.freeze({ id: "limitado", rotulo: "Acesso limitado" }),
 ]);
 
@@ -50,6 +51,7 @@ export const PADRAO_POR_FUNCAO = Object.freeze({
   recepcao: Object.freeze(["dashboard", "agenda", "clientes", "chamar-de-volta", "vale-presente"]),
   profissional: Object.freeze(["dashboard", "agenda", "clientes", "anamnese", "protocolo"]),
   gestora: CHAVES_MENU,
+  contador: Object.freeze(["financeiro"]),
   limitado: Object.freeze(["dashboard", "agenda", "clientes"]),
 });
 
@@ -64,6 +66,7 @@ export function funcaoDoPapel(papel) {
   if (p === "gestor" || p === "gestora") return "gestora";
   if (p === "recepcao" || p === "recepção" || p === "receptionist") return "recepcao";
   if (p === "profissional" || p === "professional") return "profissional";
+  if (p === "contador" || p === "accountant") return "contador";
   return "limitado";
 }
 
@@ -120,5 +123,6 @@ export const PAPEL_DA_FUNCAO = Object.freeze({
   recepcao: "recepcao",
   profissional: "profissional",
   gestora: "gestor",
+  contador: "contador",
   limitado: "funcionario",
 });

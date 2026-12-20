@@ -47,6 +47,21 @@ export async function saveUserPermissionOverride({ userId, permission, allowed }
   clearRoleCache();
 }
 
+/** Apaga exceções da pessoa (volta a valer o que a função dela dá). */
+export async function deleteUserPermissionOverrides(userId, permissions) {
+  const orgId = getActiveOrg();
+  if (!orgId) throw new Error("Organização ativa não definida");
+  if (!permissions?.length) return;
+  const { error } = await supabase
+    .from("organization_user_permissions")
+    .delete()
+    .eq("org_id", orgId)
+    .eq("user_id", userId)
+    .in("permission", permissions);
+  if (error) throw error;
+  clearRoleCache();
+}
+
 /* =========================
    ROLE POR ORGANIZAÇÃO
 ========================= */

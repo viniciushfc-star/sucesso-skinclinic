@@ -758,6 +758,16 @@ if (!route || typeof route !== "string") {
 
   if (!allowed) {
     if (gen !== navGen) return;
+    // Quem não tem "Hoje" (ex.: contador) cai na primeira tela que pode abrir, sem aviso de erro.
+    if (route === "dashboard") {
+      for (const alt of ["financeiro", "agenda", "clientes"]) {
+        const perm = routes[alt]?.permission;
+        if (perm && (await checkPermission(perm).catch(() => false))) {
+          if (gen !== navGen) return;
+          return navigate(alt);
+        }
+      }
+    }
     alert("Acesso negado");
     return;
   }

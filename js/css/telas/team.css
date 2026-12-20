@@ -157,3 +157,12 @@
 .menu-funcao-tabela-wrap{ overflow-x:auto; }
 
 .menu-funcao-acoes{ display:flex; gap:0.5rem; flex-wrap:wrap; margin-top:0.75rem; }
+
+/* Permissões de uma pessoa (Equipe → ⋮ → Permissões) */
+.perm-pessoa-hint{ margin:0 0 0.75rem; font-size:0.9rem; color:var(--sc-ink-muted, #64748b); }
+.perm-pessoa-grupo{ margin:0 0 0.75rem; padding:0.5rem 0.75rem; border:1px solid var(--sc-line, #e2e8f0); border-radius:var(--sc-radius-sm, 8px); }
+.perm-pessoa-grupo legend{ padding:0 0.25rem; font-weight:600; font-size:0.9rem; }
+.perm-pessoa-item{ display:flex; align-items:center; gap:0.5rem; padding:0.25rem 0; font-size:0.92rem; }
+.perm-pessoa-selo{ font-size:0.75rem; padding:0.05rem 0.4rem; border-radius:999px; }
+.perm-pessoa-selo--extra{ background:var(--sc-teal-soft, #ccfbf1); color:var(--sc-teal-deep, #0f766e); }
+.perm-pessoa-selo--tirada{ background:#fff7ed; color:#9a3412; }

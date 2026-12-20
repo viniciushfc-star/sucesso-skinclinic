@@ -51,8 +51,9 @@ describe("Lote 144 — menu enxuto por função", () => {
     assert.equal(funcaoDoPapel("recepcao"), "recepcao");
     assert.equal(funcaoDoPapel("receptionist"), "recepcao");
     assert.equal(funcaoDoPapel("profissional"), "profissional");
-    for (const p of ["staff", "funcionario", "viewer", "contador", "", null]) assert.equal(funcaoDoPapel(p), "limitado", String(p));
-    for (const p of ALLOWED_STORED_ROLES) assert.ok(["dona", "gestora", "recepcao", "profissional", "limitado"].includes(funcaoDoPapel(p)), p);
+    assert.equal(funcaoDoPapel("contador"), "contador"); // lote 161: função própria (só financeiro)
+    for (const p of ["staff", "funcionario", "viewer", "", null]) assert.equal(funcaoDoPapel(p), "limitado", String(p));
+    for (const p of ALLOWED_STORED_ROLES) assert.ok(["dona", "gestora", "recepcao", "profissional", "contador", "limitado"].includes(funcaoDoPapel(p)), p);
   });
 
   it("recepção: Hoje, Pacientes, Agenda, Chamar de volta e Vale-presente", () => {
@@ -127,7 +128,8 @@ describe("Lote 144 — menu enxuto por função", () => {
     }
     // A rota continua conferindo a permissão antes de abrir a tela.
     assert.match(spa, /allowed = await checkPermission\(config\.permission\);/);
-    assert.match(spa, /if \(!allowed\) \{\n    if \(gen !== navGen\) return;\n    alert\("Acesso negado"\);/);
+    // Sem permissão: nunca abre a tela; "Hoje" negado só troca para outra rota que também confere (lote 161).
+    assert.match(spa, /if \(!allowed\) \{\n    if \(gen !== navGen\) return;\n[\s\S]{0,700}?alert\("Acesso negado"\);\n    return;/);
     // O menu por função roda depois das permissões e não mexe nelas.
     const refresh = spa.slice(spa.indexOf("async function refreshSidebarMenus"), spa.indexOf("async function applyMenuPermissions"));
     assert.ok(refresh.indexOf("applyMenuPermissions()") < refresh.indexOf("aplicarMenuPorFuncao()"));

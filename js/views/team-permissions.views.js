@@ -1,95 +1,69 @@
+/**
+ * Equipe → ⋮ → Permissões: o administrador escolhe o que uma pessoa vê ou faz
+ * além (ou aquém) da função dela. Ex.: profissional que virou líder ganha "Ver equipe".
+ * Grava só as diferenças em organization_user_permissions; o banco só aceita
+ * gravação de quem é administrador ou gestor.
+ */
 import { invalidatePermissionCache } from "../core/permissions.js";
-import { PERMISSIONS } 
-from "../core/permissions.catalog.js";
+import { getUserPermissionOverrides, saveUserPermissionOverride, deleteUserPermissionOverrides } from "../services/permissions.service.js";
+import { inviteRoleLabel } from "../core/permissions.map.js";
+import { audit } from "../services/audit.service.js";
+import { openModal, closeModal } from "../ui/modal.js";
+import { toast, toastErro } from "../ui/toast.js";
+import { permissoesPorGrupo, permissoesDaFuncao, permissoesEfetivas, mudancasDePermissao } from "../utils/permissoes-pessoa.js";
 
-import { getUserPermissionOverrides, saveUserPermissionOverride }
- from "../services/permissions.service.js";
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-import { ROLE_PERMISSIONS, normalizeRole }
- from "../core/permissions.map.js";
+/**
+ * @param {{ userId: string, nome: string, papel: string }} pessoa
+ */
+export async function abrirPermissoesDaPessoa({ userId, nome, papel }) {
+  const excecoes = await getUserPermissionOverrides(userId);
+  const daFuncao = permissoesDaFuncao(papel);
+  const efetivas = permissoesEfetivas(papel, excecoes);
+  const funcao = inviteRoleLabel(papel);
 
-import { audit } 
-from "../services/audit.service.js";
-
-
-
-export async function init(user) {
-  const container = document.getElementById("view-team-permissions");
-  if (!container) return;
-
-  const overrides = await getUserPermissionOverrides(user.id);
-  const overrideMap = Object.fromEntries(
-    overrides.map(o => [o.permission, o.allowed])
-  );
-
-  const rolePerms = ROLE_PERMISSIONS[normalizeRole(user.role)] || [];
-
-  container.innerHTML = `
-    <h2>Permissões de ${user.name}</h2>
-    <p>Cargo: ${user.job_title}</p>
-    <p>Role base: ${user.role}</p>
-
-    <ul>
-      ${PERMISSIONS.map(p => {
-        const inherited = rolePerms.includes(p.key);
-        const overridden = p.key in overrideMap;
-
-        let checked = overridden ? overrideMap[p.key] : inherited;
-
-        return `
-          <li>
-            <label>
-              <input
-                type="checkbox"
-                data-permission="${p.key}"
-                ${checked ? "checked" : ""}
-                ${!overridden && inherited ? "disabled" : ""}
-              />
-              ${p.label}
-              ${overridden ? "(customizado)" : inherited ? "(herdado)" : ""}
-            </label>
-          </li>
-        `;
+  const grupos = permissoesPorGrupo().map((g) => `
+    <fieldset class="perm-pessoa-grupo">
+      <legend>${esc(g.titulo)}</legend>
+      ${g.itens.map((p) => {
+        const tem = efetivas.has(p.key);
+        const padrao = daFuncao.has(p.key);
+        const selo = tem === padrao ? "" : tem ? ' <span class="perm-pessoa-selo perm-pessoa-selo--extra">a mais</span>' : ' <span class="perm-pessoa-selo perm-pessoa-selo--tirada">tirada</span>';
+        return `<label class="perm-pessoa-item"><input type="checkbox" name="permPessoa" value="${esc(p.key)}"${tem ? " checked" : ""}> ${esc(p.label)}${selo}</label>`;
       }).join("")}
-    </ul>
+    </fieldset>`).join("");
 
-    <button id="btnSavePerms">Salvar alterações</button>
-  `;
-
-  bindSave(user.id);
-}
-
-function bindSave(userId) {
-  document.getElementById("btnSavePerms").onclick = async () => {
-    const inputs = document.querySelectorAll("input[data-permission]");
-
-    const changes = [];
-
-    for (const input of inputs) {
-      const permission = input.dataset.permission;
-      const allowed = input.checked;
-
-      await saveUserPermissionOverride({
-        userId,
-        permission,
-        allowed
-      });
-
-      changes.push({ permission, allowed });
-    }
-    invalidatePermissionCache();
-
-    await audit({
-      action: "team.permissions.update",
-      tableName: "organization_user_permissions",
-      recordId: userId,
-      permissionUsed: "team:permissions",
-      metadata: {
-        updated_permissions: changes
+  openModal(
+    `Permissões de ${nome || "membro"}`,
+    `<p class="perm-pessoa-hint">Função: <strong>${esc(funcao)}</strong>. O que vem marcado é o que a pessoa tem hoje. Marque o que deve ganhar a mais ou desmarque o que deve perder. Vale só para esta pessoa; a função das outras não muda.</p>
+     ${grupos}
+     <p class="perm-pessoa-hint">Para voltar ao padrão da função, deixe igual ao que a função dá. Fica registrado na Auditoria.</p>`,
+    async () => {
+      const marcadas = [...document.querySelectorAll("input[name=permPessoa]:checked")].map((i) => i.value);
+      const { gravar, apagar } = mudancasDePermissao(papel, marcadas, excecoes);
+      if (!gravar.length && !apagar.length) {
+        closeModal();
+        return;
       }
-    });
-
-    alert("Permissões atualizadas");
-  };
+      try {
+        for (const g of gravar) await saveUserPermissionOverride({ userId, ...g });
+        await deleteUserPermissionOverrides(userId, apagar);
+        invalidatePermissionCache();
+        await audit({
+          action: "team.permissions.update",
+          tableName: "organization_user_permissions",
+          recordId: userId,
+          permissionUsed: "team:permissions",
+          metadata: { papel, gravadas: gravar, voltaram_ao_padrao: apagar },
+        }).catch(() => {});
+        closeModal();
+        toast(`Permissões de ${nome || "membro"} atualizadas. A mudança vale quando a pessoa recarregar o app.`);
+      } catch (err) {
+        toastErro(err, "Não foi possível salvar as permissões.");
+      }
+    },
+    null,
+    { submitLabel: "Salvar permissões" }
+  );
 }
-
