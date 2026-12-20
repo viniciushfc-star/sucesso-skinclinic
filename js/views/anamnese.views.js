@@ -18,8 +18,28 @@ import {
   updateResultadoResumo,
   listCamposPersonalizados,
   createCampoPersonalizado,
-  deleteCampoPersonalizado
+  deleteCampoPersonalizado,
+  getPrazoCompletarHoras,
+  salvarPrazoCompletarHoras
 } from "../services/anamnesis.service.js";
+import { audit } from "../services/audit.service.js";
+import {
+  PRAZO_PADRAO_HORAS,
+  PRAZO_OPCOES_HORAS,
+  CHAVE_PENDENTE,
+  CHAVE_EDICAO,
+  perguntasFaltando,
+  montarPendencia,
+  podeCompletar,
+  dentroDoPrazo,
+  fimDoPrazo,
+  inicioDoPrazo,
+  textoPrazoRestante,
+  respostasDaFicha,
+  camposAlterados,
+  montarEdicao,
+  rotuloPrazo,
+} from "../utils/anamnese-completar.js";
 import { ehDuplicataDaUltima, mapaVersaoAnamnese, rotuloVersaoAnamnese } from "../utils/anamnese-versao.js";
 import { getRole } from "../services/permissions.service.js";
 import { abrirCameraGuiadaPaciente } from "./fotos-padronizadas.views.js";
@@ -36,6 +56,7 @@ import { gravarMarcacoesMapa } from "../services/mapa-anatomico.service.js";
 import { planoTemConteudo, resumoDoPlano } from "../utils/estudio-injetaveis.js";
 import { AGUA_OPCOES, PERGUNTAS_SEGURANCA as PS, alertasContraindicacao, camposParaSexo, respostasParaCopiar, DECLARACAO_ANAMNESE, CHAVE_ASSINATURA, montarAssinaturaAnamnese, conferirAssinaturaAnamnese } from "../utils/anamnese-ficha.js";
 import { criarQuadroAssinatura } from "../ui/quadro-assinatura.js";
+import { CAMPOS_DEPILACAO_LASER, SLUG_DEPILACAO_LASER, alertasDepilacaoLaser } from "../constants/anamnese-depilacao-laser.js";
 import { nomeCompletoValido } from "../utils/contrato.js";
 import { data as fmtData, dataHora as fmtDataHora } from "../utils/formato.js";
 
@@ -210,7 +231,8 @@ const FICHA_CAMPOS = {
     PS.queloide,
     { key: "medicacao_habitual", label: "Medicação habitual?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
     { key: "outras_informacoes", label: "Outras informações que gostaria de relatar", type: "textarea", placeholder: "Histórico, cirurgias, hábitos…" }
-  ]
+  ],
+  [SLUG_DEPILACAO_LASER]: CAMPOS_DEPILACAO_LASER
 };
 
 export async function init() {
@@ -252,6 +274,12 @@ export async function init() {
 
   let currentClientId = sessionStorage.getItem(STORAGE_CLIENT) || "";
   let lastRegistrosList = [];
+  /** Prazo da clínica para completar/corrigir uma ficha salva (horas). */
+  let prazoHoras = PRAZO_PADRAO_HORAS;
+  /** Ficha salva que está sendo completada agora: { registro } (null = ficha nova). */
+  let completando = null;
+  const completandoEl = document.getElementById("anamneseCompletando");
+  const terminarDepoisEl = document.getElementById("anamneseTerminarDepois");
   /** Plano do estúdio de injetáveis (foto do paciente) ainda não salvo na ficha. */
   let estudioPlano = null;
   const fotoPick = { antes: new Set(), depois: new Set() };
@@ -329,7 +357,10 @@ export async function init() {
   });
 
   function renderWithClient(id) {
-    if ((id || "") !== currentClientId) fecharAssinatura();
+    if ((id || "") !== currentClientId) {
+      fecharAssinatura();
+      sairModoCompletar();
+    }
     currentClientId = id || "";
     sessionStorage.setItem(STORAGE_CLIENT, currentClientId || "");
     if (clienteSelect) clienteSelect.value = currentClientId || "";
@@ -418,6 +449,107 @@ export async function init() {
     return;
   }
 
+  prazoHoras = await getPrazoCompletarHoras();
+  prepararPrazo();
+
+  /** Texto do prazo no formulário e seletor (só para quem gerencia a clínica). */
+  async function prepararPrazo() {
+    const txt = document.getElementById("anamneseTerminarDepoisPrazo");
+    if (txt) txt.textContent = `Dá para completar ou corrigir depois, em até ${rotuloPrazo(prazoHoras)}. Você recebe o aviso no Hoje.`;
+    const wrap = document.getElementById("anamnesePrazoWrap");
+    const sel = document.getElementById("anamnesePrazoSelect");
+    if (!wrap || !sel) return;
+    let gestor = false;
+    try {
+      const role = await getRole();
+      gestor = role === "master" || role === "gestor" || role === "admin";
+    } catch (_) {}
+    wrap.hidden = !gestor;
+    if (!gestor) return;
+    const opcoes = [...new Set([...PRAZO_OPCOES_HORAS, prazoHoras])].sort((a, b) => a - b);
+    sel.innerHTML = opcoes.map((h) => `<option value="${h}"${h === prazoHoras ? " selected" : ""}>${escapeHtml(rotuloPrazo(h))}${h === PRAZO_PADRAO_HORAS ? " — padrão" : ""}</option>`).join("");
+    if (sel._ligado) return;
+    sel._ligado = true;
+    sel.addEventListener("change", async () => {
+      const novo = Number(sel.value);
+      try {
+        await salvarPrazoCompletarHoras(novo);
+        prazoHoras = novo;
+        prepararPrazo();
+        await loadRegistros();
+        toast(`Prazo para completar fichas: ${rotuloPrazo(novo)}.`);
+      } catch (e) {
+        sel.value = String(prazoHoras);
+        toastErro(e, "Não foi possível salvar o prazo.");
+      }
+    });
+  }
+
+  /** Respostas desta área por chave → pergunta (para registrar o que mudou em português). */
+  function rotulosDaArea(slug) {
+    const out = {};
+    for (const c of [...(FICHA_CAMPOS[slug] || []), ...currentCustomCampos]) {
+      if (c.type !== "section") out[c.key] = c.label;
+    }
+    return out;
+  }
+
+  function sairModoCompletar() {
+    completando = null;
+    if (completandoEl) {
+      completandoEl.hidden = true;
+      completandoEl.innerHTML = "";
+    }
+    if (btnSalvar) btnSalvar.textContent = isModoEvolucao() ? "Registrar evolução" : "Salvar ficha";
+  }
+
+  /** Abre a ficha salva no formulário para completar ou corrigir (vira versão nova ao salvar). */
+  async function entrarModoCompletar(registro) {
+    if (!podeCompletar(registro, lastRegistrosList, prazoHoras)) {
+      toast("Esta ficha não pode mais ser completada (prazo acabou ou já existe versão mais nova). Registre uma ficha nova.");
+      return;
+    }
+    if (tipoRegistroSelect) tipoRegistroSelect.value = "completo";
+    toggleFichaVisivel();
+    setAnamneseTab("ficha");
+    const slug = getSlugSelected();
+    await renderFichaCampos(slug);
+    setFichaInForm(slug, respostasDaFicha(registro.ficha));
+    conteudoEl.value = registro.conteudo || "";
+    condutaEl.value = registro.conduta_tratamento || "";
+    if (terminarDepoisEl) terminarDepoisEl.checked = false;
+    atualizarAlertas();
+    completando = { registro };
+    const quando = fmtDataHora(new Date(registro.created_at));
+    const fim = fimDoPrazo(registro, prazoHoras);
+    const versao = rotuloVersaoAnamnese(mapaVersaoAnamnese(lastRegistrosList)[registro.id]);
+    if (completandoEl) {
+      completandoEl.hidden = false;
+      completandoEl.innerHTML = `
+        <p><strong>Completando a ficha de ${escapeHtml(quando)}</strong>${versao ? ` (${escapeHtml(versao)})` : ""}. Prazo: ${escapeHtml(textoPrazoRestante(fim))}, até ${escapeHtml(fmtDataHora(fim))}.</p>
+        <p>Ao salvar, vira a versão nova e fica registrado quem mudou, quando e o quê. A versão anterior continua no histórico, com as fotos e a assinatura dela.</p>
+        <button type="button" class="btn-link" id="btnAnamneseCancelarCompletar">Cancelar e começar uma ficha nova</button>`;
+      document.getElementById("btnAnamneseCancelarCompletar")?.addEventListener("click", async () => {
+        sairModoCompletar();
+        conteudoEl.value = "";
+        condutaEl.value = "";
+        await renderFichaCampos(getSlugSelected());
+      });
+    }
+    if (btnSalvar) btnSalvar.textContent = "Salvar ficha completada";
+    completandoEl?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+
+  /** Veio do aviso "ficha incompleta" (Hoje): abre direto para completar. */
+  async function abrirCompletarPendente() {
+    const id = sessionStorage.getItem("anamnese_completar_id");
+    if (!id) return;
+    sessionStorage.removeItem("anamnese_completar_id");
+    const reg = lastRegistrosList.find((r) => String(r.id) === String(id));
+    if (reg) await entrarModoCompletar(reg);
+    else toast("Não achei essa ficha nesta área. Confira o histórico.");
+  }
+
   const funcaoFromSlug = sessionStorage.getItem("anamnese_funcao_slug") || null;
   if (funcaoFromSlug) sessionStorage.removeItem("anamnese_funcao_slug");
   const suggestedSlug = funcaoFromSlug || suggestFuncaoFromProcedimento(procedimento);
@@ -454,7 +586,11 @@ export async function init() {
   function atualizarAlertas() {
     const el = document.getElementById("anamneseAlertas");
     if (!el) return;
-    const alertas = alertasContraindicacao(getFichaFromForm(slugAtualFicha), { area: slugAtualFicha });
+    const fichaAtual = getFichaFromForm(slugAtualFicha);
+    const alertas = [
+      ...(slugAtualFicha === SLUG_DEPILACAO_LASER ? alertasDepilacaoLaser(fichaAtual) : []),
+      ...alertasContraindicacao(fichaAtual, { area: slugAtualFicha }),
+    ].sort((a, b) => (a.nivel === b.nivel ? 0 : a.nivel === "alto" ? -1 : 1));
     el.innerHTML = alertas.length
       ? `<p class="anamnese-alertas-titulo">Confira antes de atender</p><ul>${alertas
           .map((a) => `<li class="anamnese-alerta anamnese-alerta--${a.nivel}">${escapeHtml(a.texto)}</li>`)
@@ -1002,12 +1138,16 @@ export async function init() {
 
   function toggleFichaVisivel() {
     if (fichaCamposWrap) fichaCamposWrap.classList.toggle("hidden", isModoEvolucao());
-    if (btnSalvar) btnSalvar.textContent = isModoEvolucao() ? "Registrar evolução" : "Salvar ficha";
+    if (btnSalvar) btnSalvar.textContent = isModoEvolucao() ? "Registrar evolução" : completando ? "Salvar ficha completada" : "Salvar ficha";
     if (assinSecao) assinSecao.hidden = isModoEvolucao();
+    const terminarWrap = document.getElementById("anamneseTerminarDepoisWrap");
+    if (terminarWrap) terminarWrap.hidden = isModoEvolucao();
+    if (isModoEvolucao() && completando) sairModoCompletar();
     if (isModoEvolucao()) fecharAssinatura();
   }
 
   async function onFuncaoChange() {
+    sairModoCompletar();
     await renderFichaCampos(getSlugSelected());
     fotoPick.antes.clear();
     fotoPick.depois.clear();
@@ -1019,7 +1159,7 @@ export async function init() {
 
   if (tipoRegistroSelect) tipoRegistroSelect.addEventListener("change", toggleFichaVisivel);
   funcaoSelect.addEventListener("change", onFuncaoChange);
-  onFuncaoChange();
+  onFuncaoChange().then(abrirCompletarPendente).catch((e) => console.warn("[ANAMNESE] completar", e));
   toggleFichaVisivel();
 
   /** Lista de fotos pendentes: { id, file, data (YYYY-MM-DD), observacao } */
@@ -1175,6 +1315,13 @@ export async function init() {
         ? "<p class=\"anamnese-empty\">Nenhum registro ainda para esta área.</p>"
         : list.map((r) => renderRegistroItem(r, list)).join("");
       conferirAssinaturas(list);
+      registrosEl.querySelectorAll("[data-completar-ficha]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.closest(".anamnese-registro")?.dataset.id;
+          const reg = list.find((r) => String(r.id) === String(id));
+          if (reg) entrarModoCompletar(reg);
+        });
+      });
       registrosEl.querySelectorAll("[data-ver-estudio]").forEach((btn) => {
         btn.addEventListener("click", () => {
           const id = btn.closest(".anamnese-registro")?.dataset.id;
@@ -1295,6 +1442,21 @@ export async function init() {
         : "";
       return `<div class="anamnese-registro-assinatura"><p><strong>Assinada pela paciente:</strong> ${escapeHtml(v.nome || "")}${quando ? " em " + escapeHtml(quando) : ""}</p>${img}<p class="anamnese-assin-verif" data-assin-verif></p></div>`;
     }
+    if (k === CHAVE_PENDENTE) {
+      if (!v || typeof v !== "object") return "";
+      const itens = (v.faltando || []).map((f) => f.label).filter(Boolean);
+      return `<p class="anamnese-registro-pendente"><strong>Falta terminar:</strong> ${itens.length ? escapeHtml(itens.join("; ")) : "marcada para completar depois."}</p>`;
+    }
+    if (k === CHAVE_EDICAO) {
+      if (!v || typeof v !== "object") return "";
+      const quem = v.editado_por_nome || "alguém da equipe";
+      const quando = v.editado_em ? fmtDataHora(new Date(v.editado_em)) : "";
+      const orig = v.versao_original_em ? fmtDataHora(new Date(v.versao_original_em)) : "";
+      const verbo = { preencheu: "preencheu", mudou: "mudou", apagou: "apagou" };
+      const mudancas = (v.campos_alterados || []).map((c) => `${c.label} (${verbo[c.tipo] || "mudou"})`);
+      if (v.observacoes_alteradas) mudancas.push("observações ou conduta");
+      return `<p class="anamnese-registro-edicao"><strong>Completada por ${escapeHtml(quem)}</strong>${quando ? " em " + escapeHtml(quando) : ""}${orig ? ` (ficha de ${escapeHtml(orig)})` : ""}.${mudancas.length ? " Mudou: " + escapeHtml(mudancas.join("; ")) + "." : ""}</p>`;
+    }
     if (k === "planejamento_foto") {
       if (!planoTemConteudo(v)) return "";
       return `<p class="anamnese-registro-estudio"><strong>Planejamento na foto:</strong> ${escapeHtml(resumoDoPlano(v))} <button type="button" class="btn-link" data-ver-estudio>Ver na foto</button></p>`;
@@ -1359,6 +1521,11 @@ export async function init() {
     const data = r.created_at ? fmtDataHora(new Date(r.created_at)) : "";
     const versao = rotuloVersaoAnamnese(mapaVersaoAnamnese(list || [])[r.id]);
     const assinada = r.ficha?.[CHAVE_ASSINATURA] ? "<span class=\"anamnese-badge-assinada\">Assinada</span>" : "";
+    const incompleta = r.ficha?.[CHAVE_PENDENTE] ? "<span class=\"anamnese-badge-incompleta\">Incompleta</span>" : "";
+    const completada = r.ficha?.[CHAVE_EDICAO] ? "<span class=\"anamnese-badge-completada\">Completada depois</span>" : "";
+    const acaoCompletar = podeCompletar(r, list, prazoHoras)
+      ? `<button type="button" class="btn-secondary btn-sm anamnese-btn-completar" data-completar-ficha>${r.ficha?.[CHAVE_PENDENTE] ? "Completar ficha" : "Corrigir ficha"} (${escapeHtml(textoPrazoRestante(fimDoPrazo(r, prazoHoras)))})</button>`
+      : "";
     let body = "";
     if (r.ficha && Object.keys(r.ficha).length > 0) {
       body += "<div class=\"anamnese-registro-ficha\">" + Object.entries(r.ficha).map(([k, v]) => fichaEntryToHtml(k, v)).join("") + "</div>";
@@ -1386,7 +1553,7 @@ export async function init() {
     const origemBadge = r.origem === "portal"
       ? `<span class="anamnese-origem-portal">Preenchida pelo cliente (à distância)</span>`
       : "";
-    return `<article class="anamnese-registro" data-id="${escapeHtml(r.id)}"><div class="anamnese-registro-header"><span class="anamnese-registro-data">${escapeHtml(data)}</span>${versao ? `<span class="anamnese-versao">${escapeHtml(versao)}</span>` : ""}${origemBadge}${assinada}</div>${body}</article>`;
+    return `<article class="anamnese-registro" data-id="${escapeHtml(r.id)}"><div class="anamnese-registro-header"><span class="anamnese-registro-data">${escapeHtml(data)}</span>${versao ? `<span class="anamnese-versao">${escapeHtml(versao)}</span>` : ""}${origemBadge}${assinada}${incompleta}${completada}</div>${body}${acaoCompletar ? `<div class="anamnese-registro-acoes">${acaoCompletar}</div>` : ""}</article>`;
   }
 
   function bindCompare(list) {
@@ -1592,6 +1759,11 @@ export async function init() {
     const slug = getSlugSelected();
     const modoEvolucao = isModoEvolucao();
     const ficha = modoEvolucao ? {} : getFichaFromForm(slug);
+    if (completando && !dentroDoPrazo(completando.registro, prazoHoras)) {
+      sairModoCompletar();
+      toast("O prazo para completar esta ficha acabou. As respostas continuam na tela: salve de novo para gravar como ficha nova.", "warn");
+      return;
+    }
     const conteudo = (conteudoEl?.value || "").trim();
     const conduta = (condutaEl?.value || "").trim();
 
@@ -1646,6 +1818,33 @@ export async function init() {
     try {
       const { data: { user } } = await supabase.auth.getUser();
       const fichaLimpa = sanitizeFicha(ficha);
+      const original = completando?.registro || null;
+      if (!modoEvolucao) {
+        // O que ainda falta (perguntas essenciais em branco ou marcada para terminar depois).
+        const camposVisiveis = camposParaSexo(FICHA_CAMPOS[slug] || [], await sexoDaPaciente(currentClientId));
+        const pendencia = montarPendencia({
+          faltando: perguntasFaltando(slug, fichaLimpa, camposVisiveis),
+          marcada: Boolean(terminarDepoisEl?.checked),
+        });
+        if (pendencia) fichaLimpa[CHAVE_PENDENTE] = pendencia;
+      }
+      if (original && !modoEvolucao) {
+        // Prontuário: a versão nova diz quem completou, quando e o que mudou.
+        const alterados = camposAlterados(original.ficha, fichaLimpa, rotulosDaArea(slug));
+        const textoMudou = conteudo !== String(original.conteudo || "").trim() || conduta !== String(original.conduta_tratamento || "").trim();
+        if (!alterados.length && !textoMudou && !fotosPayload.length && !assin.quadro) {
+          toast("Nada mudou nesta ficha. Altere ou complete alguma resposta antes de salvar.");
+          return;
+        }
+        const meta = user?.user_metadata || {};
+        fichaLimpa[CHAVE_EDICAO] = montarEdicao({
+          original,
+          porId: user?.id || null,
+          porNome: meta.full_name || meta.name || user?.email || "",
+          alterados,
+          textoMudou,
+        });
+      }
       if (assin.quadro && !modoEvolucao) {
         fichaLimpa[CHAVE_ASSINATURA] = await montarAssinaturaAnamnese({
           ficha: fichaLimpa,
@@ -1687,6 +1886,21 @@ export async function init() {
       // Um lugar só para fotos: o que foi enviado/colado aqui também aparece em "Antes e depois".
       const copiadas = await copiarParaAntesDepois(pendingFotos);
       if (copiadas.falhas) toast(`${copiadas.falhas} foto(s) ficaram só na ficha; não foram para Antes e depois.`, "warn");
+      if (original && registro?.id) {
+        audit({
+          action: "anamnese.ficha_completada",
+          tableName: "anamnesis_registros",
+          recordId: registro.id,
+          metadata: {
+            complementa_id: original.id,
+            versao_original_em: inicioDoPrazo(original),
+            campos: (fichaLimpa[CHAVE_EDICAO]?.campos_alterados || []).map((c) => c.key),
+          },
+        });
+      }
+      const pendenteAgora = Boolean(fichaLimpa[CHAVE_PENDENTE]);
+      sairModoCompletar();
+      if (terminarDepoisEl) terminarDepoisEl.checked = false;
       conteudoEl.value = "";
       condutaEl.value = "";
       pendingFotos = [];
@@ -1694,7 +1908,10 @@ export async function init() {
       setFichaInForm(slug, {});
       fecharAssinatura();
       const dataStr = fmtData(new Date());
-      toast("Versão " + (atuais.length + 1) + " salva no prontuário (" + dataStr + "). As anteriores continuam lá.");
+      toast(
+        (original ? "Ficha completada: versão " : "Versão ") + (atuais.length + 1) + " salva no prontuário (" + dataStr + "). As anteriores continuam lá." +
+        (pendenteAgora ? ` Ainda falta terminar: dá para completar em até ${rotuloPrazo(prazoHoras)} (aviso no Hoje).` : "")
+      );
       await loadRegistros();
     } catch (e) {
       console.error("[ANAMNESE] createRegistro", e);

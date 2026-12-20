@@ -28,6 +28,7 @@ import {
   setPreparoProcedimento,
 } from "../services/procedimentos.service.js";
 import { listProdutosCatalogo } from "../services/estoque-produtos.service.js";
+import { opcoesProdutoEstoqueHtml, ligarBuscaProdutos } from "../ui/produto-estoque-select.js";
 import { getCustoRealProcedimento, getResumoPorProduto } from "../services/estoque-entradas.service.js";
 import {
   custoRealFromUsage,
@@ -152,14 +153,15 @@ function brlReceita(n) {
   return "R$ " + Number(n).toFixed(2).replace(".", ",");
 }
 
+/** Nomes do estoque para o produto de cada linha da receita (escolha, não digitação). */
+let nomesReceitaEstoque = [];
+
 function usageEditorHtml(existing = [], nomes = []) {
   const opts = PAPEL_RECEITA.map((p) => `<option value="${p.id}">${p.label}</option>`).join("");
   const chips = PAPEL_RECEITA.map(
     (p) => `<button type="button" class="btn-secondary proc-usage-chip" data-papel="${p.id}">+ ${p.label}</button>`
   ).join(" ");
-  const list = nomes
-    .map((n) => `<option value="${escapeHtml(n)}"></option>`)
-    .join("");
+  nomesReceitaEstoque = nomes || [];
   const materiais = (existing || []).filter((u) => !/^aluguel:/i.test(String(u.item_ref || "")));
   const rows = (materiais.length ? materiais : [{ item_ref: "", quantity_used: 1 }])
     .map((u) => usageRowHtml(u, opts))
@@ -169,7 +171,6 @@ function usageEditorHtml(existing = [], nomes = []) {
       <h4>Receita deste procedimento</h4>
       <p class="procedimento-modal-hint">Os números são desta ficha, não da clínica inteira: cada procedimento (e cada clínica) preenche o que usa. Exemplo só para a conta: 3 pares numa caixa de 50 a R$ 40 → R$ 2,40 nesta sessão. Vaga (sem produto: o profissional escolhe a marca no dia) fica sem custo. Não baixa estoque daqui; não muda o preço.</p>
       <div class="proc-usage-chips">${chips}</div>
-      <datalist id="procUsageProdutosList">${list}</datalist>
       <div id="procUsageRows">${rows}</div>
       <button type="button" class="btn-secondary" id="btnProcUsageAdd">+ Linha</button>
     </div>
@@ -198,7 +199,7 @@ function usageRowHtml(u = {}, papelOpts) {
   ).join("");
   return `<div class="proc-usage-row">
     <label>Papel<select class="proc-usage-papel"><option value="">—</option>${opts || papelOpts}</select></label>
-    <label>Produto (opcional na vaga)<input type="text" class="proc-usage-produto" list="procUsageProdutosList" value="${escapeHtml(produto)}" placeholder="Vazio = escolhe no dia"></label>
+    <label>Produto do estoque (vazio na vaga = escolhe no dia)<select class="proc-usage-produto">${opcoesProdutoEstoqueHtml(nomesReceitaEstoque, produto, { vazio: "— Escolhe no dia —" })}</select></label>
     <label>Usa nesta ficha<input type="number" class="proc-usage-usa" min="0.01" step="any" value="${usa}" placeholder="Quanto usa aqui"></label>
     <label>Unidade<select class="proc-usage-unidade">${unidadeOptionsHtml(unidade)}</select></label>
     <label>Cabe na embalagem<input type="number" class="proc-usage-rendimento" min="1" step="any" value="${rend ?? ""}" placeholder="Quanto vem no produto"></label>
@@ -250,16 +251,20 @@ function bindUsageEditor(custos = {}, unidades = {}) {
   if (!wrap) return;
   const rows = document.getElementById("procUsageRows");
   const opts = PAPEL_RECEITA.map((p) => `<option value="${p.id}">${p.label}</option>`).join("");
+  ligarBuscaProdutos(wrap, ".proc-usage-produto");
   wrap.querySelectorAll(".proc-usage-chip").forEach((btn) => {
     btn.onclick = () => {
       rows?.insertAdjacentHTML("beforeend", usageRowHtml({ item_ref: USAGE_VAGA_PREFIX + btn.dataset.papel, quantity_used: 1 }, opts));
       const last = rows?.querySelector(".proc-usage-row:last-child");
+      ligarBuscaProdutos(last, ".proc-usage-produto");
       refreshUsageRowCusto(last);
     };
   });
   document.getElementById("btnProcUsageAdd")?.addEventListener("click", () => {
     rows?.insertAdjacentHTML("beforeend", usageRowHtml({}, opts));
-    refreshUsageRowCusto(rows?.querySelector(".proc-usage-row:last-child"));
+    const nova = rows?.querySelector(".proc-usage-row:last-child");
+    ligarBuscaProdutos(nova, ".proc-usage-produto");
+    refreshUsageRowCusto(nova);
   });
   wrap.addEventListener("click", (e) => {
     const rm = e.target.closest(".proc-usage-remove");
@@ -294,6 +299,11 @@ function bindUsageEditor(custos = {}, unidades = {}) {
   wrap.addEventListener("change", (e) => {
     if (e.target.classList.contains("proc-usage-unidade")) {
       e.target.dataset.touched = "1";
+    }
+    if (e.target.classList.contains("proc-usage-produto")) {
+      const un = unidadesReceitaMap[e.target.value.trim().toLowerCase()];
+      const unEl = e.target.closest(".proc-usage-row")?.querySelector(".proc-usage-unidade");
+      if (un && unEl && !unEl.dataset.touched) unEl.value = un;
     }
     const row = e.target.closest(".proc-usage-row");
     refreshUsageRowCusto(row);

@@ -1,4 +1,10 @@
 import { PERGUNTAS_SEGURANCA as PS } from "../utils/anamnese-ficha.js";
+import {
+  SLUG_DEPILACAO_LASER,
+  NOME_DEPILACAO_LASER,
+  PORTAL_CAMPOS_DEPILACAO_LASER,
+  PORTAL_ETAPAS_DEPILACAO_LASER,
+} from "./anamnese-depilacao-laser.js";
 
 /** Campos da ficha que o cliente preenche no portal (anamnese à distância). */
 export const PORTAL_FICHA_CAMPOS = {
@@ -37,13 +43,15 @@ export const PORTAL_FICHA_CAMPOS = {
     { key: "cirurgia_recente", label: "Fez cirurgia recente?", type: "sim_nao_complement", complementPlaceholder: "Qual?" },
     PS.anticoagulante,
     { key: "outras_informacoes", label: "Outras informações", type: "textarea", placeholder: "Cirurgias, hábitos, restrições…" }
-  ]
+  ],
+  [SLUG_DEPILACAO_LASER]: PORTAL_CAMPOS_DEPILACAO_LASER
 };
 
 export const PORTAL_FUNCAO_OPCOES = [
   { slug: "rosto_pele", label: "Rosto / pele" },
   { slug: "capilar", label: "Cabelo / couro cabeludo" },
-  { slug: "corporal", label: "Corpo" }
+  { slug: "corporal", label: "Corpo" },
+  { slug: SLUG_DEPILACAO_LASER, label: NOME_DEPILACAO_LASER }
 ];
 
 /**
@@ -66,6 +74,7 @@ export const PORTAL_FICHA_ETAPAS = {
     { titulo: "Saúde e segurança", keys: ["gestante", "marca_passo", "cirurgia_recente", "anticoagulante"] },
     { titulo: "Para terminar", keys: ["outras_informacoes"] },
   ],
+  [SLUG_DEPILACAO_LASER]: PORTAL_ETAPAS_DEPILACAO_LASER,
 };
 
 /** Campos de cada etapa, na ordem; sobras vão para a última. */

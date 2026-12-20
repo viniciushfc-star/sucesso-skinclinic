@@ -5988,3 +5988,13 @@ body.dark .master-mais > summary{ color:inherit; }
 .hoje-mais > summary{ cursor:pointer; min-height:44px; display:flex; align-items:center; font-size:16px; font-weight:600; color:var(--sc-teal,#0f5c62); }
 .hoje-mais-dica{ margin:0 0 1rem; font-size:13px; color:var(--sc-ink-muted,#5c534c); }
 @media (max-width: 420px){ .hoje-num-valor{ font-size:20px; } .hoje-num--dinheiro .hoje-num-valor{ font-size:16px; } }
+
+/* Hoje: fichas de anamnese para terminar (lote 160) */
+.hoje-fichas-incompletas{ max-width:720px; margin:0 0 1.25rem; padding:14px 16px; border-radius:var(--sc-radius, 12px); border:1px solid #e8c48d; background:#fdf6ea; color:#3d2a10; }
+.hoje-fichas-incompletas[hidden]{ display:none; }
+.hoje-fichas-incompletas-titulo{ margin:0 0 4px; font-size:1rem; }
+.hoje-fichas-incompletas-dica{ margin:0 0 10px; font-size:.88rem; color:#6b5a44; }
+.hoje-fichas-incompletas-lista{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.hoje-fichas-incompletas-item{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-top:1px solid #f0dcbb; }
+.hoje-fichas-incompletas-item:first-child{ border-top:0; }
+.hoje-fichas-incompletas-prazo, .hoje-fichas-incompletas-falta{ display:block; font-size:.85rem; color:#6b5a44; }

@@ -15,6 +15,7 @@ import { supabase } from "../core/supabase.js"
 import { getActiveOrg } from "../core/org.js"
 import { toast, toastErro } from "../ui/toast.js"
 import { openModal, closeModal } from "../ui/modal.js"
+import { opcoesProdutoEstoqueHtml, ligarBuscaProdutos } from "../ui/produto-estoque-select.js"
 import { createAvaliacao } from "../services/produto-avaliacoes.service.js"
 import { listProdutosCatalogo, upsertProdutoCatalogo, uploadProdutoImagem, resolveProdutoImagemUrl } from "../services/estoque-produtos.service.js"
 import { alertaValidade, montarRevenda } from "../utils/estoque-revenda.js"
@@ -560,8 +561,9 @@ async function renderLotes() {
   }
 }
 
-function opcoesProduto(resumo) {
-  return (resumo || []).map((r) => `<option value="${escapeAttr(r.produto_nome)}">${escapeHtml(r.produto_nome)}</option>`).join("")
+/** Produto do estoque escolhido numa lista com busca (sem digitar o nome à mão). */
+function selectProdutoHtml(id, resumo) {
+  return `<select id="${id}">${opcoesProdutoEstoqueHtml(resumo)}</select>`
 }
 
 function openModalPerda() {
@@ -571,8 +573,7 @@ function openModalPerda() {
       `
       <p class="form-hint">Quebra, vencido ou descarte. Não trava atendimento. Entra como ajuste no consumo, não muda preço.</p>
       <label for="estoquePerdaProduto">Produto</label>
-      <input type="text" id="estoquePerdaProduto" list="estoquePerdaProdutoList" required>
-      <datalist id="estoquePerdaProdutoList">${opcoesProduto(resumo)}</datalist>
+      ${selectProdutoHtml("estoquePerdaProduto", resumo)}
       <label for="estoquePerdaQty">Quantidade perdida</label>
       <input type="number" id="estoquePerdaQty" step="0.01" min="0.01" required>
       <label for="estoquePerdaLote">Lote (opcional)</label>
@@ -583,6 +584,10 @@ function openModalPerda() {
       async () => {
         const produto = document.getElementById("estoquePerdaProduto")?.value?.trim()
         const qty = parseFloat(document.getElementById("estoquePerdaQty")?.value)
+        if (!produto) {
+          toast("Escolha o produto do estoque.")
+          return
+        }
         try {
           await registrarPerda({
             produto_nome: produto,
@@ -599,6 +604,7 @@ function openModalPerda() {
         }
       }
     )
+    ligarBuscaProdutos(document.getElementById("estoquePerdaProduto"))
   }).catch((e) => toastErro(e, "Abra o estoque de novo."))
 }
 
@@ -609,8 +615,7 @@ function openModalInventario() {
       `
       <p class="form-hint">Compare o saldo estimado com o que você contou. Se faltou, grava ajuste. Se sobrou, use Entrada — o sistema não inventa estoque. Não trava atendimento.</p>
       <label for="estoqueInvProduto">Produto</label>
-      <input type="text" id="estoqueInvProduto" list="estoqueInvProdutoList" required>
-      <datalist id="estoqueInvProdutoList">${opcoesProduto(resumo)}</datalist>
+      ${selectProdutoHtml("estoqueInvProduto", resumo)}
       <label for="estoqueInvContado">Quantidade contada</label>
       <input type="number" id="estoqueInvContado" step="0.01" min="0" required>
       <label for="estoqueInvLote">Lote (opcional)</label>
@@ -642,6 +647,7 @@ function openModalInventario() {
         }
       }
     )
+    ligarBuscaProdutos(document.getElementById("estoqueInvProduto"))
   }).catch((e) => toastErro(e, "Abra o estoque de novo."))
 }
 
@@ -702,14 +708,12 @@ async function renderAcuracia() {
 
 function openModalRegistrarConsumoReal() {
   getResumoPorProduto().then((resumo) => {
-    const opcoes = (resumo || []).map((r) => `<option value="${escapeAttr(r.produto_nome)}">${escapeHtml(r.produto_nome)}</option>`).join("")
     openModal(
       "Registrar consumo real",
       `
       <p class="form-hint">Informe o que foi realmente consumido (ex.: após contagem). Isso alimenta o indicador de acurácia (previsto vs real).</p>
       <label for="acuraciaRealProduto">Produto</label>
-      <input type="text" id="acuraciaRealProduto" list="acuraciaRealProdutoList" placeholder="Nome do produto" required>
-      <datalist id="acuraciaRealProdutoList">${opcoes}</datalist>
+      ${selectProdutoHtml("acuraciaRealProduto", resumo)}
       <label for="acuraciaRealQty">Quantidade consumida (real)</label>
       <input type="number" id="acuraciaRealQty" step="0.01" min="0.01" placeholder="Ex.: 2,5" required>
       `,
@@ -736,6 +740,7 @@ function openModalRegistrarConsumoReal() {
         }
       }
     )
+    ligarBuscaProdutos(document.getElementById("acuraciaRealProduto"))
   }).catch(() => {
     openModal(
       "Registrar consumo real",

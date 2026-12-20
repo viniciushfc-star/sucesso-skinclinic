@@ -12,6 +12,7 @@ import { supabase }
 from "../core/supabase.js"
 
 import { tornarSelectBuscavel, normalizarBusca } from "../ui/busca-select.js"
+import { ligarBuscaProdutos } from "../ui/produto-estoque-select.js"
 import { toast, toastErro }
 from "../ui/toast.js"
 
@@ -2411,6 +2412,9 @@ async function openPassoFeito(item, { podeFinanceiro }) {
   } else {
     preencherReceitaNaLista(listEl, usageReceita, produtosEstoque)
   }
+  // Produto escolhido do estoque com busca (sem digitar o nome): a baixa cai no item certo.
+  ligarBuscaProdutos(listEl, ".baixa-receita-sku")
+  ligarBuscaProdutos(document.getElementById("finProdutoSelect"))
   rascunhosFinalizar.delete(item.id)
 
   document.getElementById("finAddProduto")?.addEventListener("click", (e) => {

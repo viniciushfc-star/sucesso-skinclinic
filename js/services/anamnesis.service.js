@@ -8,6 +8,8 @@ import { supabase } from "../core/supabase.js";
 import { getActiveOrg, withOrg } from "../core/org.js";
 import { signedStorageUrl } from "../core/storage-url.js";
 import { retryUnknownColumns } from "../utils/supabase-unknown-col.js";
+import { getAgendaConfig, saveAgendaConfig } from "./agenda-config.service.js";
+import { normalizarPrazoHoras, PRAZO_PADRAO_HORAS, CHAVE_PENDENTE, CHAVE_EDICAO } from "../utils/anamnese-completar.js";
 
 async function withSignedAnamneseFotos(registros) {
   const list = registros ?? [];
@@ -39,8 +41,12 @@ const FUNCOES_PADRAO = [
   { nome: "Capilar (cabelo)", slug: "capilar", ordem: 1 },
   { nome: "Rosto — Pele", slug: "rosto_pele", ordem: 2 },
   { nome: "Rosto — Injetáveis", slug: "rosto_injetaveis", ordem: 3 },
-  { nome: "Corporal (corpo)", slug: "corporal", ordem: 4 }
+  { nome: "Corporal (corpo)", slug: "corporal", ordem: 4 },
+  { nome: "Depilação a laser", slug: "depilacao_laser", ordem: 5 }
 ];
+
+/** Orgs já conferidas nesta sessão (áreas padrão novas entram uma vez, sem regravar). */
+const orgsComPadraoConferido = new Set();
 
 /**
  * Lista funções clínicas da anamnese (Pele, Corporal, Capilar, etc.).
@@ -60,6 +66,23 @@ export async function listFuncoes() {
   if (list.length === 0) {
     await ensureDefaultFuncoes(orgId);
     return listFuncoes();
+  }
+  // Área padrão nova (ex.: Depilação a laser) entra nas clínicas que já existiam.
+  // Só cria o que falta; área desativada pela clínica continua desativada.
+  if (!orgsComPadraoConferido.has(orgId)) {
+    orgsComPadraoConferido.add(orgId);
+    const slugs = new Set(list.map((f) => f.slug));
+    const faltam = FUNCOES_PADRAO.filter((f) => !slugs.has(f.slug));
+    if (faltam.length) {
+      const { error: errIns } = await supabase
+        .from("anamnesis_funcoes")
+        .upsert(
+          faltam.map((f) => ({ org_id: orgId, nome: f.nome, slug: f.slug, ordem: f.ordem, active: true })),
+          { onConflict: "org_id,slug", ignoreDuplicates: true }
+        );
+      if (!errIns) return listFuncoes();
+      console.warn("[ANAMNESE] áreas padrão", errIns);
+    }
   }
   return list;
 }
@@ -86,6 +109,7 @@ export async function ensureDefaultFuncoes(orgId) {
 export function suggestFuncaoFromProcedimento(procedimentoNome) {
   if (!procedimentoNome || typeof procedimentoNome !== "string") return null;
   const lower = procedimentoNome.toLowerCase();
+  if (/depila|\blaser\b.*pelo|\bpelos?\b/.test(lower)) return "depilacao_laser";
   if (/\b(pele|facial|estética facial|skin|derma)\b/.test(lower)) return "pele";
   if (/\b(corporal|corpo|massagem|corporal)\b/.test(lower)) return "corporal";
   if (/\b(capilar|cabelo|couro cabeludo)\b/.test(lower)) return "capilar";
@@ -228,6 +252,44 @@ export async function createRegistro({
   );
   if (error) throw error;
   return data;
+}
+
+/* =====================
+   TERMINAR A FICHA DEPOIS (prazo + aviso)
+===================== */
+
+/** Prazo da clínica para completar uma ficha (horas). Sem configuração → 72 h. */
+export async function getPrazoCompletarHoras() {
+  try {
+    const cfg = await getAgendaConfig();
+    return normalizarPrazoHoras(cfg?.anamnese_prazo_horas ?? PRAZO_PADRAO_HORAS);
+  } catch (_) {
+    return PRAZO_PADRAO_HORAS;
+  }
+}
+
+export async function salvarPrazoCompletarHoras(horas) {
+  return saveAgendaConfig({ anamnesePrazoHoras: normalizarPrazoHoras(horas) });
+}
+
+/**
+ * Registros das últimas horas (todas as pacientes), só com o que o aviso precisa:
+ * o bloco "falta terminar" e o de edição, sem fotos nem assinatura (leve).
+ */
+export async function listRegistrosRecentesResumo(horas = PRAZO_PADRAO_HORAS) {
+  const orgId = getOrgOrThrow();
+  const desde = new Date(Date.now() - normalizarPrazoHoras(horas) * 3600 * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
+  const { data, error } = await withOrg(
+    supabase
+      .from("anamnesis_registros")
+      .select(`id, client_id, funcao_id, author_id, created_at, pendente:ficha->${CHAVE_PENDENTE}, edicao:ficha->${CHAVE_EDICAO}`)
+      .eq("org_id", orgId)
+      .gte("created_at", desde)
+      .order("created_at", { ascending: false })
+      .limit(500)
+  );
+  if (error) throw error;
+  return data ?? [];
 }
 
 /**

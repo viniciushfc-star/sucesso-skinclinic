@@ -55,3 +55,4 @@
 -- 20261222100000_whatsapp_logs_colunas.sql — colunas destino e detalhe no registro do WhatsApp para bancos antigos (colar: supabase-whatsapp-logs-colunas-colar.sql)
 -- 20261223100000_origem_pacientes.sql — de onde vêm as pacientes: origem na ficha, preenchimento automático, gasto por canal e relatório por origem (colar: supabase-origem-pacientes-colar.sql)
 -- 20261224100000_origem_faturamento_completo.sql — de onde vêm as pacientes: faturamento conta pacotes, clube, vale usado e entradas com o nome da paciente, sem repetir (colar: supabase-origem-faturamento-colar.sql)
+-- 20261228100000_anamnese_completar_laser.sql — terminar a ficha de anamnese depois (prazo da clínica) e ficha de depilação a laser no portal (colar: supabase-anamnese-completar-laser-colar.sql)

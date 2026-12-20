@@ -54,6 +54,7 @@ export async function saveAgendaConfig({
   sinalAtivo,
   sinalPercentual,
   sinalPrazoHoras,
+  anamnesePrazoHoras,
 }) {
   const orgId = getOrgOrThrow();
   const payload = { org_id: orgId };
@@ -64,6 +65,7 @@ export async function saveAgendaConfig({
   if (respiroProfissionalMinutos !== undefined) payload.respiro_profissional_minutos = Number(respiroProfissionalMinutos);
   if (salaObrigatoria !== undefined) payload.sala_obrigatoria = salaObrigatoria;
   if (profissionalObrigatorio !== undefined) payload.profissional_obrigatorio = profissionalObrigatorio;
+  if (anamnesePrazoHoras !== undefined) payload.anamnese_prazo_horas = Math.min(720, Math.max(1, Math.round(Number(anamnesePrazoHoras) || 72)));
 
   const { data, error } = await retryUnknownColumns(
     payload,
@@ -80,5 +82,8 @@ export async function saveAgendaConfig({
   }
   // Banco sem as colunas do sinal: a gravação tira as colunas desconhecidas; não deixa parecer que salvou.
   if (payload.sinal_ativo !== undefined && data && !("sinal_ativo" in data)) throw faltaSqlSinal;
+  if (payload.anamnese_prazo_horas !== undefined && data && !("anamnese_prazo_horas" in data)) {
+    throw new Error("Rode o SQL supabase-anamnese-completar-laser-colar.sql para gravar o prazo da ficha.");
+  }
   return data;
 }

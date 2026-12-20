@@ -36,6 +36,7 @@ import { proximoPassoSetup } from "../utils/golden-flow.js"
 import { navigate } from "../core/spa.js"
 import { data as fmtData, hora as fmtHora } from "../utils/formato.js"
 import { renderHojeFuncao, mostrarCarregandoHoje } from "./hoje-funcao.views.js"
+import { renderAvisoFichasIncompletas } from "./fichas-incompletas.views.js"
 // Chart.js 3: aguardar window.Chart (script pode carregar após o módulo)
 async function waitForChart(retries = 25) {
   for (let i = 0; i < retries; i++) {
@@ -128,6 +129,8 @@ async function loadAndRender() {
       })
       .catch(avisar("Agenda hoje")),
   ])
+  // Aviso para quem preencheu: fichas de anamnese que ainda faltam terminar (dentro do prazo).
+  renderAvisoFichasIncompletas(document.getElementById("hojeFichasIncompletas")).catch(avisar("Fichas incompletas"))
   // Layout por função (painel / lista / linha do tempo): usa o que as seções acima já trouxeram.
   mostrarCarregandoHoje()
   const funcaoP = secoes

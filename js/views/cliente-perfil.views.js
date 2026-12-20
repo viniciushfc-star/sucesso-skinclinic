@@ -64,6 +64,7 @@ import { checkPermission } from "../core/permissions.js";
 import { getActiveOrg, getOrgMembers } from "../core/org.js";
 import { openModal, closeModal, openConfirmModal, ligarRotulos, confirmar } from "../ui/modal.js";
 import { toast, toastErro } from "../ui/toast.js";
+import { ligarBuscaProdutos } from "../ui/produto-estoque-select.js";
 import { vazioHtml } from "../ui/estados.js";
 import { t } from "../i18n/index.js";
 import { navigate } from "../core/spa.js";
@@ -2337,6 +2338,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
     listEl?.appendChild(li);
   }
 
+  ligarBuscaProdutos(document.getElementById("protocoloProdutoSelect"));
   document.getElementById("btnProtocoloAddProduto")?.addEventListener("click", () => {
     const sel = document.getElementById("protocoloProdutoSelect");
     const qtyEl = document.getElementById("protocoloProdutoQty");

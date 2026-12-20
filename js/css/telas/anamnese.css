@@ -302,3 +302,19 @@
 .estudio-inj-card-txt { margin: 0; font-size: 13px; line-height: 1.45; color: var(--sc-ink-muted, #5c534c); }
 
 .anamnese-registro-estudio { margin: 6px 0; }
+
+/* Terminar a ficha depois (lote 160): aviso de completar, marcação e selos no histórico. */
+.anamnese-completando { margin: 0 0 1rem; padding: 0.75rem 1rem; border-radius: 10px; border: 1px solid var(--sc-teal); background: color-mix(in srgb, var(--sc-teal) 8%, transparent); }
+.anamnese-completando p { margin: 0 0 0.35rem; }
+.anamnese-terminar-depois { display: flex; gap: 0.5rem; align-items: flex-start; margin: 0.75rem 0; font-size: 0.92rem; cursor: pointer; }
+.anamnese-terminar-depois input { margin-top: 0.2rem; }
+.anamnese-terminar-depois[hidden] { display: none; }
+.anamnese-badge-incompleta,
+.anamnese-badge-completada { margin-left: 0.5rem; padding: 2px 8px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; }
+.anamnese-badge-incompleta { background: #f6e2c4; color: #7a4a0c; }
+.anamnese-badge-completada { background: color-mix(in srgb, var(--sc-teal) 15%, transparent); color: var(--sc-teal); }
+.anamnese-registro-pendente { color: #7a4a0c; }
+.anamnese-registro-edicao { font-size: 0.9rem; opacity: 0.9; }
+.anamnese-registro-acoes { margin-top: 0.5rem; }
+.anamnese-prazo-wrap { display: flex; flex-direction: column; gap: 0.25rem; min-width: 220px; font-size: 0.9rem; }
+.anamnese-prazo-wrap[hidden] { display: none; }

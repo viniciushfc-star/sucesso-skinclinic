@@ -186,6 +186,8 @@
       <section id="view-dashboard" class="view">
         <!-- Hoje por função: painel (dona/gestora), lista do que fazer (recepção) ou linha do tempo (profissional). js/views/hoje-funcao.views.js -->
         <div id="hojeFuncao" class="hoje-funcao" aria-live="polite"></div>
+        <!-- Fichas de anamnese que você salvou e ainda faltam terminar. js/views/fichas-incompletas.views.js -->
+        <section id="hojeFichasIncompletas" class="hoje-fichas-incompletas" aria-live="polite" hidden></section>
         <!-- Tudo o que a tela Hoje já tinha continua aqui, recolhido. -->
         <details class="hoje-mais" id="hojeMaisDoDia">
           <summary>Mais do dia</summary>
@@ -1971,6 +1973,7 @@
           <button type="button" class="anamnese-tab hidden" data-anamnese-tab="comparativo" role="tab" aria-selected="false" id="btnAnamneseComparativo" disabled>Antes e depois</button>
         </div>
         <div id="anamneseFormWrap" class="anamnese-form-wrap hidden" data-anamnese-pane="ficha">
+          <div id="anamneseCompletando" class="anamnese-completando" role="status" hidden></div>
           <div class="anamnese-form-top">
             <div class="anamnese-field">
               <label for="anamneseTipoRegistro">Tipo de registro</label>
@@ -2036,6 +2039,10 @@
               </div>
             </div>
           </section>
+          <label class="anamnese-terminar-depois" id="anamneseTerminarDepoisWrap">
+            <input type="checkbox" id="anamneseTerminarDepois">
+            <span>Falta terminar esta ficha. <span id="anamneseTerminarDepoisPrazo">Dá para completar depois, dentro do prazo da clínica.</span></span>
+          </label>
           <button type="button" id="btnAnamneseSalvar" class="btn-primary">Salvar ficha</button>
         </div>
         <div id="anamneseSemCliente" class="anamnese-sem-cliente hidden">
@@ -2046,6 +2053,10 @@
             <div>
               <h3>Histórico evolutivo</h3>
               <p class="anamnese-historio-lead">Todos os registros desta área. Use a aba <strong>Antes e depois</strong> para escolher as fotos do comparativo.</p>
+            </div>
+            <div class="anamnese-prazo-wrap" id="anamnesePrazoWrap" hidden>
+              <label for="anamnesePrazoSelect">Prazo para completar ou corrigir uma ficha</label>
+              <select id="anamnesePrazoSelect"></select>
             </div>
           </header>
           <div id="anamneseRegistros"></div>
