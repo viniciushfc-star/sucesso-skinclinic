@@ -66,3 +66,18 @@ describe("Lote 161 — permissões por pessoa", () => {
     assert.ok(team.includes('<option value="contador">'));
   });
 });
+
+describe("Lote 162 — banco: só a administradora grava permissões", () => {
+  const sql = ler("supabase/supabase-permissoes-so-dona-colar.sql");
+  it("tira as regras antigas que deixavam gestor gravar", () => {
+    assert.ok(sql.includes('DROP POLICY IF EXISTS "master or gestor write organization_user_permissions"'));
+    assert.ok(sql.includes('DROP POLICY IF EXISTS "Admins can manage org permissions"'));
+  });
+  it("nunca para si mesma, nunca para administradora, só na mesma clínica", () => {
+    assert.ok(sql.includes("p_user_id IS DISTINCT FROM auth.uid()"));
+    assert.ok(sql.includes("eu.role IN ('master', 'admin')"));
+    assert.ok(sql.includes("alvo.role NOT IN ('master', 'admin')"));
+    for (const op of ["FOR INSERT", "FOR UPDATE", "FOR DELETE"]) assert.ok(sql.includes(op), op);
+    assert.ok(!/FOR ALL/.test(sql));
+  });
+});
