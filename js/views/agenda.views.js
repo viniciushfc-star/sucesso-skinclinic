@@ -16,7 +16,7 @@ import { ligarBuscaProdutos } from "../ui/produto-estoque-select.js"
 import { toast, toastErro }
 from "../ui/toast.js"
 
-import { sendWhatsapp }
+import { sendWhatsapp, mensagemAgendamentoDoHorario, refMensagemAgendamento }
 from "../services/whatsapp.service.js"
 
 import { getActiveOrg, withOrg } from "../core/org.js"
@@ -1888,6 +1888,23 @@ async function openSlotPanel(id){
       : (nomeAplica ? `Profissional: ${escapeHtml(nomeAplica)}` : "")}</p>`
     : ""
 
+  // Mensagem de agendamento concluído: quem mandou e quando; se ainda não foi, avisa.
+  let msgAgendamentoHtml = ""
+  const hojeIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)
+  if (!isEvent && clientId && !item.cancelled_at && !temBaixa && String(item.data || "") >= hojeIso) {
+    const envio = await mensagemAgendamentoDoHorario(item.id).catch(() => null)
+    if (envio) {
+      const quem = nomeMembroPorId(membersPainel, envio.user_id, uidPainel) || "alguém da equipe"
+      const acao = envio.via === "api" ? "enviada" : "aberta no WhatsApp"
+      msgAgendamentoHtml = `<p class="agenda-panel__hint agenda-panel__msg-ok">${icone("check")} Mensagem de agendamento ${acao} por ${escapeHtml(quem)} em ${escapeHtml(fmtDataHora(envio.created_at))}.</p>`
+    } else {
+      msgAgendamentoHtml = `<div class="agenda-panel__msg-pendente" role="status">
+        <p class="agenda-panel__hint">${icone("alerta")} A mensagem de agendamento ainda não foi enviada para a paciente.</p>
+        <button type="button" class="btn-secondary" id="agendaPanelBtnMsgAgendamento">Enviar mensagem de agendamento</button>
+      </div>`
+    }
+  }
+
   let resumoHtml = ""
   if (!isEvent && clientId) {
    const resumo = await getClientAgendaResumo(clientId, item.id).catch(() => ({ anterior: null, atual: null, proximo: null }))
@@ -1914,11 +1931,14 @@ async function openSlotPanel(id){
        ? `<p class="agenda-panel__event-type">${item.event_type || "—"}</p>`
        : `
      <p class="agenda-panel__client-label">Cliente</p>
-     <p class="agenda-panel__client">${(cliente.nome || cliente.name || "—").replace(/</g, "&lt;")}</p>
+     ${clientId
+       ? `<button type="button" class="agenda-panel__client agenda-panel__client--link" id="agendaPanelClientLink" title="Abrir a ficha da paciente">${escapeHtml(cliente.nome || cliente.name || "—")}</button>`
+       : `<p class="agenda-panel__client">${escapeHtml(cliente.nome || cliente.name || "—")}</p>`}
      <p class="agenda-panel__procedure">${(item.procedimento || "—").replace(/</g, "&lt;")}</p>
      ${papeisHtml}
      ${item.plano_id && item.sessao_plano && item.sessoes_plano ? `<p class="agenda-panel__hint">Plano: sessão ${item.sessao_plano} de ${item.sessoes_plano}</p>` : ""}
      ${(cliente.telefone || cliente.phone) ? `<p class="agenda-panel__phone">${String(cliente.telefone || cliente.phone).replace(/</g, "&lt;")}</p>` : ""}
+     ${msgAgendamentoHtml}
      ${resumoHtml}
     ${seloSinal ? `<p class="agenda-panel__sinal ${seloSinal.classe}">${escapeHtml(seloSinal.texto)}</p>` : ""}
     ${proximaHtml}
@@ -1951,16 +1971,40 @@ async function openSlotPanel(id){
   document.getElementById("agendaPanelBackdrop").onclick = closeSlotPanel
   document.getElementById("agendaPanelClose").onclick = closeSlotPanel
 
-  const btnProfile = document.getElementById("agendaPanelBtnProfile")
-  if (btnProfile && clientId) {
-   btnProfile.onclick = () => {
+  const abrirFicha = () => {
     sessionStorage.setItem("clientePerfilId", clientId)
     sessionStorage.setItem("anamnese_agenda_id", item.id)
     sessionStorage.setItem("anamnese_client_id", clientId)
     sessionStorage.setItem("anamnese_procedimento", item.procedimento || "")
     closeSlotPanel()
     navigate("cliente-perfil")
-   }
+  }
+  const btnProfile = document.getElementById("agendaPanelBtnProfile")
+  if (btnProfile && clientId) btnProfile.onclick = abrirFicha
+  const linkCliente = document.getElementById("agendaPanelClientLink")
+  if (linkCliente && clientId) linkCliente.onclick = abrirFicha
+  const btnMsgAgendamento = document.getElementById("agendaPanelBtnMsgAgendamento")
+  if (btnMsgAgendamento && clientId) {
+    btnMsgAgendamento.onclick = async () => {
+      btnMsgAgendamento.disabled = true
+      try {
+        await oferecerMensagemAgendamento({
+          agendaId: item.id,
+          clienteId: clientId,
+          data: item.data,
+          hora: item.hora,
+          procedimento: item.procedimento || "",
+          procedureId: item.procedure_id || "",
+          duracaoMin: item.duration_minutes,
+          profissionalId: item.user_id || "",
+          perguntar: false,
+        })
+        await openSlotPanel(id)
+      } catch (e) {
+        btnMsgAgendamento.disabled = false
+        toastErro(e, "Não foi possível abrir a mensagem.")
+      }
+    }
   }
   const btnOrcamento = document.getElementById("agendaPanelBtnOrcamento")
   if (btnOrcamento && clientId) {
@@ -3175,6 +3219,7 @@ async function createAgenda(){
   }
   let criados = 0
   let pulados = 0
+  let primeiroAgendaId = ""
   for (const slot of slots) {
     const dur = slot.duration_minutes || durationMinutes
     if (salaId && criados > 0) {
@@ -3211,7 +3256,8 @@ async function createAgenda(){
       payload.sessao_plano = slot.sessao_plano
       payload.sessoes_plano = slot.sessoes_plano
     }
-    await insertAgendaRow(payload)
+    const linha = await insertAgendaRow(payload)
+    if (!primeiroAgendaId && linha?.id) primeiroAgendaId = linha.id
     criados += 1
   }
 
@@ -3248,21 +3294,19 @@ async function createAgenda(){
     await updateWaitlistStatus(waitlistId, "encaixada").catch(() => {})
   }
 
-  const profNome = profissionalId && profissionalInput?.selectedOptions?.[0]
-    ? String(profissionalInput.selectedOptions[0].textContent || "").trim()
-    : ""
   const primeiro = slots[0] || {}
   closeModal()
   renderAgenda()
   if (clienteId) {
     oferecerMensagemAgendamento({
+      agendaId: primeiroAgendaId,
       clienteId,
       data: primeiro.data || dataInput.value,
       hora: primeiro.hora || horaInput.value,
       procedimento: primeiro.procedimento || procInput.value || "",
       procedureId: primeiro.procedure_id || procedureId || "",
       duracaoMin: primeiro.duration_minutes || durationMinutes,
-      profissional: profNome,
+      profissionalId,
     }).catch((e) => console.warn("[AGENDA] mensagem de agendamento", e))
   }
   toast(pulados
@@ -3293,10 +3337,16 @@ export function enderecoClinicaTexto(perfil = {}) {
  * Depois de criar o horário: pergunta se quer mandar "agendamento concluído" no WhatsApp.
  * Texto vem de Modelos de mensagem (ou o padrão). Nada sai sem a recepção confirmar.
  */
-async function oferecerMensagemAgendamento({ clienteId, data, hora, procedimento, procedureId, duracaoMin, profissional }) {
+async function oferecerMensagemAgendamento({ agendaId = "", clienteId, data, hora, procedimento, procedureId, duracaoMin, profissionalId = "", perguntar = true }) {
   const { data: cli } = await withOrg(supabase.from("clients").select("name, phone").eq("id", clienteId).maybeSingle())
   const tel = String(cli?.phone || "").replace(/\D/g, "")
-  if (tel.length < 10) return
+  if (tel.length < 10) {
+    if (!perguntar) toast("Esta paciente não tem WhatsApp na ficha.")
+    return
+  }
+  // {profissional} (só em modelo próprio): o nome cadastrado, nunca "(você)" nem o cargo.
+  const membros = profissionalId ? await getOrgMembers().catch(() => []) : []
+  const profissional = String(membros.find((m) => m.user_id === profissionalId)?.display_name || "").trim()
   const perfil = (await getOrganizationProfile().catch(() => null)) || {}
   const preparo = procedureId ? await getPreparoProcedimento(procedureId).catch(() => "") : ""
   const [y, m, d] = String(data || "").split("-")
@@ -3312,13 +3362,20 @@ async function oferecerMensagemAgendamento({ clienteId, data, hora, procedimento
     nome_clinica: perfil.name || "Clínica",
     endereco_clinica: enderecoClinicaTexto(perfil),
   })
+  // Fica registrado quem mandou e quando, ligado ao horário (o painel avisa se ainda não foi).
+  const enviar = async () => {
+    try { navigator.clipboard.writeText(texto) } catch (_) {}
+    await sendWhatsapp(tel, texto, {
+      origem: "agendamento_confirmado",
+      clientId: clienteId,
+      detalhe: agendaId ? refMensagemAgendamento(agendaId) : "",
+    })
+  }
+  if (!perguntar) return enviar()
   openConfirmModal(
     "Avisar a paciente no WhatsApp?",
     `Abre o WhatsApp de ${primeiroNome} com a mensagem de agendamento concluído pronta. Você confere antes de enviar. O texto se muda em Modelos de mensagem.`,
-    () => {
-      try { navigator.clipboard.writeText(texto) } catch (_) {}
-      sendWhatsapp(tel, texto, { origem: "agendamento_confirmado", clientId: clienteId })
-    }
+    () => { enviar() }
   )
 }
 

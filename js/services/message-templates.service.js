@@ -105,7 +105,7 @@ export function replacePlaceholders(text, vars = {}) {
  * Textos padrão quando não há modelo salvo.
  */
 export const DEFAULT_TEXTS = {
-  agendamento_confirmado: "Olá, *{nome_cliente}*. ✨\n\nReservamos o seu horário para a sessão de *{procedimento}, no dia {data}, às {hora},* com {profissional}.\n\nPedimos que *reserve {duracao} do seu tempo,* garantindo que possamos realizar o procedimento com todo o cuidado e dedicação que você merece.\n\n{orientacao}\n\nDesde já, contamos com a sua presença. *Caso tenha algum imprevisto ou precise alterar seu horário, pedimos a gentileza de nos avisar o quanto antes possível.*\n\nAbraços,\n{nome_clinica}\n{endereco_clinica}",
+  agendamento_confirmado: "Olá, *{nome_cliente}*. ✨\n\nReservamos o seu horário para a sessão de *{procedimento}, no dia {data}, às {hora}.*\n\nPedimos que *reserve {duracao} do seu tempo,* garantindo que possamos realizar o procedimento com todo o cuidado e dedicação que você merece.\n\n{orientacao}\n\nDesde já, contamos com a sua presença. *Caso tenha algum imprevisto ou precise alterar seu horário, pedimos a gentileza de nos avisar o quanto antes possível.*\n\nAbraços,\n{nome_clinica}\n{endereco_clinica}",
   lembrete_agendamento: "Olá, {nome_cliente}! Lembrete: você tem agendamento dia {data} às {hora}. — {nome_clinica}",
   lembrete_com_confirmar: "Olá, {nome_cliente}! Lembrete: você tem agendamento dia {data} às {hora}. Confirme sua presença em um clique: {link_confirmar} — {nome_clinica}",
   lembrete_email_assunto: "Lembrete: agendamento {data} às {hora} — {nome_clinica}",

@@ -51,15 +51,12 @@ export async function sendWhatsapp(telefone, mensagem, meta = {}) {
         return { success: false, via: "silencio" };
       }
       if (json.sent) {
-        try {
-          const { data: { user } } = await supabase.auth.getUser();
-          await supabase.from("whatsapp_logs").insert({
-            user_id: user?.id ?? null,
-            telefone: numeroCompleto || null,
-            mensagem: msg,
-            status: origem ? `enviado_api:${origem}` : "enviado_api",
-          });
-        } catch (_) {}
+        await registrarLog({
+          telefone: numeroCompleto || null,
+          mensagem: msg,
+          status: origem ? `enviado_api:${origem}` : "enviado_api",
+          detalhe: meta.detalhe,
+        });
         return { success: true, via: "api" };
       }
     }
@@ -72,17 +69,60 @@ export async function sendWhatsapp(telefone, mensagem, meta = {}) {
     window.open(url, "_blank", "noopener,noreferrer");
   }
 
-  try {
-    const { data: { user } } = await supabase.auth.getUser();
-    await supabase.from("whatsapp_logs").insert({
-      user_id: user?.id ?? null,
-      telefone: numeroCompleto,
-      mensagem: msg,
-      status: origem ? `aberto_wa:${origem}` : "aberto_wa",
-    });
-  } catch (_) {}
+  await registrarLog({
+    telefone: numeroCompleto,
+    mensagem: msg,
+    status: origem ? `aberto_wa:${origem}` : "aberto_wa",
+    detalhe: meta.detalhe,
+  });
 
   return { success: true, via: "wa" };
+}
+
+/**
+ * Registra o envio já com a clínica (sem org_id, só quem mandou enxergava o registro).
+ * detalhe: referência opcional, ex. "agenda:<id>". Banco sem a coluna: grava sem ela.
+ */
+async function registrarLog({ telefone, mensagem, status, detalhe }) {
+  try {
+    const { data: { user } } = await supabase.auth.getUser();
+    const row = { user_id: user?.id ?? null, org_id: getActiveOrg() || null, telefone, mensagem, status };
+    if (detalhe) row.detalhe = String(detalhe).slice(0, 200);
+    let { error } = await supabase.from("whatsapp_logs").insert(row);
+    if (error && row.detalhe) {
+      delete row.detalhe;
+      ({ error } = await supabase.from("whatsapp_logs").insert(row));
+    }
+    if (error && row.org_id) {
+      delete row.org_id;
+      await supabase.from("whatsapp_logs").insert(row);
+    }
+  } catch (_) {}
+}
+
+/** Referência, no registro do WhatsApp, da mensagem de agendamento concluído de um horário. */
+export const refMensagemAgendamento = (agendaId) => `agenda:${agendaId}`;
+
+/**
+ * Última mensagem de agendamento concluído deste horário: quem mandou e quando.
+ * via "api" = enviada pelo número da clínica; "wa" = aberta no WhatsApp de quem clicou.
+ * @returns {Promise<{ user_id: string|null, created_at: string, via: "api"|"wa" }|null>}
+ */
+export async function mensagemAgendamentoDoHorario(agendaId) {
+  const orgId = getActiveOrg();
+  if (!orgId || !agendaId) return null;
+  const { data, error } = await supabase
+    .from("whatsapp_logs")
+    .select("user_id, created_at, status")
+    .eq("org_id", orgId)
+    .eq("detalhe", refMensagemAgendamento(agendaId))
+    .order("created_at", { ascending: false })
+    .limit(1);
+  if (error || !data?.length) return null;
+  const r = data[0];
+  // created_at é "timestamp sem fuso" gravado em UTC: marca como UTC para mostrar na hora certa.
+  const quando = r.created_at && !/[zZ]|[+-]\d{2}:?\d{2}$/.test(r.created_at) ? `${r.created_at}Z` : r.created_at;
+  return { user_id: r.user_id || null, created_at: quando, via: String(r.status || "").startsWith("enviado_api") ? "api" : "wa" };
 }
 
 export async function listWhatsappLogs(limit = 40) {

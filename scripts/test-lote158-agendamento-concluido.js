@@ -23,7 +23,10 @@ describe("Lote 158 — agendamento concluído no WhatsApp", () => {
   it("depois de criar com paciente, oferece (não envia sozinho)", () => {
     assert.ok(/if \(clienteId\) \{\s*oferecerMensagemAgendamento\(/.test(criar));
     const fn = ag.slice(ag.indexOf("async function oferecerMensagemAgendamento("));
-    assert.ok(fn.indexOf("openConfirmModal(") > -1 && fn.indexOf("openConfirmModal(") < fn.indexOf("sendWhatsapp("));
+    // Padrão é perguntar; só o botão do painel (clique explícito) manda direto.
+    assert.ok(/perguntar = true/.test(fn.slice(0, 300)));
+    assert.ok(/if \(!perguntar\) return enviar\(\)\s*openConfirmModal\(/.test(fn));
+    assert.ok(!/perguntar: false/.test(criar));
     assert.ok(fn.includes('buildMessage("agendamento_confirmado"'));
   });
 

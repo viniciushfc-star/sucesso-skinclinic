@@ -319,6 +319,11 @@
 .agenda-panel__meta{ margin:0; font-size:0.9rem; color:#64748b; }
 
 .agenda-panel__client{ margin:0; font-weight:600; font-size:1.05rem; }
+.agenda-panel__client--link{ display:inline; padding:0; border:0; background:none; font:inherit; font-weight:600; font-size:1.05rem; color:var(--sc-teal-deep, #0f766e); text-align:left; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.agenda-panel__client--link:hover, .agenda-panel__client--link:focus-visible{ text-decoration-thickness:2px; }
+.agenda-panel__msg-ok{ display:flex; align-items:center; gap:0.35rem; color:#047857; }
+.agenda-panel__msg-pendente{ display:flex; flex-direction:column; gap:0.4rem; padding:0.6rem 0.75rem; border-radius:8px; background:#fff7ed; }
+.agenda-panel__msg-pendente .agenda-panel__hint{ margin:0; color:#9a3412; display:flex; align-items:center; gap:0.35rem; }
 
 .agenda-panel__procedure{ margin:0; color:#475569; }
 

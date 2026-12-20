@@ -4828,6 +4828,7 @@ body.mapa-print-active .mapa-print-sheet{ display: block; }
 .dashboard-sala-espera-row{ display:grid; grid-template-columns:auto 1fr auto auto; gap:0.5rem 0.75rem; align-items:center; padding:0.5rem 0.75rem; background:#f8fafc; border-radius:8px; font-size:0.9rem; }
 .dashboard-sala-espera-row--longa{ background:#fff7ed; }
 .dashboard-sala-espera-hora{ font-weight:600; color:#475569; min-width:3.5rem; }
+.dashboard-sala-espera-nome--link{ padding:0; border:0; background:none; font:inherit; color:var(--sc-teal-deep, #0f766e); text-align:left; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
 .dashboard-sala-espera-acoes{ display:flex; flex-wrap:wrap; gap:0.25rem; }
 .dashboard-sala-espera-empty{ margin:0; font-size:0.9rem; color:#64748b; }
 .anamnese-mapa-dot--planejado, .injetaveis-mapa-dot--planejado{ background:transparent; border:2px dashed #4e54c8; }

@@ -493,6 +493,7 @@ async function renderSalaEsperaHoje(appointments) {
     return
   }
   const cliente = (a) => a.clients || a.clientes || {}
+  const clienteId = (a) => a.cliente_id || a.client_id || cliente(a).id || ""
   const hora = (a) => {
     const s = String(a.hora || "")
     return /^\d{2}:\d{2}/.test(s) ? s.slice(0, 5) : "—"
@@ -509,11 +510,24 @@ async function renderSalaEsperaHoje(appointments) {
       : ""
     return `<div class="dashboard-sala-espera-row${longa}">
       <span class="dashboard-sala-espera-hora">${hora(a)}</span>
-      <span class="dashboard-sala-espera-nome">${escapeHtml(nome)}</span>
+      ${clienteId(a)
+        ? `<button type="button" class="dashboard-sala-espera-nome dashboard-sala-espera-nome--link" data-cliente-id="${escapeHtml(clienteId(a))}" data-agenda-id="${escapeHtml(a.id)}" data-procedimento="${escapeHtml(a.procedimento || "")}" title="Abrir a ficha da paciente">${escapeHtml(nome)}</button>`
+        : `<span class="dashboard-sala-espera-nome">${escapeHtml(nome)}</span>`}
       <span class="dashboard-sala-espera-status">${escapeHtml(label)}</span>
       <span class="dashboard-sala-espera-acoes">${btns}</span>
     </div>`
   }).join("")
+
+  // Nome da paciente abre a ficha (com a anamnese ligada a este horário).
+  listEl.querySelectorAll(".dashboard-sala-espera-nome--link").forEach((btn) => {
+    btn.onclick = () => {
+      sessionStorage.setItem("clientePerfilId", btn.dataset.clienteId)
+      sessionStorage.setItem("anamnese_agenda_id", btn.dataset.agendaId || "")
+      sessionStorage.setItem("anamnese_client_id", btn.dataset.clienteId)
+      sessionStorage.setItem("anamnese_procedimento", btn.dataset.procedimento || "")
+      navigate("cliente-perfil")
+    }
+  })
 
   listEl.querySelectorAll(".sala-espera-btn").forEach((btn) => {
     btn.onclick = async () => {
