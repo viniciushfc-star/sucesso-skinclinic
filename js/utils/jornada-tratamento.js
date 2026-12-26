@@ -135,6 +135,12 @@ export function resumoSessoesTratamento({ pacotes = [], consumos = [], agenda = 
   const agendasConsumidas = new Set((consumos || []).map((c) => c?.agenda_id).filter(Boolean));
   const aplicadoPorAgenda = new Map();
   for (const a of aplicados || []) if (a?.agenda_id && !aplicadoPorAgenda.has(a.agenda_id)) aplicadoPorAgenda.set(a.agenda_id, a);
+  // Anotado direto na ficha (sem horário ligado): casa pela data da sessão.
+  const aplicadoPorData = new Map();
+  for (const a of aplicados || []) {
+    const dia = String(a?.aplicado_em || "").slice(0, 10);
+    if (!a?.agenda_id && dia && !aplicadoPorData.has(dia)) aplicadoPorData.set(dia, a);
+  }
   return (pacotes || []).map((p) => {
     const total = Math.max(0, Number(p.total_sessoes) || 0);
     const feitas = Math.max(0, Number(p.sessoes_utilizadas) || 0);
@@ -143,7 +149,9 @@ export function resumoSessoesTratamento({ pacotes = [], consumos = [], agenda = 
       .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
     const sessoes = meus.map((c, i) => {
       const ag = c.agenda_id ? agendaById.get(c.agenda_id) : null;
-      const ap = c.agenda_id ? aplicadoPorAgenda.get(c.agenda_id) : null;
+      const ap = (c.agenda_id ? aplicadoPorAgenda.get(c.agenda_id) : null)
+        || (ag?.data ? aplicadoPorData.get(String(ag.data).slice(0, 10)) : null)
+        || null;
       const sit = ag ? situacaoPresenca(ag, { agora }) : null;
       return {
         n: i + 1,

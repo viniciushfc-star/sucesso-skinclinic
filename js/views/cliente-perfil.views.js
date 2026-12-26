@@ -4,6 +4,7 @@ import { getClientById, marcarCadastroVisto, getOtherClientWithSameCpf, updateCl
 import { getEventsByClient, createClientEvent } from "../services/client-events.service.js";
 import { getSkincareRotinaByClient, upsertSkincareRotina, liberarSkincareRotina } from "../services/skincare-rotina.service.js";
 import { montarJornadaFicha } from "./jornada-ficha.js";
+import { CAMPOS_PARAMETROS_SESSAO, normalizarParametrosSessao } from "../utils/jornada-tratamento.js";
 import { getProtocolos, getProtocolosAplicadosByClient, createProtocoloAplicado, getAlertaEstoqueProtocolo, getDescartaveisByProtocolo } from "../services/protocolo-db.service.js";
 import { gerarProtocolo } from "../services/protocolo.service.js";
 import {
@@ -536,6 +537,12 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
             </select>
             <label for="protocoloObservacao">Observação (opcional)</label>
             <textarea id="protocoloObservacao" rows="2" placeholder="Ex.: área aplicada, reação..."></textarea>
+            <details class="protocolo-parametros">
+              <summary>Parâmetros da sessão (área, fluência, ponteira, reação)</summary>
+              <p class="client-hint">Opcional. Fica na tabela de sessões da jornada da paciente.</p>
+              ${CAMPOS_PARAMETROS_SESSAO.map((c) => `<label for="protocoloParam_${c.key}">${escapeHtml(c.label)}</label>
+              <input type="text" id="protocoloParam_${c.key}" class="protocolo-param" data-param="${c.key}" maxlength="200" autocomplete="off" placeholder="${escapeHtml(c.placeholder)}">`).join("")}
+            </details>
             <button type="button" class="btn-primary" id="btnRegistrarProtocolo">Registrar no prontuário</button>
           </div>
           <h4 class="protocolo-hist-title">Histórico de registros (por data)</h4>
@@ -2464,6 +2471,9 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
     const protocoloId = document.getElementById("protocoloSelect")?.value?.trim() || null;
     const descricao = document.getElementById("protocoloDescricao")?.value?.trim() || "";
     const observacao = document.getElementById("protocoloObservacao")?.value?.trim() || "";
+    const paramsDigitados = {};
+    document.querySelectorAll(".protocolo-param").forEach((el) => { paramsDigitados[el.dataset.param] = el.value; });
+    const parametros_sessao = normalizarParametrosSessao(paramsDigitados);
     const dataEl = document.getElementById("protocoloData");
     const aplicado_em = dataEl?.value ? `${dataEl.value}T12:00:00.000Z` : null;
     const produtosList = document.getElementById("protocoloProdutosList");
@@ -2493,6 +2503,7 @@ function bindPerfilEvents(client, canEdit, proceduresList = [], orcamentos = [])
         descricao,
         aplicado_em: aplicado_em || undefined,
         produtos_usados,
+        parametros_sessao,
       });
       if (agendaId) sessionStorage.removeItem("clientePerfilAgendaId");
       if (salvo?.consumo_erros?.length) {
