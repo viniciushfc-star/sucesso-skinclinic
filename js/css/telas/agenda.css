@@ -460,3 +460,13 @@
   .fin-add-produto select, .fin-add-produto #finProdutoLote { grid-column: auto; }
   .fin-foto { width: auto; }
 }
+
+/* Jornada do tratamento (lote 163): alertas da paciente em destaque */
+.jornada-faixa-alertas{ margin:0.5rem 0 0.75rem; padding:0.65rem 0.85rem; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; }
+.jornada-faixa-alertas__titulo{ margin:0 0 0.35rem; font-weight:600; color:#991b1b; display:flex; align-items:center; gap:0.35rem; }
+.jornada-faixa-alertas ul{ margin:0; padding-left:1.1rem; }
+.jornada-alerta{ margin:0.15rem 0; color:#7f1d1d; }
+.jornada-alerta--atencao{ color:#9a3412; }
+.jornada-alerta__quem{ display:block; font-size:0.78rem; color:#6b7280; }
+.agenda-panel__faltou{ color:#991b1b; display:flex; align-items:center; gap:0.35rem; }
+.agenda-panel__jornada{ font-weight:500; }

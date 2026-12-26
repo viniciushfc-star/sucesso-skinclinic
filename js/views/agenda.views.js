@@ -85,7 +85,10 @@ import { redirect } from "../core/base-path.js"
 
 import { getEntradasByAgendaId } from "../services/financeiro.service.js"
 
-import { listPacotesComSaldoByClient } from "../services/pacotes.service.js"
+import { listPacotesComSaldoByClient, listPacotesByClient } from "../services/pacotes.service.js"
+import { carregarJornada, htmlFaixaAlertas, abrirNovoAlerta } from "./jornada-ficha.js"
+import { linhaJornadaHorario, alertaDaIntercorrencia, normalizarParametrosSessao, CAMPOS_PARAMETROS_SESSAO } from "../utils/jornada-tratamento.js"
+import { marcarNaoCompareceu, criarAlerta } from "../services/jornada.service.js"
 import { createClientEvent } from "../services/client-events.service.js"
 import { payloadCombinadoConsulta } from "../utils/consulta-combinado.js"
 import { payloadSessaoProntuario } from "../utils/prontuario-sessao.js"
@@ -1918,6 +1921,23 @@ async function openSlotPanel(id){
      </div>`
   }
 
+  // Jornada do tratamento (lote 163): alertas em destaque, sessão X de Y e faltas.
+  let jornadaFaixaHtml = ""
+  let jornadaLinhaHtml = ""
+  if (!isEvent && clientId) {
+   const pacotesCli = await listPacotesByClient(clientId).catch(() => [])
+   const jornada = await carregarJornada(clientId, { pacotes: pacotesCli }).catch(() => null)
+   if (jornada) {
+    jornadaFaixaHtml = htmlFaixaAlertas(jornada.alertas, { compacta: true })
+    const linha = linhaJornadaHorario(jornada.tratamentos, item)
+    const faltasTxt = jornada.faltas.total ? `${jornada.faltas.total} falta${jornada.faltas.total > 1 ? "s" : ""} no histórico (não compareceu ou desmarcou em cima da hora)` : ""
+    // A linha do tratamento já traz as faltas dele; sem pacote, mostra as faltas gerais.
+    const texto = linha || faltasTxt
+    if (texto) jornadaLinhaHtml = `<p class="agenda-panel__hint agenda-panel__jornada">${escapeHtml(texto)}</p>`
+   }
+  }
+  const podeMarcarFalta = !isEvent && clientId && !temBaixa && !item.cancelled_at && !item.faltou_em && !item.arrived_at && !item.atendido_em && String(item.data || "") <= hojeIso
+
   agendaPanelEl.innerHTML = `
    <div class="agenda-panel__backdrop" id="agendaPanelBackdrop"></div>
    <div class="agenda-panel__content">
@@ -1934,7 +1954,10 @@ async function openSlotPanel(id){
      ${clientId
        ? `<button type="button" class="agenda-panel__client agenda-panel__client--link" id="agendaPanelClientLink" title="Abrir a ficha da paciente">${escapeHtml(cliente.nome || cliente.name || "—")}</button>`
        : `<p class="agenda-panel__client">${escapeHtml(cliente.nome || cliente.name || "—")}</p>`}
+     ${jornadaFaixaHtml}
      <p class="agenda-panel__procedure">${(item.procedimento || "—").replace(/</g, "&lt;")}</p>
+     ${item.faltou_em ? `<p class="agenda-panel__sinal agenda-panel__faltou">${icone("alerta")} Não compareceu (marcado em ${escapeHtml(fmtDataHora(item.faltou_em))})</p>` : ""}
+     ${jornadaLinhaHtml}
      ${papeisHtml}
      ${item.plano_id && item.sessao_plano && item.sessoes_plano ? `<p class="agenda-panel__hint">Plano: sessão ${item.sessao_plano} de ${item.sessoes_plano}</p>` : ""}
      ${(cliente.telefone || cliente.phone) ? `<p class="agenda-panel__phone">${String(cliente.telefone || cliente.phone).replace(/</g, "&lt;")}</p>` : ""}
@@ -1956,6 +1979,8 @@ async function openSlotPanel(id){
       ${podeCobrarSinal ? `<button type="button" class="btn-secondary" id="agendaPanelBtnSinal">${item.sinal_status === "pendente" || item.sinal_status === "atrasado" ? "Ver Pix do sinal" : "Cobrar sinal"}</button>` : ""}
       ${!isEvent && !temBaixa && acao.primary !== "chegou" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnChegou">Chegou</button>` : ""}
       ${!isEvent && !temBaixa && acao.primary !== "atendimento" ? `<button type="button" class="btn-secondary" id="agendaPanelBtnAtendimento">Em atendimento</button>` : ""}
+      ${clientId && !isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnAlerta">${icone("alerta")} Anotar alerta da paciente</button>` : ""}
+      ${podeMarcarFalta ? `<button type="button" class="btn-secondary" id="agendaPanelBtnFaltou">Não compareceu</button>` : ""}
       ${!isEvent ? `<button type="button" class="btn-secondary" id="agendaPanelBtnCancelar">Cancelar horário</button>` : ""}
       <button type="button" class="btn-secondary" id="agendaPanelBtnReview">Pedir avaliação no Google</button>
     </details>
@@ -2074,6 +2099,24 @@ async function openSlotPanel(id){
       })
       await openSlotPanel(id)
       if (pago) toast("Sinal pago: o horário ficou confirmado.")
+    }
+  }
+  const btnAlerta = document.getElementById("agendaPanelBtnAlerta")
+  if (btnAlerta) {
+    btnAlerta.onclick = () => abrirNovoAlerta(clientId, { agendaId: item.id, onSalvo: () => openSlotPanel(id) })
+  }
+  const btnFaltou = document.getElementById("agendaPanelBtnFaltou")
+  if (btnFaltou) {
+    btnFaltou.onclick = async () => {
+      if (!await confirmar("Marcar que a paciente não compareceu? Fica registrado quem marcou e conta como falta no tratamento. O pacote não é descontado sozinho.")) return
+      try {
+        await marcarNaoCompareceu(item.id)
+        toast("Falta registrada na jornada da paciente.")
+        await openSlotPanel(id)
+        renderAgenda()
+      } catch (err) {
+        toast(mensagemParaTela(err))
+      }
     }
   }
   const btnCancelar = document.getElementById("agendaPanelBtnCancelar")
@@ -2430,6 +2473,12 @@ async function openPassoFeito(item, { podeFinanceiro }) {
     </div>
     <label for="finObservacao">${escapeHtml(t("Observação"))}</label>
     <textarea id="finObservacao" rows="2" placeholder="${escapeHtml(t("Ex.: áreas, técnica, orientação dada"))}">${escapeHtml(rascunho?.observacao || "")}</textarea>
+    <details class="agenda-baixa-mais fin-parametros"${rascunho?.parametros ? " open" : ""}>
+      <summary>${escapeHtml(t("Parâmetros da sessão (área, fluência, ponteira, reação)"))}</summary>
+      <p class="agenda-baixa-hint">${escapeHtml(t("Opcional. Fica na tabela de sessões da jornada da paciente."))}</p>
+      ${CAMPOS_PARAMETROS_SESSAO.map((c) => `<label for="finParam_${c.key}">${escapeHtml(t(c.label))}</label>
+      <input type="text" id="finParam_${c.key}" class="fin-param" data-param="${c.key}" maxlength="200" autocomplete="off" placeholder="${escapeHtml(t(c.placeholder))}" value="${escapeHtml(rascunho?.parametros?.[c.key] || "")}">`).join("")}
+    </details>
     <button type="button" class="btn-secondary fin-foto" id="finFoto">${icone("camera")} ${escapeHtml(t("Foto guiada"))}</button>
     <details class="agenda-baixa-mais"${rascunho?.intercorrencia || rascunho?.protocoloId ? " open" : ""}>
       <summary>${escapeHtml(t("Mais opções"))}</summary>
@@ -2492,6 +2541,7 @@ async function openPassoFeito(item, { podeFinanceiro }) {
       intercorrencia: document.getElementById("finIntercorrencia")?.value || "",
       protocoloId: document.getElementById("finProtocolo")?.value || "",
       produtos: collectProdutosPasso1(listEl),
+      parametros: coletarParametrosSessao(),
     })
     const [photos, procedures] = await Promise.all([
       listEvolutionPhotosByClient(clientId).catch(() => []),
@@ -2515,6 +2565,13 @@ async function openPassoFeito(item, { podeFinanceiro }) {
     closeModal()
     navigate("cliente-perfil")
   })
+}
+
+/** Parâmetros digitados no Finalizar atendimento (null quando vazio). */
+function coletarParametrosSessao() {
+  const p = {}
+  document.querySelectorAll(".fin-param").forEach((el) => { p[el.dataset.param] = el.value })
+  return normalizarParametrosSessao(p)
 }
 
 /** Passo 1: grava no prontuário (o estoque baixa aqui, uma vez só) e marca "atendido". */
@@ -2546,7 +2603,16 @@ async function salvarPassoFeito(item, { podeFinanceiro, receberAgora }) {
       descricao: descricao || item.procedimento || "Procedimento",
       aplicado_em: item.data ? `${item.data}T12:00:00.000Z` : undefined,
       produtos_usados,
+      parametros_sessao: coletarParametrosSessao(),
     })
+    // Intercorrência vira alerta da paciente (destaque para o próximo atendimento).
+    const alertaInter = alertaDaIntercorrencia({ intercorrencia, procedimento: item.procedimento, data: item.data })
+    if (alertaInter) {
+      await criarAlerta({ clientId, agendaId: item.id, protocoloAplicadoId: salvo?.id || null, ...alertaInter }).catch((e) => {
+        console.warn("[AGENDA] alerta da intercorrência", e)
+        toast(t("A intercorrência ficou no prontuário, mas o alerta em destaque não gravou:") + " " + mensagemParaTela(e), "warning")
+      })
+    }
     try {
       await registrarEventoSessaoProntuario(item, { produtos: produtos_usados, intercorrencia })
     } catch (e) {

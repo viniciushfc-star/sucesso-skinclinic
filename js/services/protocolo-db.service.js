@@ -155,6 +155,7 @@ export async function createProtocoloAplicado(payload) {
     descricao = "",
     aplicado_em = null,
     produtos_usados = [],
+    parametros_sessao = null,
   } = payload || {};
   if (!clientId) throw new Error("Cliente é obrigatório.");
   if (!protocoloId && !(descricao && descricao.trim()) && (!produtos_usados || produtos_usados.length === 0)) {
@@ -183,21 +184,25 @@ export async function createProtocoloAplicado(payload) {
     }
   }
 
-  const { data, error } = await supabase
-    .from("protocolos_aplicados")
-    .insert({
-      org_id: orgId,
-      client_id: clientId,
-      protocolo_id: protocoloId || null,
-      agenda_id: agendaId || null,
-      aplicado_em: aplicadoAt,
-      observacao: (observacao || "").trim(),
-      descricao: (descricao || "").trim(),
-      produtos_usados: produtosUsados,
-      created_by: uid?.user?.id ?? null,
-    })
-    .select("id")
-    .single();
+  const linha = {
+    org_id: orgId,
+    client_id: clientId,
+    protocolo_id: protocoloId || null,
+    agenda_id: agendaId || null,
+    aplicado_em: aplicadoAt,
+    observacao: (observacao || "").trim(),
+    descricao: (descricao || "").trim(),
+    produtos_usados: produtosUsados,
+    created_by: uid?.user?.id ?? null,
+  };
+  // Parâmetros da sessão (lote 163). Sem o SQL novo, grava o resto e os parâmetros vão para a observação.
+  const params = parametros_sessao && typeof parametros_sessao === "object" && Object.keys(parametros_sessao).length ? parametros_sessao : null;
+  const inserir = (row) => supabase.from("protocolos_aplicados").insert(row).select("id").single();
+  let { data, error } = await inserir(params ? { ...linha, parametros_sessao: params } : linha);
+  if (error && params && /parametros_sessao|schema cache|column/i.test(String(error.message || ""))) {
+    const txtParams = Object.entries(params).map(([k, v]) => `${k}: ${v}`).join("; ");
+    ({ data, error } = await inserir({ ...linha, observacao: [linha.observacao, `Parâmetros: ${txtParams}`].filter(Boolean).join("\n") }));
+  }
   if (error) throw error;
 
   // Já saiu: o que o gatilho do banco baixou agora e o que saiu pela baixa da agenda.

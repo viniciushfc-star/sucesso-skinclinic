@@ -3,6 +3,7 @@ import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { getClientById, marcarCadastroVisto, getOtherClientWithSameCpf, updateClient, updateClientState, uploadClientPhoto, createClientPortalSession, applyRelacaoComercial, CLIENT_STATES } from "../services/clientes.service.js";
 import { getEventsByClient, createClientEvent } from "../services/client-events.service.js";
 import { getSkincareRotinaByClient, upsertSkincareRotina, liberarSkincareRotina } from "../services/skincare-rotina.service.js";
+import { montarJornadaFicha } from "./jornada-ficha.js";
 import { getProtocolos, getProtocolosAplicadosByClient, createProtocoloAplicado, getAlertaEstoqueProtocolo, getDescartaveisByProtocolo } from "../services/protocolo-db.service.js";
 import { gerarProtocolo } from "../services/protocolo.service.js";
 import {
@@ -220,6 +221,13 @@ export async function init() {
     cachedProtocolosFicha = protocolos || [];
     cachedAplicadosFicha = protocolosAplicados || [];
     renderPerfil(currentClient, events, canEditClient, skincareRotina, protocolos, protocolosAplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther, pacotes, orcamentos, taxasOrg);
+    // Jornada do tratamento (lote 163): alertas no topo, sessões, faltas e resumo da anamnese.
+    montarJornadaFicha(
+      document.getElementById("clienteJornadaAlertas"),
+      document.getElementById("clienteJornadaBox"),
+      currentClient,
+      { pacotes: pacotes || [], registrosAnamnese: registrosAnamnese || [], canEdit: canEditClient || cachedCanAgendar }
+    ).catch((e) => console.warn("[PERFIL] jornada", e));
     montarClubeFicha(document.getElementById("clienteClubeBox"), currentClient);
     montarIndicacaoFicha(document.getElementById("clienteIndicacaoBox"), currentClient);
     montarConsentimentoImagemFicha(document.getElementById("clienteImagemConsentBox"), currentClient, { canEdit: canEditClient });
@@ -363,6 +371,8 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
         </div>
       </div>
 
+      <div id="clienteJornadaAlertas" class="cliente-jornada-alertas"></div>
+
       <div class="cliente-perfil-tabs" role="tablist" aria-label="Seções da ficha">
         <button type="button" class="tab-btn active" data-tab="dados">Dados</button>
         <button type="button" class="tab-btn" data-tab="historico">Prontuário</button>
@@ -376,6 +386,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
       <div id="tabDados" class="tab-pane active">
         <div class="cliente-dados">
           <p class="cliente-perfil-anamnese-link"><button type="button" class="btn-link btn-open-anamnese" title="Abrir ficha de anamnese e evolução">Abrir anamnese</button> · <button type="button" class="btn-link" id="btnAgendarClienteDados" title="Abrir a agenda com esta pessoa">Agendar horário</button> · <button type="button" class="btn-link" id="btnPerfilIrOrcamento">Orçamento</button></p>
+          <div id="clienteJornadaBox" class="cliente-jornada-box"></div>
           ${renderCicloOuroFichaDados(cachedPlanosCliente, protocolos, protocolosAplicados, cachedCicloFicha)}
           ${cpfOther ? `<div class="form-warning cliente-cpf-duplicado-aviso" role="alert"><strong>Atenção:</strong> Outro cliente nesta organização possui o mesmo CPF: ${escapeHtml(cpfOther.name || "cliente cadastrado")}. Revise os cadastros para evitar duplicidade.</div>` : ""}
           ${htmlDadosCadastro(client)}

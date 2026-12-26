@@ -513,3 +513,42 @@
 .simulacao-salva img{ width:100%; border-radius:6px; display:block; }
 
 .btn-simular-resultado{ margin-left:0.25rem; }
+
+/* Jornada do tratamento (lote 163): alertas da paciente em destaque */
+.jornada-faixa-alertas{ margin:0.5rem 0 0.75rem; padding:0.65rem 0.85rem; border-radius:10px; background:#fef2f2; border:1px solid #fecaca; }
+.jornada-faixa-alertas__titulo{ margin:0 0 0.35rem; font-weight:600; color:#991b1b; display:flex; align-items:center; gap:0.35rem; }
+.jornada-faixa-alertas ul{ margin:0; padding-left:1.1rem; }
+.jornada-alerta{ margin:0.15rem 0; color:#7f1d1d; }
+.jornada-alerta--atencao{ color:#9a3412; }
+.jornada-alerta__quem{ display:block; font-size:0.78rem; color:#6b7280; }
+.jornada-wrap{ margin:0 0 1rem; padding:0.9rem 1rem; border:1px solid var(--border, #e5e7eb); border-radius:12px; }
+.jornada-head{ display:flex; align-items:center; justify-content:space-between; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.5rem; }
+.jornada-head h3{ margin:0; }
+.jornada-grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:0.9rem; }
+.jornada-bloco h4{ margin:0 0 0.4rem; font-size:0.95rem; }
+.jornada-tratamento{ margin-bottom:0.75rem; }
+.jornada-tratamento__topo{ display:flex; flex-wrap:wrap; align-items:center; gap:0.35rem; }
+.jornada-chip{ font-size:0.78rem; padding:0.1rem 0.5rem; border-radius:999px; border:1px solid var(--border, #e5e7eb); }
+.jornada-chip--ok{ background:#ecfdf5; color:#065f46; border-color:#a7f3d0; }
+.jornada-chip--alerta{ background:#fff7ed; color:#9a3412; border-color:#fed7aa; }
+.jornada-barra{ height:6px; border-radius:999px; background:var(--border, #e5e7eb); margin:0.4rem 0; overflow:hidden; }
+.jornada-barra span{ display:block; height:100%; background:var(--sc-primary, #8b6f5c); }
+.jornada-tabela{ width:100%; border-collapse:collapse; font-size:0.82rem; }
+.jornada-tabela th, .jornada-tabela td{ text-align:left; padding:0.25rem 0.35rem; border-bottom:1px solid var(--border, #e5e7eb); vertical-align:top; }
+.jornada-lista{ margin:0.25rem 0; padding-left:1.1rem; font-size:0.85rem; }
+.jornada-hint, .jornada-vazio{ font-size:0.82rem; color:#6b7280; margin:0.25rem 0; }
+.jornada-falta{ font-weight:600; }
+.jornada-falta--faltou, .jornada-falta--desmarcou_em_cima{ color:#991b1b; }
+.jornada-ana--alta{ color:#991b1b; }
+.jornada-ana--atencao{ color:#9a3412; }
+.jornada-alerta-hist--encerrado{ opacity:0.65; }
+
+/* Lote 164: avisos do tratamento, assinatura por sessão e falta descontada */
+.jornada-aviso{ font-size:0.84rem; margin:0.35rem 0; padding:0.35rem 0.55rem; border-radius:8px; display:flex; gap:0.35rem; align-items:center; }
+.jornada-aviso--atencao{ background:#fffbeb; color:#92400e; border:1px solid #fde68a; }
+.jornada-aviso--alta{ background:#fef2f2; color:#991b1b; border:1px solid #fecaca; }
+.jornada-assin-ok{ font-size:0.8rem; color:#065f46; }
+.jornada-assin-quadro{ border:1px dashed #a8a29e; border-radius:10px; background:#fff; margin:0.25rem 0 0.4rem; }
+.jornada-assin-quadro canvas{ display:block; width:100%; height:170px; touch-action:none; border-radius:10px; }
+.jornada-assin-img{ max-width:100%; border:1px solid #e7e5e4; border-radius:8px; background:#fff; }
+.jornada-descontaveis{ margin-top:0.4rem; }
