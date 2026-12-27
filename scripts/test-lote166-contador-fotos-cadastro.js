@@ -31,3 +31,9 @@ describe("Lote 166 — contador", () => {
     assert.equal(ler("js/services/contas-receber.service.js").split("comPaciente(data)").length, 3);
   });
 });
+
+describe("Lote 167 — portal", () => {
+  it("regra que criava sessão sem login foi apagada", () => {
+    assert.ok(ler("supabase/supabase-portal-sessao-sem-login-colar.sql").includes('DROP POLICY IF EXISTS "client_session_insert_internal" ON public.client_sessions;'));
+  });
+});
