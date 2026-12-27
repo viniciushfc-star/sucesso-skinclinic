@@ -5,6 +5,7 @@
 import { supabase } from "../core/supabase.js";
 import { getActiveOrg, withOrg } from "../core/org.js";
 import { dividirEmParcelas } from "../utils/contas-receber.js";
+import { listClientesBasicosContador } from "./clientes.service.js";
 
 function getOrgOrThrow() {
   const orgId = getActiveOrg();
@@ -14,6 +15,16 @@ function getOrgOrThrow() {
 
 function tabelaFalta(error) {
   return /contas_a_receber|receber_dar_baixa|schema cache|does not exist/i.test(error?.message || "");
+}
+
+/** Nome e telefone nas parcelas; o contador recebe pela função própria (não lê clients). */
+async function comPaciente(linhas) {
+  const basicos = await listClientesBasicosContador().catch(() => null);
+  const porId = new Map((basicos || []).map((c) => [c.id, c]));
+  return (linhas || []).map((p) => {
+    const c = p.clients || porId.get(p.client_id);
+    return { ...p, cliente_nome: c?.name || "", cliente_tel: c?.phone || "" };
+  });
 }
 
 /** Lista parcelas (abertas e dos últimos meses), com nome e telefone da paciente. */
@@ -32,7 +43,7 @@ export async function listContasReceber({ desdeMeses = 6 } = {}) {
     if (tabelaFalta(error)) return { lista: [], semTabela: true };
     throw error;
   }
-  const lista = (data || []).map((p) => ({ ...p, cliente_nome: p.clients?.name || "", cliente_tel: p.clients?.phone || "" }));
+  const lista = await comPaciente(data);
   return { lista, semTabela: false };
 }
 
@@ -47,7 +58,7 @@ export async function listParcelasVencidas(hoje) {
       .limit(500)
   );
   if (error) return [];
-  return (data || []).map((p) => ({ ...p, cliente_nome: p.clients?.name || "" }));
+  return comPaciente(data);
 }
 
 /** Cria a venda já dividida em parcelas. */

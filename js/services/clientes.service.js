@@ -8,6 +8,7 @@ import { signedStorageUrl, withSignedField, withSignedFields } from "../core/sto
 import { normalizeRelacaoComercial } from "../utils/cliente-relacao.js";
 import { stripUnknownColumn } from "../utils/supabase-unknown-col.js";
 import { userFacingError } from "../core/errors.js";
+import { getRole } from "./permissions.service.js";
 
 /* =========================
    HELPERS
@@ -42,9 +43,22 @@ export function isCadastroTesteE2e(name) {
    READ — fonte canônica: clients
 ========================= */
 
+/**
+ * Contador não lê `clients` (o banco recusa). Recebe só nome, contato e CPF.
+ * @returns {Promise<Array|null>} null quando quem está logado não é contador
+ */
+export async function listClientesBasicosContador() {
+  if ((await getRole()) !== "contador") return null;
+  const { data, error } = await supabase.rpc("clientes_basicos_contador", { p_org_id: getOrgOrThrow() });
+  if (error) throw error;
+  return (data || []).filter((c) => !isCadastroTesteE2e(c.name));
+}
+
 /** Lista para selects (agenda): só `clients`. */
 export async function listClientesForSelect() {
   const orgId = getOrgOrThrow();
+  const basicos = await listClientesBasicosContador();
+  if (basicos) return basicos.map((c) => ({ id: c.id, name: c.name, nome: c.name }));
   let { data, error } = await supabase
     .from("clients")
     .select("id, name, email, phone, legacy_cliente_id, is_paciente_modelo, model_discount_pct")
@@ -83,6 +97,8 @@ export async function listClientesForSelect() {
  */
 export async function getClientes(filters = {}) {
   const orgId = getOrgOrThrow();
+  const basicos = await listClientesBasicosContador();
+  if (basicos) return basicos.filter((c) => c.state !== "arquivado");
   const hasFilters = Object.keys(filters).filter((k) => filters[k] != null && filters[k] !== "").length > 0;
   const cacheKey = hasFilters ? getCacheKey(orgId, JSON.stringify(filters)) : getCacheKey(orgId);
   const cached = getCache(cacheKey);
