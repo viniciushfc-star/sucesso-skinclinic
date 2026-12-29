@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-equipe-entrar-remover-colar.sql (entrou no projeto em 2026-12-29).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco.
+-- Aplicado no banco em 2026-12-29 (pelo MCP do Supabase, migration equipe_entrar_remover).
 -- ============================================================
 -- Equipe: aceitar convite, remover pessoa e trocar a dona (lote 172).
 --   1) Aceitar convite dava "infinite recursion": a regra de entrada lia outras tabelas cujas regras
