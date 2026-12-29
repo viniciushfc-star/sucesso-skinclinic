@@ -56,3 +56,4 @@
 -- 20261223100000_origem_pacientes.sql — de onde vêm as pacientes: origem na ficha, preenchimento automático, gasto por canal e relatório por origem (colar: supabase-origem-pacientes-colar.sql)
 -- 20261224100000_origem_faturamento_completo.sql — de onde vêm as pacientes: faturamento conta pacotes, clube, vale usado e entradas com o nome da paciente, sem repetir (colar: supabase-origem-faturamento-colar.sql)
 -- 20261228100000_anamnese_completar_laser.sql — terminar a ficha de anamnese depois (prazo da clínica) e ficha de depilação a laser no portal (colar: supabase-anamnese-completar-laser-colar.sql)
+-- 20270103110000_convites_seguros.sql — equipe e convites: ninguém entra sozinho na clínica, cada um lê só o próprio convite e só quem pode convidar convida (colar: supabase-convites-seguros-colar.sql)
