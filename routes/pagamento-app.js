@@ -101,8 +101,8 @@ async function acaoSinal(req, res, auth) {
   const cpf = String(req.body?.cpf || "").replace(/\D/g, "");
   if (cpf) {
     if (!cpfValido(cpf)) return res.status(400).json({ error: "CPF inválido. Confira os números." });
-    const { data: ag } = await admin.from("agenda").select("cliente_id, client_id").eq("id", agendaId).eq("org_id", auth.orgId).maybeSingle();
-    const clienteId = ag?.cliente_id || ag?.client_id;
+    const { data: ag } = await admin.from("agenda").select("cliente_id").eq("id", agendaId).eq("org_id", auth.orgId).maybeSingle();
+    const clienteId = ag?.cliente_id;
     if (clienteId) await admin.from("clients").update({ cpf }).eq("id", clienteId).eq("org_id", auth.orgId);
   }
   const r = await gerarSinal(admin, { orgId: auth.orgId, agendaId, origem: "recepcao", valor: req.body?.valor, userId: auth.user.id });

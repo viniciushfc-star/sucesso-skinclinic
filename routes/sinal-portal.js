@@ -62,11 +62,11 @@ export default async function sinalPortal(req, res) {
     const agendaId = String(req.body?.agenda_id || "");
     const { data: ag } = await admin
       .from("agenda")
-      .select("id, cliente_id, client_id, sinal_status, sinal_valor, sinal_cobranca_id, sinal_prazo")
+      .select("id, cliente_id, sinal_status, sinal_valor, sinal_cobranca_id, sinal_prazo")
       .eq("id", agendaId)
       .eq("org_id", org_id)
       .maybeSingle();
-    if (!ag || (ag.cliente_id || ag.client_id) !== client_id) return res.status(404).json({ error: "Agendamento não encontrado." });
+    if (!ag || ag.cliente_id !== client_id) return res.status(404).json({ error: "Agendamento não encontrado." });
 
     if (acao === "status") {
       return res.status(200).json({ ok: true, sinal_status: ag.sinal_status || null });
