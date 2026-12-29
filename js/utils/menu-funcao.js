@@ -24,6 +24,7 @@ export const ITENS_MENU = Object.freeze([
   Object.freeze({ chave: "analise-pele", rotulo: "Análises de pele", permissao: "ia:assist" }),
   Object.freeze({ chave: "procedimento", rotulo: "Procedimentos", permissao: "procedimentos:view" }),
   Object.freeze({ chave: "estoque", rotulo: "Estoque", permissao: "estoque:view" }),
+  Object.freeze({ chave: "pedidos-profissionais", rotulo: "Pedidos de profissionais", permissao: "pedidos:manage" }),
   Object.freeze({ chave: "team", rotulo: "Equipe", permissao: "team:view" }),
   Object.freeze({ chave: "market-radar", rotulo: "Radar de mercado", permissao: "financeiro:view" }),
   Object.freeze({ chave: "precificacao-taxas", rotulo: "Taxas", permissao: "financeiro:view" }),

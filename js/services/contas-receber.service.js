@@ -17,13 +17,13 @@ function tabelaFalta(error) {
   return /contas_a_receber|receber_dar_baixa|schema cache|does not exist/i.test(error?.message || "");
 }
 
-/** Nome e telefone nas parcelas; o contador recebe pela função própria (não lê clients). */
+/** Nome e telefone nas parcelas (devedor_nome: compradora de pedido, que não é paciente); o contador recebe pela função própria (não lê clients). */
 async function comPaciente(linhas) {
   const basicos = await listClientesBasicosContador().catch(() => null);
   const porId = new Map((basicos || []).map((c) => [c.id, c]));
   return (linhas || []).map((p) => {
     const c = p.clients || porId.get(p.client_id);
-    return { ...p, cliente_nome: c?.name || "", cliente_tel: c?.phone || "" };
+    return { ...p, cliente_nome: c?.name || p.devedor_nome || "", cliente_tel: c?.phone || "" };
   });
 }
 
@@ -52,7 +52,7 @@ export async function listParcelasVencidas(hoje) {
   const { data, error } = await withOrg(
     supabase
       .from("contas_a_receber")
-      .select("id, client_id, valor, vencimento, status, clients(name)")
+      .select("*, clients(name)")
       .eq("status", "aberto")
       .lt("vencimento", hoje)
       .limit(500)

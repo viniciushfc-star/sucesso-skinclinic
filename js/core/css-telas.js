@@ -13,12 +13,13 @@ export const TELAS_COM_CSS = [
   "empresa",
   "estoque",
   "financeiro",
+  "pedidos-profissionais",
   "procedimento",
   "team",
 ];
 
 /** Muda junto com os arquivos de js/css/telas/ (mesmo jeito do ?v= do style.css). */
-export const VERSAO_CSS_TELAS = "jornada-2";
+export const VERSAO_CSS_TELAS = "pedidos-1";
 
 const pedidos = new Map();
 

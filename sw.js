@@ -16,6 +16,7 @@ const ASSETS = [
   "/js/css/telas/empresa.css",
   "/js/css/telas/estoque.css",
   "/js/css/telas/financeiro.css",
+  "/js/css/telas/pedidos-profissionais.css",
   "/js/css/telas/procedimento.css",
   "/js/css/telas/team.css",
   "/js/core/supabase.js",

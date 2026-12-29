@@ -81,6 +81,7 @@
           <ul class="sidebar-submenu" id="gestaoSubmenu">
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="procedimento" title="Procedimentos e precificação"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5v5a4.5 4.5 0 0 0 9 0v-5"/><path d="M10.5 13v2.5a4.5 4.5 0 0 0 9 0V13"/><circle cx="19.5" cy="11" r="2"/></svg></span><span class="sidebar-label">Procedimentos</span></button></li>
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="estoque" title="Estoque"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span><span class="sidebar-label">Estoque</span></button></li>
+            <li><button type="button" class="sidebar-item sidebar-subitem" data-view="pedidos-profissionais" title="Pedidos de profissionais"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6.5h11v10H3zM14 10h4l3 3.5v3h-7z"/><circle cx="7" cy="18" r="1.8"/><circle cx="17.5" cy="18" r="1.8"/></svg></span><span class="sidebar-label">Pedidos de profissionais</span></button></li>
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="team" title="Equipe"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c.5-3.5 3-5.5 6-5.5s5.5 2 6 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c1.8.6 3 2.6 3 5.5"/></svg></span><span class="sidebar-label">Equipe</span></button></li>
             <li><button type="button" class="sidebar-item sidebar-subitem" data-view="market-radar" title="Radar de mercado"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l5-5"/></svg></span><span class="sidebar-label">Radar de mercado</span></button></li>
             <li data-menu-em-configuracoes><button type="button" class="sidebar-item sidebar-subitem" data-view="precificacao-taxas" title="Taxas da maquininha"><span class="sidebar-icon"><svg class="sc-ico" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18"/><circle cx="7.5" cy="7.5" r="2"/><circle cx="16.5" cy="16.5" r="2"/></svg></span><span class="sidebar-label">Taxas</span></button></li>
@@ -1623,6 +1624,13 @@
         </div>
       </section>
 
+      <section id="view-pedidos-profissionais" class="view hidden">
+        <div class="view-header">
+          <h2>Pedidos de profissionais</h2>
+          <p class="view-lead">Quem compra produtos da clínica pede por um link próprio. Aqui a equipe separa, fotografa, confere e envia.</p>
+        </div>
+        <div id="pedidosProfApp" aria-live="polite"></div>
+      </section>
       <section id="view-estoque" class="view hidden">
         <div class="view-header estoque-header">
           <div>

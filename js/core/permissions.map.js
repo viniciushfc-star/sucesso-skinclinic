@@ -73,9 +73,11 @@ export const ROLE_PERMISSIONS = {
     "ia:assist",
     "estoque:view",
     "procedimentos:view",
+    "pedidos:manage",
+    "pedidos:cadastro",
   ],
 
-  /** Recepção: agenda + cadastro + WhatsApp. Sem financeiro, equipe, backup, Copiloto. */
+  /** Recepção: agenda + cadastro + WhatsApp + separação de pedidos. Sem financeiro, equipe, backup, Copiloto. */
   recepcao: [
     "dashboard:view",
     "agenda:view",
@@ -84,6 +86,7 @@ export const ROLE_PERMISSIONS = {
     "clientes:manage",
     "clientes:edit",
     "whatsapp:send",
+    "pedidos:manage",
   ],
 
   /** Profissional: clínica + IA auxiliar. Sem financeiro, convite, WhatsApp API, Copiloto. */
@@ -154,6 +157,8 @@ export const PERMISSIONS = [
   { key: "ia:assist", label: "Usar IA auxiliar (preço, pele, skincare, OCR, protocolo)" },
   { key: "estoque:view", label: "Ver estoque (IA/sugestões)" },
   { key: "procedimentos:view", label: "Ver catálogo de procedimentos" },
+  { key: "pedidos:manage", label: "Separar, conferir e enviar pedidos de profissionais" },
+  { key: "pedidos:cadastro", label: "Cadastrar compradoras e liberar produtos para profissionais" },
 
   // Auditoria (master e gestor)
   { key: "logs:view", label: "Ver logs de auditoria (legado)" },

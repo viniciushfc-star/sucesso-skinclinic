@@ -41,6 +41,7 @@ const VIEW_TITLES = {
   campanhas: "Campanhas",
   "vale-presente": "Vale-presente",
   estoque: "Estoque",
+  "pedidos-profissionais": "Pedidos de profissionais",
   ocr: "Notas fiscais",
   skincare: "Skincare",
   protocolo: "Protocolo",
@@ -180,6 +181,10 @@ const routes = {
   estoque: {
     view: "estoque.views.js",
     permission: "estoque:view",
+  },
+  "pedidos-profissionais": {
+    view: "pedidos-profissionais.views.js",
+    permission: "pedidos:manage",
   },
   ocr: {
     view: "ocr.views.js",
@@ -1048,7 +1053,7 @@ function setActive(view) {
     }
   }
 
-  const gestaoViews = ["procedimento", "estoque", "team", "export", "market-radar", "precificacao-taxas", "auditoria"];
+  const gestaoViews = ["procedimento", "estoque", "pedidos-profissionais", "team", "export", "market-radar", "precificacao-taxas", "auditoria"];
   const intelViews = ["copiloto", "marketing", "calendario-conteudo", "campanhas"];
   const gestaoSub = document.getElementById("gestaoSubmenu");
   const btnGestao = document.getElementById("btnGestao");

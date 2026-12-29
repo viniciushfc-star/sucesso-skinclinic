@@ -142,6 +142,8 @@ async function registerRoutesOnce() {
   await useApi("get", "/api/vale-presente", () => import("./routes/vale-presente.js"));
   await useApi("post", "/api/vale-presente", () => import("./routes/vale-presente.js"));
   await useApi("post", "/api/vale-publico", () => import("./routes/vale-publico.js"));
+  await useApi("post", "/api/pedidos-profissionais", () => import("./routes/pedidos-profissionais.js"));
+  await useApi("post", "/api/pedidos-portal", () => import("./routes/pedidos-portal.js"));
   await useApi("get", "/api/campanhas", () => import("./routes/campanhas.js"));
   await useApi("post", "/api/campanhas", () => import("./routes/campanhas.js"));
   await useApi("post", "/api/campanhas-portal", () => import("./routes/campanhas-portal.js"));

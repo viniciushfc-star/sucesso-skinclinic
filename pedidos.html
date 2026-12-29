@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pedidos</title>
+  <meta name="theme-color" content="#0f5c62" />
+  <meta name="robots" content="noindex" />
+  <meta name="referrer" content="no-referrer" />
+  <link rel="stylesheet" href="./js/css/style.css" />
+  <style>
+    body { overflow: auto; min-height: 100vh; background: #f4efe8; }
+    .pd-page { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 7rem; }
+    .pd-topo { text-align: center; margin-bottom: 1rem; }
+    .pd-logo { max-height: 56px; }
+    .pd-card { background: #fff; border: 1px solid #e4dfd6; border-radius: 14px; padding: 1rem; margin-bottom: .75rem; }
+    .pd-produto { display: flex; gap: .85rem; align-items: center; }
+    .pd-produto img, .pd-semfoto { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; background: #e8eeee; flex-shrink: 0; }
+    .pd-info { flex: 1; min-width: 0; }
+    .pd-info strong, .pd-info span { display: block; }
+    .pd-qtd { display: flex; align-items: center; gap: .3rem; }
+    .pd-qtd button { width: 44px; height: 44px; padding: 0; margin: 0; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; color: #0f172a; font-size: 1.2rem; cursor: pointer; }
+    .pd-qtd input { width: 3.4rem; height: 44px; text-align: center; padding: 0; margin: 0; }
+    .pd-hint { color: #5b6677; font-size: .92rem; }
+    .pd-barra { position: fixed; left: 0; right: 0; bottom: 0; background: #fff; border-top: 1px solid #e4dfd6; padding: .75rem 1rem; }
+    .pd-barra > div { max-width: 40rem; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+    .pd-barra .btn-primary { width: auto; margin: 0; }
+    .pd-page textarea, .pd-page select { width: 100%; box-sizing: border-box; }
+    .pd-selo { font-size: .8rem; font-weight: 600; background: #e0f2f1; color: #0f5c62; border-radius: 999px; padding: .15rem .6rem; }
+    .pd-erro { color: #b91c1c; }
+    .pd-aviso { background: #dcfce7; color: #14532d; border-radius: 10px; padding: .75rem; }
+    .pd-acoes { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .75rem; }
+    .pd-acoes button { width: auto; margin: 0; }
+  </style>
+</head>
+<body>
+  <main id="pedidosApp" class="pd-page">Carregando…</main>
+  <script src="./js/core/boot-error.js"></script>
+  <script type="module" src="./js/public/pedidos.js"></script>
+</body>
+</html>

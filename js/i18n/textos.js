@@ -119,6 +119,7 @@ export default [
   ["Procedimentos", "Procedimientos", "Treatments"],
   ["Procedimentos e precificação", "Procedimientos y precios", "Treatments and pricing"],
   ["Estoque", "Inventario", "Stock"],
+  ["Pedidos de profissionais", "Pedidos de profesionales", "Professional orders"],
   ["Equipe", "Equipo", "Team"],
   ["Visão geral", "Resumen", "Overview"],
   ["Fechamento", "Cierre", "Closing"],

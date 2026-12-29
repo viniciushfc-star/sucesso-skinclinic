@@ -88,10 +88,23 @@ export function lotesComSaldo(entradas, consumos) {
     return String(a.data_entrada || "").localeCompare(String(b.data_entrada || ""));
   });
 
+  // Devolução (quantidade negativa) desfaz a baixa do mesmo produto e lote.
+  const devolvido = new Map();
+  const chaveBaixa = (c) => `${String(c?.produto_nome || "").trim()}|${String(c?.lote || "").trim()}`;
+  for (const c of consumos || []) {
+    const q = n(c?.quantidade) || 0;
+    if (q < 0) devolvido.set(chaveBaixa(c), round4((devolvido.get(chaveBaixa(c)) || 0) - q));
+  }
+
   for (const c of consumos || []) {
     const produto_nome = String(c?.produto_nome || "").trim();
     let left = n(c?.quantidade) || 0;
     if (!produto_nome || left <= 0) continue;
+    const volta = Math.min(left, devolvido.get(chaveBaixa(c)) || 0);
+    if (volta > 0) {
+      devolvido.set(chaveBaixa(c), round4(devolvido.get(chaveBaixa(c)) - volta));
+      left = round4(left - volta);
+    }
     const lotePref = String(c.lote || "").trim();
     const pool = lotePref
       ? [
