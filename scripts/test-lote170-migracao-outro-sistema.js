@@ -281,7 +281,7 @@ describe("Lote 170: roteiro e desfazer", () => {
 
   it("banco: RLS, contador fora, só registro da própria importação, conferência antes de apagar", () => {
     const sql = ler("supabase/supabase-importacoes-colar.sql");
-    const mig = ler("supabase/migrations/20270103100000_importacoes.sql");
+    const mig = ler("supabase/migrations/20270103120000_importacoes.sql");
     assert.equal(mig.split("\n").slice(3).join("\n"), sql);
     assert.deepEqual(problemasIdempotencia(sql), []);
     assert.match(sql, /AS RESTRICTIVE FOR ALL TO authenticated USING \(NOT public\.eh_contador_na_org\(org_id\)\)/);
