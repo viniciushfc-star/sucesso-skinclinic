@@ -209,14 +209,19 @@ export async function removeUserFromOrg(userId) {
     throw new Error("Usuário inválido");
   }
 
-  const { error } = await supabase
+  const { data, error } = await supabase
     .from("organization_users")
     .delete()
     .eq("org_id", orgId)
-    .eq("user_id", userId);
+    .eq("user_id", userId)
+    .select("user_id");
 
   if (error) {
     throw error;
+  }
+  // O banco não dá erro quando a regra barra: só não apaga ninguém.
+  if (!data?.length) {
+    throw new Error("Esta pessoa não foi removida. Só a administradora remove, e a dona da clínica não pode sair.");
   }
   invalidateOrgMembersCache();
 }

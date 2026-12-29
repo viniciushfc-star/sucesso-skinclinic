@@ -32,15 +32,7 @@ CREATE INDEX IF NOT EXISTS idx_organization_invites_email_status ON public.organ
 
 ALTER TABLE public.organization_invites ENABLE ROW LEVEL SECURITY;
 
-DROP POLICY IF EXISTS "org members can manage invites" ON public.organization_invites;
-CREATE POLICY "org members can manage invites" ON public.organization_invites
-  FOR ALL TO authenticated
-  USING (
-    org_id IN (SELECT org_id FROM public.organization_users WHERE user_id = auth.uid())
-  )
-  WITH CHECK (
-    org_id IN (SELECT org_id FROM public.organization_users WHERE user_id = auth.uid())
-  );
+-- Regras de acesso dos convites: supabase-convites-seguros-colar.sql (rode em seguida).
 
 COMMENT ON TABLE public.organization_invites IS 'Convites para entrar na organização. Coluna org_id. Lista em Configurações (master); aceitar convite atualiza status para accepted.';
 

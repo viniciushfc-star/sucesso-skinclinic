@@ -517,7 +517,7 @@ function removeUser(
    err
   )
 
-  toast("Erro ao remover usuário")
+  toastErro(err, "Não foi possível remover esta pessoa.")
  }
  })
 }
