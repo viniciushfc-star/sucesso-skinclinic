@@ -16,7 +16,7 @@
  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
 </script>
 
-<link rel="stylesheet" href="./js/css/style.css?v=hoje-funcao-1">
+<link rel="stylesheet" href="./js/css/style.css?v=importar-1">
 <link rel="stylesheet" href="./js/css/tema-claro.css?v=serena-1">
 
 <!-- Chart.js 3 (UMD completo: line, scales) para gráficos do dashboard -->
@@ -280,6 +280,10 @@
           <h2>Exportar e importar dados</h2>
           <p class="view-lead">Traga a lista de outro app, de uma planilha ou do caderno (passe para o modelo). Envie <strong>.xlsx</strong> ou CSV, ou cole as células do Excel/Sheets. Você mapeia as colunas e confirma a prévia — nada grava na leitura. WhatsApp não sai daqui. Para backup completo, use <a href="#" data-view="backup">Backup</a>.</p>
         </div>
+        <div class="view-card import-roteiro-card">
+          <h3 class="view-card-title">Vim de outro sistema</h3>
+          <div id="importRoteiro"><p class="view-hint">Conferindo o que você já tem…</p></div>
+        </div>
         <div class="export-import-grid">
           <div class="view-card export-block">
             <h3 class="view-card-title">Exportar</h3>
@@ -291,27 +295,28 @@
             <h3 class="view-card-title">Traga sua lista</h3>
             <p class="view-hint">No Excel: envie o <strong>.xlsx</strong>, copie as células (com o cabeçalho) ou salve como CSV. Caderno: baixe o modelo e digite. Sem foto mágica e sem WhatsApp.</p>
             <ol class="import-ritmo" id="importRitmo">
-              <li>Escolha o tipo (clientes, agenda…)</li>
+              <li>Escolha o tipo (clientes, estoque, agenda…)</li>
               <li>Envie .xlsx/CSV ou cole as células com o cabeçalho</li>
               <li>Confira o mapa e a prévia — nada grava ainda</li>
-              <li>Clique em Importar e confirme. WhatsApp não sai. Sem desfazer automático.</li>
+              <li>Clique em Importar e confirme. WhatsApp não sai. No fim você vê o que entrou, o que faltou e pode desfazer.</li>
             </ol>
             <label for="importTipo">Tipo de dados</label>
             <select id="importTipo">
               <option value="clientes">Clientes</option>
               <option value="procedimentos">Procedimentos</option>
+              <option value="estoque">Estoque (produtos e quantidades)</option>
               <option value="custo_fixo">Tabela de custo fixo</option>
               <option value="financeiro">Planilha financeira</option>
               <option value="agenda">Agenda de clientes</option>
             </select>
-            <p class="view-hint import-duplicados-hint">Em caso de duplicado (e-mail, CPF ou nome):</p>
+            <p class="view-hint import-duplicados-hint">Se a linha já existir na clínica:</p>
             <label class="import-opcao-duplicado">
               <input type="radio" name="importDuplicados" value="pular" checked>
-              Pular duplicados
+              Pular as repetidas
             </label>
             <label class="import-opcao-duplicado">
               <input type="radio" name="importDuplicados" value="todas">
-              Importar todas (revisar erros depois)
+              Trazer todas, mesmo repetidas
             </label>
             <div class="import-actions">
               <a href="#" id="btnDownloadTemplate" class="btn-secondary">Baixar modelo CSV</a>
@@ -322,9 +327,14 @@
             <label for="importColarTexto">Ou cole a planilha aqui (Excel / Google Sheets)</label>
             <textarea id="importColarTexto" class="import-colar" rows="5" placeholder="Nome	WhatsApp	E-mail&#10;Maria Silva	11999999999	maria@email.com"></textarea>
             <button type="button" id="btnImportColar" class="btn-secondary">Ler o que colei</button>
-            <p class="view-hint">Nada é gravado até você conferir a prévia e clicar em Importar. Sem rollback automático: revise duplicados antes.</p>
+            <p class="view-hint">Nada é gravado até você conferir a prévia e clicar em Importar. Arquivo grande vai em partes, até 50 mil linhas.</p>
             <div id="importResult" class="import-result hidden"></div>
           </div>
+        </div>
+        <div class="view-card import-historico-card">
+          <h3 class="view-card-title">Importações feitas</h3>
+          <p class="view-hint">Trouxe a lista errada? Desfaça aqui. O que já foi usado (paciente com ficha, produto com saída) fica.</p>
+          <div id="importHistorico"><p class="view-hint">Carregando…</p></div>
         </div>
         <div class="export-backup-unico">
           <h3 class="export-backup-unico-title">Backup único (outro sistema) <span class="info-icon" title="Se o outro sistema exportar todos os dados em um único arquivo JSON, use aqui. Formato: clientes, procedimentos, financeiro, agenda. Cada chave é um array de objetos com os mesmos campos dos CSV (nome, email, etc.)." aria-label="Informação"><svg class="sc-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.01"/></svg></span></h3>

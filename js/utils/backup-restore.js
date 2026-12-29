@@ -70,6 +70,7 @@ export function formatRestoreSummary(out) {
     financeiro: "Financeiro",
     custo_fixo: "Custo fixo",
     agenda: "Agenda",
+    estoque: "Estoque",
     clients: "Clientes",
   };
   const parts = [];

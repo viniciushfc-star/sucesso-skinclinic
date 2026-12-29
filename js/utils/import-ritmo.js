@@ -1,7 +1,7 @@
 /**
  * Ritual do import: mapa e prévia antes de gravar.
  * Atalhos da Agenda/Financeiro/Procedimentos caem na mesma tela.
- * WhatsApp não sai. Sem desfazer automático.
+ * WhatsApp não sai. Cada importação tem número e pode ser desfeita.
  */
 
 const ROTULO = {
@@ -10,6 +10,7 @@ const ROTULO = {
   financeiro: "lançamentos",
   custo_fixo: "custo fixo",
   agenda: "horários",
+  estoque: "estoque",
 };
 
 export function rotuloTipoImportacao(tipo) {
@@ -27,7 +28,7 @@ export function irParaImportacaoComPrevia(tipo, navigate) {
 export function textoConfirmarImportacao({ tipo = "clientes", total = 0, okEstimado = 0 } = {}) {
   const n = Number(okEstimado) || 0;
   const t = Number(total) || 0;
-  return `Vai gravar cerca de ${n} de ${t} linha(s) de ${rotuloTipoImportacao(tipo)}. Duplicado entra só se você pediu. WhatsApp não sai. Sem desfazer automático.`;
+  return `Vai gravar cerca de ${n} de ${t} linha(s) de ${rotuloTipoImportacao(tipo)}. Repetido entra só se você pediu. WhatsApp não sai. Se algo sair errado, dá para desfazer depois.`;
 }
 
 export function textoErroPlanilha(err) {

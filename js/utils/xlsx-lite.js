@@ -3,6 +3,8 @@
  * Sem biblioteca: ZIP + XML. Humano ainda mapeia colunas na prévia.
  */
 
+import { nomesDeColunas } from "./import-mapa.js";
+
 const PK_LOCAL = 0x04034b50;
 const PK_CENTRAL = 0x02014b50;
 const PK_EOCD = 0x05054b50;
@@ -124,14 +126,14 @@ function cellValue(attrs, inner, sst) {
 
 function parseSheetRows(xml, sst) {
   const rows = [];
-  const rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/gi;
+  const rowRe = /<row\b[^>]*?(?:\/>|>([\s\S]*?)<\/row>)/gi;
   let rm;
   while ((rm = rowRe.exec(xml || ""))) {
     const cells = [];
-    const cRe = /<c\b([^>]*)>([\s\S]*?)<\/c>/gi;
+    const cRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/gi;
     let cm;
-    while ((cm = cRe.exec(rm[1]))) {
-      cells[colIndex(attr(cm[1], "r"))] = cellValue(cm[1], cm[2], sst);
+    while ((cm = cRe.exec(rm[1] || ""))) {
+      cells[colIndex(attr(cm[1], "r"))] = cellValue(cm[1], cm[2] || "", sst);
     }
     const last = cells.length - 1;
     if (last < 0 || cells.every((x) => x == null || String(x).trim() === "")) continue;
@@ -159,10 +161,7 @@ function firstSheetPath(files) {
 
 function matrizParaPlanilha(matriz) {
   if (!matriz.length) return { headers: [], rows: [], sheetName: "" };
-  const headers = matriz[0].map((h, i) => {
-    const s = String(h ?? "").trim();
-    return s || "coluna_" + (i + 1);
-  });
+  const headers = nomesDeColunas(matriz[0]);
   const rows = [];
   for (let r = 1; r < matriz.length; r++) {
     const line = matriz[r];

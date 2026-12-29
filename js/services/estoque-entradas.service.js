@@ -5,6 +5,7 @@
 
 import { supabase } from "../core/supabase.js";
 import { getActiveOrg, withOrg } from "../core/org.js";
+import { lerTodas } from "../core/paginas.js";
 import { audit } from "./audit.service.js";
 import { createAfazer, TIPOS_AFAZERES } from "./afazeres.service.js";
 import { custoRealFromUsage } from "../utils/estoque-custo.js";
@@ -113,17 +114,15 @@ export async function createEntrada(payload) {
 /** Resumo por produto: total entradas, total consumo, saldo estimado. */
 export async function getResumoPorProduto() {
   const orgId = getOrgOrThrow();
-  let entradasRes = await supabase
-    .from("estoque_entradas")
-    .select("produto_nome, quantidade, valor_unitario, valor_total, valor_frete")
-    .eq("org_id", orgId);
+  const lerEntradas = (colunas) =>
+    lerTodas((de, ate) => supabase.from("estoque_entradas").select(colunas).eq("org_id", orgId).order("id").range(de, ate));
+  let entradasRes = await lerEntradas("produto_nome, quantidade, valor_unitario, valor_total, valor_frete");
   if (entradasRes.error && /valor_frete|schema cache|column/i.test(String(entradasRes.error.message || ""))) {
-    entradasRes = await supabase
-      .from("estoque_entradas")
-      .select("produto_nome, quantidade, valor_unitario, valor_total")
-      .eq("org_id", orgId);
+    entradasRes = await lerEntradas("produto_nome, quantidade, valor_unitario, valor_total");
   }
-  const consumoRes = await supabase.from("estoque_consumo").select("produto_nome, quantidade").eq("org_id", orgId);
+  const consumoRes = await lerTodas((de, ate) =>
+    supabase.from("estoque_consumo").select("produto_nome, quantidade").eq("org_id", orgId).order("id").range(de, ate)
+  );
   if (entradasRes.error) throw entradasRes.error;
   if (consumoRes.error) throw consumoRes.error;
 
