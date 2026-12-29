@@ -6,6 +6,7 @@ from "./ui/toast.client.js";
 import { initPwa } from "../core/pwa-install.js";
 import { emailPortalNorm, senhaPortalOk } from "../utils/portal-login.js";
 import { renderTopoPortal } from "./portal-topo.js";
+import { CHAVE_VARIAS, mostrarEscolhaClinica } from "./escolher-clinica.client.js";
 import { getClinicaByToken } from "./client-portal.service.js";
 import { setRegiaoClinica } from "../i18n/index.js";
 import { iniciarIdiomaNaPagina } from "../i18n/iniciar.js";
@@ -140,6 +141,14 @@ async function enterWithPortalToken(token, { modeConsent = false, appEl } = {}) 
   }
 }
 
+async function entrarComSenha({ token, varias }, opcoes) {
+  try {
+    if (varias) sessionStorage.setItem(CHAVE_VARIAS, "1");
+    else sessionStorage.removeItem(CHAVE_VARIAS);
+  } catch (_) {}
+  await enterWithPortalToken(token, opcoes);
+}
+
 function showPortalLogin(appEl, modeConsent = false) {
   if (!appEl) return;
   appEl.innerHTML = `
@@ -169,8 +178,16 @@ function showPortalLogin(appEl, modeConsent = false) {
     const btn = e.target.querySelector('button[type="submit"]');
     if (btn) btn.disabled = true;
     try {
-      const tok = await loginClientPortal(email, senha);
-      await enterWithPortalToken(tok, { modeConsent, appEl });
+      const entrada = await loginClientPortal(email, senha);
+      if (entrada.clinicas) {
+        // A senha já conferiu em todas estas: ela escolhe em qual entrar.
+        mostrarEscolhaClinica(appEl, entrada.clinicas, {
+          aoEscolher: async (id) => entrarComSenha(await loginClientPortal(email, senha, id), { modeConsent, appEl }),
+          aoVoltar: () => showPortalLogin(appEl, modeConsent),
+        });
+        return;
+      }
+      await entrarComSenha(entrada, { modeConsent, appEl });
     } catch (err) {
       toast(err?.message || "Não foi possível entrar.");
       if (btn) btn.disabled = false;

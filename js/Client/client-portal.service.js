@@ -80,6 +80,7 @@ function msgRpcPortal(err) {
   if (/e-mail no cadastro|email no cadastro/i.test(m)) return "Informe um e-mail no cadastro para criar a senha.";
   if (/Senha precisa/i.test(m)) return "Senha precisa ter 8 a 72 caracteres, sem espaço.";
   if (/Sessao invalida|Sessão inválida/i.test(m)) return "Sessão inválida ou expirada. Use o link da clínica.";
+  if (/entre de novo com e-mail/i.test(m)) return m;
   if (/does not exist|schema cache|42883/i.test(m)) {
     return "A clínica ainda não ligou o login. Use o link enviado.";
   }
@@ -96,8 +97,26 @@ export async function setClientPortalPassword(token, password) {
   if (error) throw new Error(msgRpcPortal(error));
 }
 
-/** Paciente entra com e-mail e senha. Devolve o mesmo tipo de token do link. */
-export async function loginClientPortal(email, password) {
+/**
+ * Paciente entra com e-mail e senha. Devolve o mesmo tipo de token do link: { token, varias }.
+ * Se a senha confere em mais de uma clínica, devolve { clinicas } (só essas) para ela escolher;
+ * a escolha volta aqui em orgId, com a mesma senha.
+ */
+export async function loginClientPortal(email, password, orgId = null) {
+  const { data, error } = await supabase.rpc("login_portal_clinicas", {
+    p_email: email,
+    p_password: password,
+    p_org: orgId,
+  });
+  if (error?.code === "PGRST202") return loginPortalAntigo(email, password);
+  if (error) throw new Error(msgRpcPortal(error));
+  if (data?.token) return { token: String(data.token), varias: data.varias === true };
+  if (!orgId && data?.clinicas?.length > 1) return { clinicas: data.clinicas };
+  throw new Error("E-mail ou senha não conferem.");
+}
+
+/** Banco sem supabase-mais-de-uma-clinica-colar.sql: login de antes, uma clínica por senha. */
+async function loginPortalAntigo(email, password) {
   const { data, error } = await supabase.rpc("login_client_portal", {
     p_email: email,
     p_password: password,
@@ -105,7 +124,21 @@ export async function loginClientPortal(email, password) {
   if (error) throw new Error(msgRpcPortal(error));
   const token = Array.isArray(data) ? data[0]?.token : data?.token;
   if (!token) throw new Error("E-mail ou senha não conferem.");
-  return String(token);
+  return { token: String(token), varias: false };
+}
+
+/** Clínicas em que a senha conferiu neste login: [{ id, nome, logo_url, atual }]. */
+export async function minhasClinicasPortal() {
+  const { data, error } = await supabase.rpc("minhas_clinicas_portal", { p_token: getToken() });
+  if (error) throw new Error(msgRpcPortal(error));
+  return data || [];
+}
+
+/** Abre a outra clínica: devolve o token novo; o da clínica anterior deixa de valer. */
+export async function trocarClinicaPortal(orgId) {
+  const { data, error } = await supabase.rpc("trocar_clinica_portal", { p_token: getToken(), p_org: orgId });
+  if (error || !data) throw new Error(msgRpcPortal(error));
+  return String(data);
 }
 
 /**

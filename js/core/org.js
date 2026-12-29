@@ -8,7 +8,9 @@ from "../services/invite.service.js";
 
 
 
-const ORG_KEY = "active_org_id";
+export const ORG_KEY = "active_org_id";
+/** Clínica com que esta aba está trabalhando (outra aba pode ter trocado a do navegador). */
+let orgDestaAba = typeof localStorage !== "undefined" ? localStorage.getItem(ORG_KEY) : null;
 const MEMBERS_TTL_MS = 45_000;
 let membersCache = { orgId: null, at: 0, data: null };
 
@@ -20,6 +22,24 @@ export function setActiveOrg(orgId) {
   const prev = localStorage.getItem(ORG_KEY);
   if (prev !== orgId) invalidateOrgMembersCache();
   localStorage.setItem(ORG_KEY, orgId);
+  orgDestaAba = orgId;
+}
+
+export function getOrgDestaAba() {
+  return orgDestaAba;
+}
+
+/* Última clínica que a pessoa escolheu neste aparelho. Fica depois do "Sair": é só a preferência dela,
+   e só vale se ela ainda fizer parte da clínica (js/core/bootstrap.js). */
+const chaveEscolha = (userId) => `clinica_escolhida:${userId}`;
+
+export function lembrarEscolha(userId, orgId) {
+  if (!userId || !orgId) return;
+  try { localStorage.setItem(chaveEscolha(userId), orgId); } catch (_) {}
+}
+
+export function escolhaLembrada(userId) {
+  try { return userId ? localStorage.getItem(chaveEscolha(userId)) : null; } catch (_) { return null; }
 }
 
 export function getActiveOrg() {
@@ -133,6 +153,7 @@ export async function createOrgAndSetActive(name) {
     const org = Array.isArray(rpcOrg) ? rpcOrg[0] : rpcOrg;
     if (org?.id) {
       setActiveOrg(org.id);
+      lembrarEscolha(user.id, org.id);
       return org;
     }
   }
@@ -149,6 +170,7 @@ export async function createOrgAndSetActive(name) {
   const org = await createOrganization(trimmed, user.id);
   await linkUserAsMaster(org.id, user.id);
   setActiveOrg(org.id);
+  lembrarEscolha(user.id, org.id);
   return org;
 }
 
@@ -218,6 +240,7 @@ export async function acceptInviteAndSetActive(invite) {
   });
 
   setActiveOrg(invite.org_id);
+  lembrarEscolha(user.id, invite.org_id);
 
   await markInviteAsAccepted(invite.id);
 }

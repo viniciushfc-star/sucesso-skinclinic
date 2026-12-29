@@ -129,6 +129,7 @@
         <button type="button" class="sidebar-open-mobile" id="sidebarOpenMobile" aria-label="Abrir menu" title="Menu"><svg class="sc-ico" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
         <div>
           <h1 id="mainHeaderTitle">SkinClinic</h1>
+          <button type="button" class="btn-trocar-clinica" id="btnTrocarClinica" title="Trocar de clínica" aria-haspopup="dialog" hidden><span id="btnTrocarClinicaNome"></span><span aria-hidden="true">▾</span></button>
           <p id="headerViewTitle">Hoje</p>
         </div>
         <div class="main-header-actions">
@@ -177,6 +178,7 @@
       </div>
     </div>
 
+    <section id="avisoConvite" class="aviso-convite" aria-label="Convite de clínica" hidden></section>
     <main id="mainContent" class="content-area" tabindex="-1">
       <div id="viewLoadingOverlay" class="view-loading-overlay hidden" aria-live="polite" aria-busy="false">
         <div class="view-loading-spinner"></div>

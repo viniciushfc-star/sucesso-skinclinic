@@ -403,6 +403,9 @@ async function init() {
     updateAppIdentity().catch(() => {});
   }
 
+  // Botão de trocar de clínica e convites pendentes (só no app; não segura a abertura).
+  import("../ui/clinicas.js").then((m) => m.iniciarClinicas()).catch((e) => console.warn("[SPA] Clínicas:", e));
+
   initPushNotifications();
 
   if (document.getElementById("tutorialWrap")) {
@@ -946,6 +949,8 @@ async function updateAppIdentity() {
     paintSidebarBrand(el, name, profile.logo_url);
     const headerTitle = document.getElementById("mainHeaderTitle");
     if (headerTitle) headerTitle.textContent = name;
+    const nomeNoBotao = document.getElementById("btnTrocarClinicaNome");
+    if (nomeNoBotao) nomeNoBotao.textContent = name;
     document.title = name && name !== fallback ? `${name} – SkinClinic` : "SkinClinic";
   } catch (_) {
     if (banner) banner.classList.remove("hidden");

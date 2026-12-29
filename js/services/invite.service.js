@@ -39,40 +39,36 @@ export async function createInvite({ orgId, email, role, inviterRole }) {
   }
 }
 
+/** Sem a função no banco ainda (script supabase-mais-de-uma-clinica-colar.sql não rodado). */
+function semFuncaoDeConvites(error) {
+  return error?.code === "PGRST202" || /could not find the function|schema cache/i.test(String(error?.message || ""));
+}
+
 /**
- * Convite pendente do e-mail. Sem embed organizations() (exige FK no schema cache).
+ * Convites pendentes do e-mail da pessoa logada, do mais novo para o mais antigo.
+ * O banco confere o e-mail pelo login e devolve o nome da clínica (quem ainda não entrou não lê "organizations").
  */
-export async function getInviteByEmail(email) {
+export async function getPendingInvites(email) {
   const needle = String(email || "").trim();
-  if (!needle) return null;
+  if (!needle) return [];
 
-  const { data, error } = await supabase
-    .from("organization_invites")
-    .select("id, org_id, email, role, status, created_at")
-    .eq("status", "pending")
-    .ilike("email", needle)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
+  let { data, error } = await supabase.rpc("listar_meus_convites");
+  if (error && semFuncaoDeConvites(error)) {
+    ({ data, error } = await supabase
+      .from("organization_invites")
+      .select("id, org_id, email, role, status, created_at")
+      .eq("status", "pending")
+      .ilike("email", needle.replace(/[\\%_]/g, "\\$&"))
+      .order("created_at", { ascending: false }));
+  }
   if (error) {
     console.warn("[INVITE-SERVICE] Erro ao buscar convite", error);
-    return null;
+    return [];
   }
-  if (!data) return null;
+  return (data || []).map((c) => ({ ...c, organization_name: c.organization_name || "Clínica" }));
+}
 
-  let organization_name = "Clínica";
-  if (data.org_id) {
-    const { data: org } = await supabase
-      .from("organizations")
-      .select("name")
-      .eq("id", data.org_id)
-      .maybeSingle();
-    if (org?.name) organization_name = org.name;
-  }
-
-  return {
-    ...data,
-    organization_name,
-  };
+/** Convite pendente mais novo do e-mail (ou null). */
+export async function getInviteByEmail(email) {
+  return (await getPendingInvites(email))[0] || null;
 }

@@ -6007,3 +6007,20 @@ body.dark .master-mais > summary{ color:inherit; }
 .hoje-fichas-incompletas-item{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:8px 0; border-top:1px solid #f0dcbb; }
 .hoje-fichas-incompletas-item:first-child{ border-top:0; }
 .hoje-fichas-incompletas-prazo, .hoje-fichas-incompletas-falta{ display:block; font-size:.85rem; color:#6b5a44; }
+
+/* Mais de uma clínica: botão no topo, lista de escolha (app e portal) e aviso de convite. */
+.btn-trocar-clinica { display: inline-flex; align-items: center; gap: 8px; max-width: min(60vw, 360px); min-height: 40px; margin: 0 0 2px; padding: 4px 12px; border: 1px solid var(--sc-line-strong); border-radius: 999px; background: var(--sc-surface); color: var(--sc-ink); font-weight: 700; font-size: 1rem; cursor: pointer; width: auto; }
+.btn-trocar-clinica[hidden], .aviso-convite[hidden] { display: none; }
+.btn-trocar-clinica > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clinica-opcoes { display: grid; gap: 8px; margin: 8px 0 16px; }
+.clinica-opcao { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 8px 12px; border: 1px solid var(--sc-line-strong); border-radius: 12px; background: var(--sc-surface); color: var(--sc-ink); text-align: left; cursor: pointer; }
+.clinica-opcao:disabled { cursor: default; opacity: .75; }
+.clinica-opcao-logo { display: inline-grid; place-items: center; width: 36px; height: 36px; flex-shrink: 0; border-radius: 50%; object-fit: cover; background: var(--sc-teal); color: #fff; font-weight: 700; font-size: .85rem; }
+.clinica-opcao-texto { flex: 1; min-width: 0; display: grid; }
+.clinica-opcao-texto strong { overflow-wrap: anywhere; }
+.clinica-opcao-atual { flex-shrink: 0; font-size: .85rem; color: var(--sc-teal); }
+.aviso-convite { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 16px 0; padding: 12px 16px; border: 1px solid var(--sc-line-strong); border-radius: 12px; background: var(--sc-surface); color: var(--sc-ink); }
+.aviso-convite p { margin: 0; }
+.aviso-convite-acoes { display: flex; gap: 8px; }
+.aviso-convite-acoes button { width: auto; margin: 0; }
+.clinica-trocando { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; background: var(--sc-paper); color: var(--sc-ink); font-size: 1.1rem; }

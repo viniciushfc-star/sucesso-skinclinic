@@ -1,15 +1,5 @@
 import { supabase } from "../core/supabase.js"
 
-export async function getUserOrganizations() {
-  const { data, error } = await supabase
-    .from("organization_users")
-    .select("organization:organization_id(*)")
-    .eq("status", "ativo")
-
-  if (error) throw error
-  return data.map(r => r.organization)
-}
-
 export async function createOrganization(payload) {
   const { data, error } = await supabase
     .from("organizations")
