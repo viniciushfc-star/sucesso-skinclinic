@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-pedidos-login-colar.sql (entrou no projeto em 2026-12-29).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda NÃO aplicado no banco (aguardando o ok da dona).
+-- Aplicado no banco em 2026-12-29 (pelo MCP do Supabase, migration pedidos_login).
 -- ============================================================
 -- Pedidos de profissionais: login próprio da compradora (lote 170).
 --   O link passa a ser só de primeiro acesso: vale poucos dias e uma vez. Com ele a
