@@ -21,7 +21,7 @@ describe("Lote 93 import com ritual", () => {
     const msg = textoConfirmarImportacao({ tipo: "clientes", total: 10, okEstimado: 8 });
     assert.match(msg, /8 de 10/);
     assert.match(msg, /WhatsApp não sai/);
-    assert.match(msg, /Sem desfazer/);
+    assert.match(msg, /dá para desfazer/);
     assert.match(textoErroPlanilha(new Error("arquivo .xls antigo")), /Salvar como/);
     assert.match(textoErroPlanilha({ message: "corrupt zip" }), /Nada foi gravado/);
   });

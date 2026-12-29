@@ -1,5 +1,6 @@
 import { supabase } from "../core/supabase.js";
 import { getActiveOrg } from "../core/org.js";
+import { lerTodas } from "../core/paginas.js";
 import { signedStorageUrl } from "../core/storage-url.js";
 import { custoUnitarioComFrete } from "../utils/estoque-revenda.js";
 import { isUnknownColumnError, stripUnknownColumn } from "../utils/supabase-unknown-col.js";
@@ -64,18 +65,13 @@ async function writeCatalogo(kind, row, filter) {
 export async function listProdutosCatalogo() {
   const orgId = getActiveOrg();
   if (!orgId) return [];
-  let q = supabase
-    .from("estoque_produtos")
-    .select("*")
-    .eq("org_id", orgId)
-    .order("nome", { ascending: true });
-  let { data, error } = await q.eq("ativo", true);
+  const ler = (filtro) =>
+    lerTodas((de, ate) =>
+      filtro(supabase.from("estoque_produtos").select("*").eq("org_id", orgId)).order("nome", { ascending: true }).order("id").range(de, ate)
+    );
+  let { data, error } = await ler((q) => q.eq("ativo", true));
   if (error && isUnknownColumnError(error) && /ativo/i.test(String(error.message || ""))) {
-    const retry = await supabase
-      .from("estoque_produtos")
-      .select("*")
-      .eq("org_id", orgId)
-      .order("nome", { ascending: true });
+    const retry = await ler((q) => q);
     data = retry.data;
     error = retry.error;
   }

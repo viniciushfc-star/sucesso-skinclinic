@@ -242,6 +242,6 @@ describe("lote153: tela", () => {
     assert.match(css, /\.hoje-fab\{[^}]*width:56px; height:56px/);
     const passado = css.slice(css.indexOf(".hoje-tempo-item.is-passado .hoje-horario-nome"));
     assert.doesNotMatch(passado.slice(0, 200), /opacity/);
-    assert.match(html, /style\.css\?v=hoje-funcao-1/);
+    assert.match(html, /style\.css\?v=(hoje-funcao-1|importar-1)/);
   });
 });

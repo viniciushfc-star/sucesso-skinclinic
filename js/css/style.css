@@ -1880,6 +1880,20 @@ body:has(.app-wrapper):not(.dark) .cockpit-row{
 .import-previa-issues{ margin:0.5rem 0; padding-left:1.2rem; font-size:0.85rem; }
 .import-previa-erro{ color:#b91c1c; }
 .import-previa-aviso{ color:#9a3412; }
+.import-roteiro-card,.import-historico-card{ max-width:800px; margin-bottom:1.25rem; }
+.import-historico-card{ margin-top:1.25rem; }
+.import-roteiro,.import-historico{ margin:0.5rem 0 0; padding:0; list-style:none; }
+.import-roteiro li,.import-historico li{ display:flex; flex-wrap:wrap; gap:0.5rem 1rem; align-items:center; justify-content:space-between; padding:0.65rem 0; border-top:1px solid #e2e8f0; }
+.import-roteiro li>div:first-child,.import-historico li>div:first-child{ flex:1 1 16rem; }
+.import-passo-acoes{ display:flex; flex-wrap:wrap; gap:8px; }
+.import-passo-status{ font-size:0.8rem; color:#475569; }
+.import-passo-feito .import-passo-status{ color:#0f766e; }
+.import-passo-falta .import-passo-status{ color:#9a3412; }
+.import-perguntas{ margin:0.75rem 0 1rem; padding:0.85rem 0.95rem; border:1px solid #fdba74; border-radius:12px; background:#fff7ed; }
+.import-block .import-pergunta{ display:grid; gap:0.25rem; margin:0.6rem 0; }
+.import-pergunta select{ margin:0; }
+#importResult progress{ width:100%; margin:0.5rem 0; }
+.confirm-message{ white-space:pre-line; }
 .import-preview-warn{ color:#b45309; font-size:0.9rem; margin:0.25rem 0; }
 .export-backup-unico{ margin-top:1.5rem; padding:1rem; background:#f8fafc; border-radius:10px; border:1px solid #e2e8f0; max-width:560px; }
 .export-backup-unico h3{ margin:0 0 0.5rem; font-size:1rem; }
