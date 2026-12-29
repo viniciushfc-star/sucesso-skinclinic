@@ -9,8 +9,8 @@ import { confirmar } from "../ui/modal.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { getActiveOrg } from "../core/org.js";
 import { toast, toastErro } from "../ui/toast.js";
-import { rotuloConversa, textoUsoRobo } from "../utils/robo-tela.js";
-import { dataHora as fmtDataHora } from "../utils/formato.js";
+import { duracaoCurta, esperandoHa, motivoLegivel, ordenarConversas, rotuloConversa, textoUsoRobo } from "../utils/robo-tela.js";
+import { dataHora as fmtDataHora, data as fmtData } from "../utils/formato.js";
 
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const quando = (iso) => (iso ? fmtDataHora(new Date(iso), { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
@@ -72,13 +72,19 @@ function desenhar() {
 
     <section class="empresa-card">
       <h3 class="empresa-card-title">Conversas</h3>
+      <dl class="robo-tempos">
+        <div class="${s.conversas.some((v) => esperandoHa(v)) ? "robo-tempo--alerta" : ""}"><dt>Esperando resposta</dt><dd>${s.conversas.filter((v) => esperandoHa(v)).length}</dd></div>
+        <div><dt>Robô responde em</dt><dd>${esc(duracaoCurta(s.tempo_robo_seg))}</dd></div>
+        <div><dt>Equipe responde em</dt><dd>${esc(duracaoCurta(s.tempo_equipe_seg))}</dd></div>
+      </dl>
+      <p class="view-hint">Tempo típico dos últimos 7 dias. Uma conversa conta como esperando depois de 10 minutos sem resposta.</p>
       <ul class="robo-conversas">${
         s.conversas.length
-          ? s.conversas
+          ? ordenarConversas(s.conversas)
               .map((v) => {
                 const r = rotuloConversa(v);
                 return `<li><button type="button" class="btn-link" data-robo-conversa="${esc(v.id)}">${esc(v.nome_contato || v.telefone)}</button>
-                  <span class="wa-selo wa-selo--${r.tipo}">${esc(r.texto)}</span> <small>${esc(quando(v.ultima_msg_em))}</small></li>`;
+                  <span class="wa-selo wa-selo--${r.tipo}">${esc(r.texto)}</span>${esperandoHa(v) ? ` <span class="wa-selo wa-selo--erro">Esperando há ${esc(esperandoHa(v))}</span>` : ""} <small>${esc(quando(v.ultima_msg_em))}</small></li>`;
               })
               .join("")
           : `<li>${vazioHtml({ icone: "lista", titulo: t("Nenhuma conversa ainda"), texto: t("Quando uma paciente escrever no WhatsApp da clínica, a conversa com o robô aparece aqui."), compacto: true })}</li>`
@@ -201,6 +207,19 @@ async function listarExemplos(status) {
   );
 }
 
+function pedidoCancelarHtml(p) {
+  if (!p) return "";
+  if (p.situacao !== "aberto") return `<div class="robo-pedido"><p>O horário deste pedido já foi cancelado.</p><div class="wa-acoes"><button type="button" class="btn-secondary" id="roboManter">Tirar o aviso</button></div></div>`;
+  const dia = fmtData(new Date(`${p.data}T12:00:00`), { day: "2-digit", month: "2-digit", year: "numeric" });
+  return `<div class="robo-pedido">
+      <p><strong>Pedido de cancelamento</strong><br>${esc([p.paciente, p.procedimento].filter(Boolean).join(" · "))}<br>${esc(dia)} às ${esc(p.hora)}</p>
+      ${p.sinal_pago ? '<p class="form-warning">O sinal deste horário já foi pago. Combine com a paciente o que fazer com ele.</p>' : ""}
+      <div class="wa-acoes">
+        <button type="button" class="btn-primary" id="roboCancelar">Cancelar o horário</button>
+        <button type="button" class="btn-secondary" id="roboManter">Manter o horário</button>
+      </div></div>`;
+}
+
 async function abrirConversa(id) {
   const el = raiz.querySelector("#roboConversa");
   el.innerHTML = '<p class="view-hint">Carregando…</p>';
@@ -217,10 +236,12 @@ async function abrirConversa(id) {
     <div class="robo-mensagens">${r.mensagens
       .map((m) => `<p class="robo-msg robo-msg--${esc(m.autor)}"><small>${esc(quem[m.autor] || m.autor)} · ${esc(quando(m.created_at))}</small><br>${esc(m.texto || "")}</p>`)
       .join("")}</div>
-    ${r.conversa.motivo_humano && r.conversa.precisa_humano ? `<p class="form-warning">O robô chamou a equipe: ${esc(r.conversa.motivo_humano)}</p>` : ""}
+    ${r.conversa.motivo_humano && r.conversa.precisa_humano ? `<p class="form-warning">O robô chamou a equipe: ${esc(motivoLegivel(r.conversa.motivo_humano))}</p>` : ""}
+    ${pedidoCancelarHtml(r.pedido_cancelamento)}
     <label>Responder como equipe<textarea id="roboResp" rows="2" maxlength="4000"></textarea></label>
     <div class="wa-acoes">
       <button type="button" class="btn-primary" id="roboEnviar">Enviar</button>
+      <button type="button" class="btn-secondary" id="roboSugerir">Sugerir resposta</button>
       ${comRobo ? '<button type="button" class="btn-secondary" id="roboAssumir">Assumir conversa</button>' : '<button type="button" class="btn-secondary" id="roboDevolver">Devolver ao robô</button>'}
     </div>
     <p class="view-hint">Quando a equipe responde, o robô fica quieto nesta conversa por 12 horas e aprende com a resposta (depois da sua aprovação).</p>`;
@@ -229,6 +250,31 @@ async function abrirConversa(id) {
     if (!texto) return toast("Escreva a mensagem.");
     if (await agir({ acao: "responder", conversa_id: id, texto }, "Enviado.", false)) abrirConversa(id);
   };
+  el.querySelector("#roboSugerir").onclick = async (e) => {
+    const campo = el.querySelector("#roboResp");
+    if (campo.value.trim() && !(await confirmar("Trocar o que você já escreveu pela sugestão?"))) return;
+    const b = e.target;
+    b.disabled = true;
+    b.textContent = "Pensando…";
+    try {
+      const s = await api("POST", { acao: "sugerir", conversa_id: id });
+      if (s.texto) {
+        campo.value = s.texto;
+        campo.focus();
+        toast("Sugestão pronta. Confira antes de enviar.");
+      } else toast(s.aviso, "warning");
+    } catch (err) {
+      toastErro(err);
+    } finally {
+      b.disabled = false;
+      b.textContent = "Sugerir resposta";
+    }
+  };
+  el.querySelector("#roboCancelar")?.addEventListener("click", async () => {
+    if (!(await confirmar("Cancelar este horário na agenda e avisar a paciente pelo WhatsApp?"))) return;
+    if (await agir({ acao: "cancelar_horario", conversa_id: id }, "", false)) abrirConversa(id);
+  });
+  el.querySelector("#roboManter")?.addEventListener("click", async () => (await agir({ acao: "manter_horario", conversa_id: id }, "", false)) && abrirConversa(id));
   el.querySelector("#roboAssumir")?.addEventListener("click", async () => (await agir({ acao: "assumir", conversa_id: id }, "Conversa com a equipe.", false)) && abrirConversa(id));
   el.querySelector("#roboDevolver")?.addEventListener("click", async () => (await agir({ acao: "devolver", conversa_id: id }, "O robô volta a responder.", false)) && abrirConversa(id));
 }

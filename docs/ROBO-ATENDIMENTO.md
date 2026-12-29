@@ -9,6 +9,12 @@ própria clínica. Tela: Configurações › **Robô de atendimento**.
   preço e duração, endereço, telefone e o campo "Informações que o robô pode usar").
 - Mostra horários livres e **agenda** na agenda da clínica (mesma regra da página pública
   de agendamento), e **remarca** o próximo horário da paciente.
+- **Entende áudio** da paciente: transcreve (o áudio não é guardado) e a transcrição aparece com 🎤.
+  Só transcreve quando é o robô que vai responder. Não responde em áudio nem lê foto.
+- **Pedido de cancelamento**: ele não cancela. Avisa a paciente que a equipe vai confirmar, e a
+  conversa mostra o horário com **Cancelar o horário** ou **Manter o horário**.
+- **Sugerir resposta**: escreve um rascunho para a atendente conferir; nunca envia sozinho.
+- **Tempo de resposta** (últimos 7 dias) e conversas esperando há mais de 10 minutos no topo.
 - Manda o **link de pré-cadastro** e o link de agendamento.
 - **Passa para a equipe** quando: a paciente pede uma pessoa; parece urgência (dor forte,
   sangramento, falta de ar, alergia…); é dúvida de saúde; não sabe a resposta; o limite do
@@ -60,6 +66,7 @@ própria clínica. Tela: Configurações › **Robô de atendimento**.
 - Só no plano **Com IA** (o mesmo bloqueio da análise de pele).
 - **Limite de respostas por mês** por clínica (padrão 500, máximo 2.000). Ao chegar no limite,
   as mensagens vão direto para a equipe.
+- **Áudio**: cerca de US$ 0,003 por minuto, até 3 MB por áudio.
 - No máximo **2 chamadas de IA por mensagem** (uma para entender, outra quando precisa olhar a
   agenda), modelo mais barato, resposta curta (até 350 tokens). Orçamento separado por clínica
   (`robo:<clínica>`), para não consumir o da análise de pele.

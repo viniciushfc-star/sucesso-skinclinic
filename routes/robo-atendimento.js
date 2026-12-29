@@ -2,16 +2,24 @@
  * Painel do robô de atendimento.
  * GET  /api/robo-atendimento?org=&parte=painel|conversa|exemplos[&id=][&status=]
  * POST /api/robo-atendimento { acao, ... }
- *   Equipe que atende (whatsapp:send): responder, assumir, devolver.
+ *   Equipe que atende (whatsapp:send): responder, assumir, devolver, sugerir (rascunho, não envia).
+ *   Quem mexe na agenda (agenda:manage): cancelar_horario, manter_horario.
  *   Gestor (team:permissions): config, gerar_voz, salvar_voz, exemplo, exemplo_novo, importar, apagar_aprendizado.
  */
 import { exigirPlanoComIA, getAdminClient, requireStaffAccess, sendAuthError } from "../lib/api-auth.js";
 import { decifrarToken, enviarMensagem } from "../lib/whatsapp-clinica.js";
-import { aprenderDaConversa, gerarVoz, iaPadrao, lerConfig, registrarAtendente, salvarExemplos } from "../lib/robo-atendimento.js";
-import { LIMITE_MAXIMO_ROBO, LIMITE_MENSAL_ROBO, assinaturaPar, exemplosParaRevisar, lerExportacaoWhatsapp, temDadoSensivel, anonimizar } from "../lib/robo-regras.js";
+import { aprenderDaConversa, gerarVoz, gravarAvisoDaEquipe, iaPadrao, lerConfig, registrarAtendente, salvarExemplos, sugerirResposta } from "../lib/robo-atendimento.js";
+import { LIMITE_MAXIMO_ROBO, LIMITE_MENSAL_ROBO, assinaturaPar, exemplosParaRevisar, lerExportacaoWhatsapp, temDadoSensivel, anonimizar, agendaDoPedido, medirAtendimento, msgCancelado } from "../lib/robo-regras.js";
 
 const SQL = "supabase/supabase-robo-atendimento-colar.sql";
 const ACOES_GESTOR = new Set(["config", "gerar_voz", "salvar_voz", "exemplo", "exemplo_novo", "importar", "apagar_aprendizado"]);
+const ACOES_AGENDA = new Set(["cancelar_horario", "manter_horario"]);
+const SEM_SUGESTAO = {
+  sem_texto: "Não há mensagem escrita da paciente para responder.",
+  saude: "Este assunto é de saúde. Melhor a profissional responder.",
+  nao_sabe: "O robô não tem essa informação. Responda você e ele aprende com a sua resposta.",
+  precisa_equipe: "Isto mexe na agenda. Confira o horário e responda você.",
+};
 const semTabela = (e) => /robo_|whatsapp_conversas|whatsapp_mensagens|schema cache|does not exist|42P01|PGRST205/i.test(`${e?.code || ""} ${e?.message || ""}`);
 
 /** Configuração para a tela (com padrões). */
@@ -32,12 +40,14 @@ async function painel(admin, orgId) {
   const inicio = new Date();
   inicio.setUTCDate(1);
   inicio.setUTCHours(0, 0, 0, 0);
-  const [config, uso, pend, conv, conexao] = await Promise.all([
+  const semana = new Date(Date.now() - 7 * 86400000).toISOString();
+  const [config, uso, pend, conv, conexao, recentes] = await Promise.all([
     lerConfig(admin, orgId),
     admin.from("whatsapp_mensagens").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("autor", "robo").gte("created_at", inicio.toISOString()),
     admin.from("robo_exemplos").select("id", { count: "exact", head: true }).eq("org_id", orgId).eq("status", "pendente"),
     admin.from("whatsapp_conversas").select("id, telefone, nome_contato, estado, humano_ate, precisa_humano, motivo_humano, ultima_msg_em").eq("org_id", orgId).order("ultima_msg_em", { ascending: false }).limit(40),
     admin.from("whatsapp_conexoes").select("ativo, inscrito_mensagens").eq("org_id", orgId).maybeSingle(),
+    admin.from("whatsapp_mensagens").select("conversa_id, autor, texto, created_at").eq("org_id", orgId).gte("created_at", semana).order("created_at", { ascending: false }).limit(1000),
   ]);
   if (conv.error) throw conv.error;
   let planoOk = true;
@@ -46,15 +56,28 @@ async function painel(admin, orgId) {
   } catch {
     planoOk = false;
   }
+  const tempos = medirAtendimento(recentes.data || []);
   return {
     config: configPublica(config),
+    tempo_robo_seg: tempos.robo_seg,
+    tempo_equipe_seg: tempos.equipe_seg,
     usadas_no_mes: uso.count || 0,
     exemplos_pendentes: pend.count || 0,
-    conversas: conv.data || [],
+    conversas: (conv.data || []).map((c) => ({ ...c, esperando_desde: tempos.esperando[c.id] || null })),
     plano_ok: planoOk,
     whatsapp_conectado: !!conexao.data?.ativo,
     recebe_mensagens: !!conexao.data?.inscrito_mensagens,
   };
+}
+
+/** Horário que a paciente pediu para cancelar, para a equipe conferir antes de confirmar. */
+async function pedidoDeCancelamento(admin, orgId, conversa) {
+  const id = agendaDoPedido(conversa);
+  if (!id) return null;
+  const { data: ag } = await admin.from("agenda").select("id, data, hora, procedimento, cliente_id, cancelled_at, sinal_status").eq("id", id).eq("org_id", orgId).maybeSingle();
+  if (!ag || ag.cancelled_at) return { situacao: "ja_cancelado" };
+  const { data: cl } = ag.cliente_id ? await admin.from("clients").select("name").eq("id", ag.cliente_id).eq("org_id", orgId).maybeSingle() : { data: null };
+  return { situacao: "aberto", data: ag.data, hora: String(ag.hora || "").slice(0, 5), procedimento: ag.procedimento || "", paciente: cl?.name || "", sinal_pago: ag.sinal_status === "pago" };
 }
 
 export default async function roboAtendimento(req, res) {
@@ -62,6 +85,7 @@ export default async function roboAtendimento(req, res) {
   try {
     auth = await requireStaffAccess(req, { permission: "whatsapp:send" });
     if (req.method === "POST" && ACOES_GESTOR.has(String(req.body?.acao || ""))) auth = await requireStaffAccess(req, { permission: "team:permissions" });
+    if (req.method === "POST" && ACOES_AGENDA.has(String(req.body?.acao || ""))) auth = await requireStaffAccess(req, { permission: "agenda:manage" });
   } catch (e) {
     return sendAuthError(res, e);
   }
@@ -76,7 +100,7 @@ export default async function roboAtendimento(req, res) {
         const { data: c } = await admin.from("whatsapp_conversas").select("*").eq("id", id).eq("org_id", orgId).maybeSingle();
         if (!c) return res.status(404).json({ error: "Conversa não encontrada." });
         const { data: msgs } = await admin.from("whatsapp_mensagens").select("id, direcao, autor, texto, created_at").eq("conversa_id", id).order("created_at", { ascending: true }).limit(200);
-        return res.status(200).json({ conversa: c, mensagens: msgs || [] });
+        return res.status(200).json({ conversa: c, mensagens: msgs || [], pedido_cancelamento: await pedidoDeCancelamento(admin, orgId, c) });
       }
       if (parte === "exemplos") {
         const status = ["pendente", "aprovado", "rejeitado"].includes(req.query?.status) ? req.query.status : "pendente";
@@ -186,6 +210,42 @@ export default async function roboAtendimento(req, res) {
       if (!r.sent) return res.status(400).json({ error: r.detail || "A Meta não entregou a mensagem." });
       await registrarAtendente(admin, { orgId, telefone: conversa.telefone, texto, metaId: r.id, userId: auth.user.id });
       return res.status(200).json({ ok: true });
+    }
+    if (acao === "sugerir") {
+      try {
+        await exigirPlanoComIA(orgId, { admin });
+      } catch (e) {
+        return res.status(403).json({ error: "A sugestão de resposta faz parte do plano Com IA. " + (e.message || ""), code: "plano" });
+      }
+      const s = await sugerirResposta(admin, { orgId, conversa });
+      return res.status(200).json(s.texto ? { ok: true, texto: s.texto } : { ok: false, aviso: SEM_SUGESTAO[s.motivo] || SEM_SUGESTAO.nao_sabe });
+    }
+    if (ACOES_AGENDA.has(acao)) {
+      const agendaId = agendaDoPedido(conversa);
+      if (!agendaId) return res.status(400).json({ error: "Este pedido de cancelamento já foi resolvido." });
+      const resolvido = { precisa_humano: false, motivo_humano: null };
+      if (acao === "manter_horario") {
+        await admin.from("whatsapp_conversas").update(resolvido).eq("id", conversa.id);
+        return res.status(200).json({ ok: true, aviso: "Horário mantido. Escreva para a paciente avisando." });
+      }
+      // Só cancela o que ainda está marcado: dois cliques não cancelam duas vezes.
+      const { data: ag, error } = await admin.from("agenda").update({ cancelled_at: agora }).eq("id", agendaId).eq("org_id", orgId).is("cancelled_at", null).select("id, data, hora").maybeSingle();
+      if (error) throw error;
+      await admin.from("whatsapp_conversas").update(resolvido).eq("id", conversa.id);
+      if (!ag) return res.status(200).json({ ok: true, aviso: "Este horário já estava cancelado." });
+      const texto = msgCancelado(ag);
+      let avisada = false;
+      try {
+        const { data: c } = await admin.from("whatsapp_conexoes").select("phone_number_id, token_cifrado, ativo").eq("org_id", orgId).maybeSingle();
+        if (c?.ativo) {
+          const r = await enviarMensagem({ phoneNumberId: c.phone_number_id, token: decifrarToken(c.token_cifrado), corpo: { messaging_product: "whatsapp", to: conversa.telefone, type: "text", text: { body: texto } } });
+          avisada = !!r.sent;
+          if (r.sent) await gravarAvisoDaEquipe(admin, { orgId, conversaId: conversa.id, texto, metaId: r.id, userId: auth.user.id });
+        }
+      } catch (e) {
+        console.warn("[robo-atendimento] aviso de cancelamento", e?.message || e);
+      }
+      return res.status(200).json({ ok: true, aviso: avisada ? "Horário cancelado e paciente avisada." : "Horário cancelado, mas a mensagem não saiu. Avise a paciente." });
     }
     if (acao === "assumir" || acao === "devolver") {
       const upd =

@@ -5501,6 +5501,14 @@ body .sc-pergunta-opcao { width: 100%; min-height: 44px; flex-direction: column;
 /* Robô de atendimento */
 .robo-conversas { list-style: none; padding: 0; margin: 0 0 12px; display: grid; gap: 6px; }
 .robo-conversas li { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.robo-tempos { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.robo-tempos > div { flex: 1 1 130px; padding: 8px 12px; border: 1px solid var(--sc-border, #e5e7eb); border-radius: 12px; }
+.robo-tempos dt { font-size: 0.8rem; color: var(--sc-muted, #64748b); }
+.robo-tempos dd { margin: 0; font-size: 1.15rem; font-weight: 700; }
+.robo-tempos .robo-tempo--alerta { background: #fde8e8; border-color: #f5c2c2; }
+.robo-tempos .robo-tempo--alerta dt, .robo-tempos .robo-tempo--alerta dd { color: #9b2c2c; }
+.robo-pedido { border: 1px solid #f0d48a; background: #fffbeb; border-radius: 12px; padding: 10px 12px; margin: 8px 0; }
+.robo-pedido p { margin: 0 0 8px; }
 .robo-mensagens { max-height: 360px; overflow-y: auto; display: grid; gap: 6px; padding: 8px 0; }
 .robo-msg { margin: 0; padding: 8px 12px; border-radius: 12px; max-width: 85%; white-space: pre-wrap; word-break: break-word; background: var(--sc-surface-2, #f3f4f6); }
 .robo-msg--paciente { justify-self: start; }
