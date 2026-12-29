@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-pedidos-profissionais-colar.sql (entrou no projeto em 2026-12-29).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda NÃO aplicado no banco (aguardando o ok da dona).
+-- Aplicado no banco em 2026-12-29 (pelo MCP do Supabase, migration pedidos_profissionais).
 -- ============================================================
 -- Pedidos de profissionais, etapa 1 (lote 169).
 -- Profissional de fora compra produtos da clínica por um link próprio.
