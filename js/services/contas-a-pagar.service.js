@@ -40,6 +40,26 @@ export async function createContaAPagar({ descricao, valor, dataVencimento, cate
 }
 
 /**
+ * Cria várias contas (parcelas) de uma vez: entram todas ou nenhuma.
+ */
+export async function createContasAPagar(contas) {
+  const orgId = getOrgOrThrow();
+  const { data, error } = await supabase
+    .from("contas_a_pagar")
+    .insert(contas.map((c) => ({
+      org_id: orgId,
+      descricao: (c.descricao || "").trim(),
+      valor: Number(c.valor),
+      data_vencimento: c.dataVencimento,
+      categoria: (c.categoria || "").trim() || null,
+      status: "pendente",
+    })))
+    .select();
+  if (error) throw error;
+  return data ?? [];
+}
+
+/**
  * Atualiza conta a pagar (ex.: marcar como pago).
  */
 export async function updateContaAPagar(id, { descricao, valor, dataVencimento, dataPago, status, categoria }) {

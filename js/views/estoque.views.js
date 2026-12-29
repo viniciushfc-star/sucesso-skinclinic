@@ -6,8 +6,11 @@
 import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { lerNota, parseTextoNota } from "../services/ocr.service.js"
 import { conferirNomesAntesDeSalvar, montarPendenciasEstoque } from "./estoque-pendencias.js"
-import { listEntradas, createEntrada, getResumoPorProduto, getAcuraciaEstoque, registrarConsumoReal, getProdutosProximosVencer, getProcedimentosQueUsamProduto, getLotesComSaldo, registrarPerda, registrarInventario } from "../services/estoque-entradas.service.js"
-import { saveOcrNota } from "../services/ocr-notas.service.js"
+import { listEntradas, createEntrada, getResumoPorProduto, getAcuraciaEstoque, registrarConsumoReal, getProdutosProximosVencer, getProcedimentosQueUsamProduto, getLotesComSaldo, registrarPerda, registrarInventario, conferirMargemDasEntradas } from "../services/estoque-entradas.service.js"
+import { buscarNotaPorChave, gravarNota } from "../services/estoque-notas.service.js"
+import { arquivoParaLeitura, lerLinhasRevisao, ligarLinhasRevisao, linhasRevisaoHtml, oferecerContaAPagar, prepararItens, resolverEmbalagens, tipoDoArquivo } from "./estoque-nota.js"
+import { descreverNotaAnterior, lerErroNota } from "../utils/nota-estoque.js"
+import { perguntar } from "../ui/pergunta.js"
 import { normalizeParsedNota, parseNfeXml } from "../utils/ocr-nota.js"
 import { rascunhoParaRevisar, podeConfirmarEntrada } from "../utils/ocr-revisar.js"
 import { analisarEstoque } from "../services/estoque.service.js"
@@ -819,13 +822,16 @@ function openModalAvaliarProduto(produtoNome) {
 function openEntradaOCR() {
   const input = document.createElement("input")
   input.type = "file"
-  input.accept = "image/*,.pdf"
+  input.accept = "image/*,.pdf,.xml"
   input.onchange = async () => {
     const file = input.files?.[0]
     if (!file) return
-    const base64 = await toBase64(file)
-    if (!base64) {
-      toast("Arquivo inválido.")
+    if (tipoDoArquivo(file) === "xml") return lerArquivoXml(file)
+    let base64
+    try {
+      base64 = await arquivoParaLeitura(file)
+    } catch (e) {
+      toastErro(e, "Não consegui abrir este arquivo. Tente outro.")
       return
     }
     toast("Lendo nota…")
@@ -833,17 +839,18 @@ function openEntradaOCR() {
       const res = await lerNota(base64)
       const parsed = normalizeParsedNota(res.parsed)
       if (res.error && !res.text && !parsed.itens.length) {
-        openColarTextoNota(res.error)
+        openColarTextoNota("", res.error)
         return
       }
       if (!parsed.itens.length) {
         openColarTextoNota(res.text || "", "Nenhum item extraído. Confira ou cole o texto da nota.")
         return
       }
-      openRevisarNota(parsed, res.text, "ocr")
+      if (res.aviso) toast(res.aviso)
+      await openRevisarNota(parsed, res.text, "ocr")
     } catch (e) {
       console.error("[ESTOQUE OCR]", e)
-      openColarTextoNota("", "Erro ao processar a foto. Cole o texto da nota.")
+      openColarTextoNota("", mensagemDeErro(e, "Erro ao ler o arquivo. Cole o texto da nota."))
     }
   }
   input.click()
@@ -869,7 +876,7 @@ function openColarTextoNota(seed = "", hint = "Cole o texto da nota. A IA sugere
           return
         }
         closeModal()
-        openRevisarNota(parsed, text, "ocr")
+        await openRevisarNota(parsed, text, "ocr")
       } catch (e) {
         toastErro(e, "Erro ao interpretar texto.")
       }
@@ -882,37 +889,41 @@ function openEntradaXml() {
   const input = document.createElement("input")
   input.type = "file"
   input.accept = ".xml,text/xml,application/xml"
-  input.onchange = async () => {
+  input.onchange = () => {
     const file = input.files?.[0]
-    if (!file) return
-    try {
-      const xml = await file.text()
-      const parsed = parseNfeXml(xml)
-      if (!parsed.itens.length) {
-        toast("XML sem itens reconhecidos. Use foto/texto ou entrada manual.")
-        return
-      }
-      openRevisarNota(parsed, xml.slice(0, 8000), "xml")
-    } catch (e) {
-      toastErro(e, "Não foi possível ler o XML.")
-    }
+    if (file) lerArquivoXml(file)
   }
   input.click()
 }
 
-function toBase64(file) {
-  return new Promise((resolve) => {
-    const r = new FileReader()
-    r.onload = () => resolve(typeof r.result === "string" ? r.result.split(",")[1] : null)
-    r.onerror = () => resolve(null)
-    r.readAsDataURL(file)
+async function lerArquivoXml(file) {
+  try {
+    const parsed = parseNfeXml(await file.text())
+    if (!parsed.itens.length) {
+      toast("XML sem itens reconhecidos. Use foto/texto ou entrada manual.")
+      return
+    }
+    await openRevisarNota(parsed, "", "xml")
+  } catch (e) {
+    toastErro(e, "Não foi possível ler o XML.")
+  }
+}
+
+async function avisarNotaRepetida(anterior) {
+  const qual = descreverNotaAnterior(anterior, (d) => fmtData(new Date(d)))
+  await perguntar({
+    titulo: "Esta nota já entrou no estoque",
+    texto: `${qual ? `${qual}. ` : ""}Nada foi lançado de novo.`,
+    opcoes: [{ valor: "ok", rotulo: "Entendi", principal: true }],
   })
 }
 
-function openRevisarNota(parsed, rawText = "", origem = "ocr") {
+async function openRevisarNota(parsed, rawText = "", origem = "ocr") {
+  const anterior = await buscarNotaPorChave(parsed.chave_acesso).catch(() => null)
+  if (anterior) return avisarNotaRepetida(anterior)
   const r = rascunhoParaRevisar(parsed, rawText, origem)
   const lis = (r.itens || [])
-    .map((i) => `<li>${escapeHtml(i.produto_nome || "—")} · qtd ${escapeHtml(String(i.quantidade ?? "—"))}</li>`)
+    .map((i) => `<li>${escapeHtml(i.produto_nome || "—")} · qtd ${escapeHtml(String(i.quantidade ?? "—"))}${i.lote ? ` · lote ${escapeHtml(i.lote)}` : ""}</li>`)
     .join("")
   const bruto = r.bruto
     ? `<details class="estoque-ocr-bruto"><summary>Texto lido (caderno ou nota)</summary><pre class="estoque-ocr-pre">${escapeHtml(r.bruto)}</pre></details>`
@@ -932,91 +943,105 @@ function openRevisarNota(parsed, rawText = "", origem = "ocr") {
   )
 }
 
-function openModalSalvarItensOCR(parsed, rawText = "", origem = "ocr") {
-  const normalized = normalizeParsedNota(parsed)
-  const fornecedor = normalized.fornecedor || ""
-  const data = normalized.data || new Date().toISOString().slice(0, 10)
-  const itens = normalized.itens
-
-  const rows = itens.map((item, i) => `
-    <div class="estoque-ocr-item" data-i="${i}">
-      <input type="text" class="estoque-ocr-produto" value="${escapeHtml(item.produto_nome || "")}" placeholder="Produto">
-      <input type="number" step="0.01" min="0" class="estoque-ocr-qty" value="${item.quantidade ?? ""}" placeholder="Qtd">
-      <input type="number" step="0.01" min="0" class="estoque-ocr-unit" value="${item.valor_unitario ?? ""}" placeholder="R$ unit">
-      <input type="number" step="0.01" min="0" class="estoque-ocr-total" value="${item.valor_total ?? ""}" placeholder="R$ total">
-      <input type="text" class="estoque-ocr-lote" value="${escapeHtml(item.lote || "")}" placeholder="Lote">
-    </div>
-  `).join("")
-
+async function openModalSalvarItensOCR(parsed, rawText = "", origem = "ocr") {
+  const nota = normalizeParsedNota(parsed)
+  const itens = await prepararItens(nota)
   const fields = `
-    <p class="estoque-ocr-hint">Revise cada linha. Só entra no estoque quando você confirmar. Nada bloqueia o atendimento.</p>
+    <p class="estoque-ocr-hint">Revise cada linha. Só entra no estoque quando você confirmar.</p>
     <label>Fornecedor</label>
-    <input type="text" id="estoqueOcrFornecedor" value="${escapeHtml(fornecedor)}" placeholder="Nome do fornecedor">
+    <input type="text" id="estoqueOcrFornecedor" value="${escapeAttr(nota.fornecedor || "")}" placeholder="Nome do fornecedor">
+    <label>Número da nota (opcional)</label>
+    <input type="text" id="estoqueOcrNumero" inputmode="numeric" value="${escapeAttr(nota.numero || "")}" placeholder="Ajuda a não lançar a mesma nota duas vezes">
     <label>Data da nota</label>
-    <input type="date" id="estoqueOcrData" value="${data}">
-    <label>Itens</label>
-    <div class="estoque-ocr-itens">${rows}</div>
+    <input type="date" id="estoqueOcrData" value="${nota.data || new Date().toISOString().slice(0, 10)}">
+    <h4 class="estoque-ocr-titulo">Itens</h4>
+    <div class="estoque-ocr-itens">${linhasRevisaoHtml(itens)}</div>
   `
+  let salvando = false
+
+  const confirmar = async () => {
+    const conferido = lerLinhasRevisao(itens)
+    if (!conferido) return
+    if (!podeConfirmarEntrada(conferido)) {
+      toast("Revise pelo menos um item com nome e quantidade.")
+      return
+    }
+    const notaFinal = {
+      ...nota,
+      fornecedor: document.getElementById("estoqueOcrFornecedor")?.value?.trim() || null,
+      numero: document.getElementById("estoqueOcrNumero")?.value?.trim() || null,
+      data: document.getElementById("estoqueOcrData")?.value || new Date().toISOString().slice(0, 10),
+    }
+    // Nome parecido com produto já cadastrado: pergunta se é o mesmo antes de gravar.
+    if (!(await conferirNomesAntesDeSalvar(conferido))) return
+    const prontos = await resolverEmbalagens(conferido, { doc: notaFinal.fornecedor_doc, nome: notaFinal.fornecedor })
+    if (!prontos) return
+    const envio = { nota: { ...notaFinal, itens: undefined, origem, texto: origem === "ocr" ? rawText : undefined }, itens: prontos }
+
+    let entradas
+    try {
+      entradas = await gravarNota(envio)
+    } catch (e) {
+      const erro = lerErroNota(e)
+      if (erro?.tipo === "repetida") {
+        closeModal()
+        return avisarNotaRepetida(erro.anterior)
+      }
+      if (erro?.tipo !== "parecida") throw e
+      const qual = descreverNotaAnterior(erro.anterior, (d) => fmtData(new Date(d)))
+      const resp = await perguntar({
+        titulo: "Esta nota parece repetida",
+        texto: `Os mesmos produtos e quantidades já entraram${qual ? `: ${qual}` : ""}. É outra compra?`,
+        opcoes: [
+          { valor: "parar", rotulo: "É a mesma, não lançar", principal: true },
+          { valor: "outra", rotulo: "É outra compra, lançar" },
+        ],
+      })
+      if (resp === "parar") closeModal()
+      if (resp !== "outra") return
+      entradas = await gravarNota({ ...envio, confirmarParecida: true })
+    }
+
+    closeModal()
+    const faltou = prontos.some((x) => !x.lote || !x.data_validade)
+    toast(`${entradas.length} item(ns) salvo(s) no estoque.${faltou ? " Validade e lote que faltaram ficaram em Pendências do estoque." : ""}`)
+    conferirMargemDasEntradas(entradas)
+    // A nota já entrou: falha ao redesenhar a tela não pode parecer falha da gravação.
+    try {
+      await renderPendencias()
+      await renderList()
+      await renderResumo()
+      await renderLotes()
+      await renderProximosVencer()
+      await renderCatalogo()
+      await renderRevenda()
+    } catch (e) {
+      console.warn("[ESTOQUE] atualizar tela", e)
+    }
+    await oferecerContaAPagar(notaFinal, prontos)
+  }
 
   openModal(
     origem === "xml" ? "XML — confirmar entrada" : "Nota — confirmar entrada",
     fields,
     async () => {
-      const fornecedorVal = document.getElementById("estoqueOcrFornecedor")?.value?.trim() || null
-      const dataVal = document.getElementById("estoqueOcrData")?.value || new Date().toISOString().slice(0, 10)
-      const containers = document.querySelectorAll(".estoque-ocr-item")
-      const conferido = []
-      for (const div of containers) {
-        const produto = div.querySelector(".estoque-ocr-produto")?.value?.trim()
-        const qty = div.querySelector(".estoque-ocr-qty")?.value
-        const unit = div.querySelector(".estoque-ocr-unit")?.value
-        const total = div.querySelector(".estoque-ocr-total")?.value
-        const lote = div.querySelector(".estoque-ocr-lote")?.value?.trim()
-        if (!produto || !qty || Number(qty) <= 0) continue
-        conferido.push({
-          produto_nome: produto,
-          quantidade: qty,
-          valor_unitario: unit || null,
-          valor_total: total || null,
-          lote: lote || null,
-        })
+      if (salvando) return
+      salvando = true
+      try {
+        await confirmar()
+      } catch (e) {
+        const erro = lerErroNota(e)
+        if (erro?.tipo === "item_invalido") toast(`Confira o item “${erro.item}”. Nada entrou no estoque.`)
+        else if (erro?.tipo === "sem_permissao") toast("Seu perfil não pode dar entrada no estoque. Peça à dona da clínica.")
+        else toastErro(e, "Não foi possível salvar. Nada entrou no estoque.")
+      } finally {
+        salvando = false
       }
-      if (!podeConfirmarEntrada(conferido)) {
-        toast("Revise pelo menos um item com nome e quantidade.")
-        return
-      }
-      // Nome parecido com produto já cadastrado: pergunta se é o mesmo antes de gravar.
-      if (!(await conferirNomesAntesDeSalvar(conferido))) return
-      const ocrNotaId = origem === "ocr"
-        ? await saveOcrNota({ rawText, parsed: { fornecedor: fornecedorVal, data: dataVal, itens: conferido } })
-        : null
-      let salvos = 0
-      for (const item of conferido) {
-        await createEntrada({
-          ...item,
-          fornecedor: fornecedorVal,
-          data_entrada: dataVal,
-          origem,
-          ocr_nota_id: ocrNotaId,
-        })
-        salvos++
-      }
-      closeModal()
-      // A nota não traz validade: cada item fica nas Pendências até alguém completar.
-      const semValidade = conferido.length
-      toast(salvos > 0
-        ? `${salvos} item(ns) salvo(s) no estoque.${semValidade ? " Validade e lote que faltaram ficaram em Pendências do estoque." : ""}`
-        : "Nenhum item válido.")
-      await renderPendencias()
-      await renderList()
-      await renderResumo()
-      await renderLotes()
-      await renderCatalogo()
-      await renderRevenda()
     },
     null,
     { submitLabel: "Confirmar entrada" }
   )
+  ligarLinhasRevisao(itens)
 }
 
 async function openCadastroProduto(existente = null) {

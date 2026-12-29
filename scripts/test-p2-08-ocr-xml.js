@@ -38,7 +38,9 @@ describe("P2-8 import IA / XML", () => {
 
   it("estoque grava ocr_nota_id e XML não está mais em breve", () => {
     const src = readFileSync(join(root, "js/views/estoque.views.js"), "utf8");
-    assert.match(src, /ocr_nota_id/);
+    // A nota lida é guardada junto com as entradas, na mesma gravação.
+    const sql = readFileSync(join(root, "supabase/supabase-estoque-nota-completa-colar.sql"), "utf8");
+    assert.match(sql, /INSERT INTO public\.ocr_notas[\s\S]*INSERT INTO public\.estoque_entradas[\s\S]*ocr_nota_id/);
     assert.match(src, /openEntradaXml/);
     assert.match(src, /openColarTextoNota/);
     assert.doesNotMatch(src, /em breve/i);

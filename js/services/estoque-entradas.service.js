@@ -340,6 +340,18 @@ export async function getAcuraciaEstoque(periodoDias = 30) {
  * Verifica se a nova entrada aumentou demais o custo médio do produto
  * e, se sim, registra alerta em auditoria + cria afazer para compras.
  */
+/** Depois de uma nota inteira: avisa aumento de custo de cada produto. Nunca atrapalha a entrada. */
+export async function conferirMargemDasEntradas(entradas) {
+  const porProduto = new Map((entradas || []).map((e) => [e.produto_nome, e]));
+  for (const e of porProduto.values()) {
+    try {
+      await checkMargemPosEntrada(e.org_id, e);
+    } catch (err) {
+      console.warn("[ESTOQUE] checkMargemPosEntrada falhou:", err);
+    }
+  }
+}
+
 async function checkMargemPosEntrada(orgId, entrada) {
   const nome = (entrada.produto_nome || "").trim();
   if (!nome) return;
