@@ -1445,5 +1445,18 @@ export default [
   ["Não foi possível montar o relatório agora.", "No se pudo armar el informe ahora.", "Could not build the report now."],
   ["Voltaram = 2 ou mais atendimentos.", "Volvieron = 2 o más atenciones.", "Came back = 2 or more visits."],
   ["Faturaram = tudo o que cada uma pagou desde que chegou: atendimentos, pacotes, clube, vale-presente usado e entradas com o nome dela. Pacote pago em parcelas ou Pix com o nome dela conta uma vez só.", "Facturaron = todo lo que cada una pagó desde que llegó: atenciones, paquetes, club, vale de regalo usado y entradas con su nombre. Un paquete pagado en cuotas o Pix con su nombre cuenta una sola vez.", "Revenue = everything each client paid since arriving: visits, packages, club, gift card used and entries under their name. A package paid in installments or by Pix under their name counts only once."],
+  // ---- Mais de uma clínica ----
+  ["Trocar de clínica", "Cambiar de clínica", "Switch clinic"],
+  ["Escolher clínica", "Elegir clínica", "Choose clinic"],
+  ["Você está aqui", "Está aquí", "You are here"],
+  ["Convites para você", "Invitaciones para usted", "Invitations for you"],
+  ["Entrar na clínica", "Entrar en la clínica", "Join the clinic"],
+  ["Abrindo a clínica…", "Abriendo la clínica…", "Opening the clinic…"],
+  ["Você recebeu um convite para a equipe de", "Recibió una invitación para el equipo de", "You were invited to join the team at"],
+  ["Você continua na clínica atual e pode trocar quando quiser.", "Sigue en la clínica actual y puede cambiar cuando quiera.", "You stay in your current clinic and can switch anytime."],
+  ["Não foi possível abrir esta clínica. Tente de novo.", "No se pudo abrir esta clínica. Intente de nuevo.", "Could not open this clinic. Try again."],
+  ["Não foi possível aceitar o convite.", "No se pudo aceptar la invitación.", "Could not accept the invitation."],
+  ["Sua senha vale em mais de uma clínica. Em qual você quer entrar?", "Su contraseña vale en más de una clínica. ¿En cuál quiere entrar?", "Your password works at more than one clinic. Which one do you want to open?"],
+  ["Seus dados e fotos ficam separados em cada clínica.", "Sus datos y fotos quedan separados en cada clínica.", "Your data and photos are kept separate at each clinic."],
 ];
 

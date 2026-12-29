@@ -4,6 +4,7 @@
  */
 
 import { getClinicaByToken } from "./client-portal.service.js";
+import { abrirTrocaDeClinica, temVariasClinicas } from "./escolher-clinica.client.js";
 import { icone } from "./ui/icones.client.js";
 import { iniciaisClinica as iniciais, linkWhatsApp, logoSeguro } from "../utils/portal-clinica.js";
 
@@ -29,8 +30,10 @@ export async function renderTopoPortal() {
       <span class="portal-topo-nome">${esc(c.nome)}</span>
     </a>
     ${wa ? `<a class="portal-topo-falar" href="${esc(wa)}" target="_blank" rel="noopener">${icone("telefone", { tamanho: 18 })}<span>Falar com a clínica</span></a>` : ""}
+    ${temVariasClinicas() ? `<button type="button" class="portal-topo-falar" id="portalTrocarClinica">Trocar de clínica</button>` : ""}
   `;
   el.hidden = false;
+  el.querySelector("#portalTrocarClinica")?.addEventListener("click", () => abrirTrocaDeClinica(document.getElementById("app")));
   // Logo quebrado vira iniciais (endereço digitado errado não deixa buraco no topo).
   el.querySelector(".portal-topo-logo")?.addEventListener("error", (e) => {
     e.target.replaceWith(Object.assign(document.createElement("span"), { className: "portal-topo-iniciais", textContent: iniciais(c.nome) }));

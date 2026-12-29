@@ -1,4 +1,4 @@
-import { loadUserOrganizations, setActiveOrg, getActiveOrg, clearActiveOrg } from "./org.js";
+import { loadUserOrganizations, setActiveOrg, getActiveOrg, clearActiveOrg, escolhaLembrada } from "./org.js";
 import { getInviteByEmail } from "../services/invite.service.js";
 import { getSession } from "./auth.js";
 import { supabase } from "./supabase.js";
@@ -12,8 +12,11 @@ async function countClients(orgId) {
   return Number(count) || 0;
 }
 
-/** Não fica na org vazia (ex.: Clínica QA) se outra membership tiver pacientes. */
-async function pickActiveOrg(orgs) {
+/**
+ * Vale a última clínica que a pessoa escolheu, mesmo sem pacientes ainda.
+ * Sem escolha: não fica na org vazia (ex.: Clínica QA) se outra membership tiver pacientes.
+ */
+export async function pickActiveOrg(orgs, userId) {
   const ids = [];
   const seen = new Set();
   for (const o of orgs) {
@@ -21,6 +24,9 @@ async function pickActiveOrg(orgs) {
     seen.add(o.org_id);
     ids.push(o.org_id);
   }
+  const escolhida = escolhaLembrada(userId);
+  if (escolhida && seen.has(escolhida)) return escolhida;
+  if (ids.length === 1) return ids[0];
   const stored = getActiveOrg();
   if (stored && seen.has(stored) && (await countClients(stored)) > 0) {
     return stored;
@@ -50,7 +56,7 @@ export async function bootstrapAfterLogin() {
   const orgs = await loadUserOrganizations();
 
   if (orgs && orgs.length > 0) {
-    setActiveOrg(await pickActiveOrg(orgs));
+    setActiveOrg(await pickActiveOrg(orgs, session.user.id));
     return { next: "dashboard" };
   }
 

@@ -47,11 +47,13 @@ export async function init() {
 
   container.innerHTML = `
     <h1>Você foi convidado</h1>
-    <p>Clínica: <strong>${invite.organization_name}</strong></p>
+    <p>Clínica: <strong id="acceptInviteClinica"></strong></p>
     <p id="acceptInviteMsg" role="status"></p>
     <button id="btnAcceptInvite">Entrar na clínica</button>
   `;
 
+  // Nome digitado por outra clínica: entra como texto, nunca como HTML.
+  container.querySelector("#acceptInviteClinica").textContent = invite.organization_name;
   bindAccept(invite);
 }
 

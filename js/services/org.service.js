@@ -47,7 +47,8 @@ export async function linkUserToOrganization({ orgId, userId, role }) {
       user_id: userId,
       role: role || "staff"
     });
-  if (error) throw new Error(error.message || "Não foi possível entrar na clínica.");
+  // 23505: já faz parte (tentou de novo depois de uma falha no meio). Segue para confirmar o convite.
+  if (error && error.code !== "23505") throw new Error(error.message || "Não foi possível entrar na clínica.");
 }
 
 export async function markInviteAsAccepted(inviteId) {
