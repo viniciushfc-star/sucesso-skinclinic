@@ -90,7 +90,7 @@ async function htmlLista() {
           ${temProblema(p) ? `<span class="pp-selo pp-selo--problema">Problema na entrega</span>` : ""}
           ${selo(p.status)}<span class="pp-valor">${dinheiro(p.valor_conferido ?? p.total)}</span>
         </button>`).join("")
-      : vazioHtml({ icone: "caixa", titulo: filtro === "abertos" ? "Nenhum pedido para resolver" : "Nenhum pedido encerrado", texto: filtro === "abertos" ? "Quando uma profissional pedir pelo link, aparece aqui." : "" })}`;
+      : vazioHtml({ icone: "caixa", titulo: filtro === "abertos" ? "Nenhum pedido para resolver" : "Nenhum pedido encerrado", texto: filtro === "abertos" ? "Quando uma profissional pedir, aparece aqui." : "" })}`;
 }
 
 /* ---------- Pedido ---------- */
@@ -218,7 +218,7 @@ function htmlConferir() {
 function htmlAcoes(p) {
   if (p.status === "recebido") return `<button type="button" class="btn-primary" data-pp="iniciar">Começar a separar</button>`;
   if (p.status === "conferido") return `<div class="view-card"><h3>Enviar</h3><label for="ppEnvio">Como vai? (transportadora, rastreio, retirada…)</label><input type="text" id="ppEnvio" maxlength="300"><button type="button" class="btn-primary" data-pp="enviar">Marcar como enviado</button></div>`;
-  if (p.status === "enviado") return `<div class="view-card"><p>Esperando a compradora confirmar pelo link.</p><button type="button" class="btn-secondary" data-pp="entregue">Ela já me avisou que recebeu</button></div>`;
+  if (p.status === "enviado") return `<div class="view-card"><p>Esperando a compradora confirmar pelo app.</p><button type="button" class="btn-secondary" data-pp="entregue">Ela já me avisou que recebeu</button></div>`;
   return "";
 }
 
@@ -295,6 +295,11 @@ async function recarregarMantendo() {
 
 let compradoras = [];
 
+function textoAcesso({ acesso, link }) {
+  if (acesso) return `Entra com ${acesso.email}${acesso.ultimo ? ` · último acesso ${dataHora(acesso.ultimo)}` : ""}`;
+  return link ? `Ainda não criou a senha · link vale até ${fmtData(link.expires_at)}` : "Sem acesso: gere o link";
+}
+
 async function htmlCompradoras() {
   ({ compradoras } = await pedidosApi("compradoras"));
   const rot = { pendente: "Esperando aprovação", aprovada: "Aprovada", bloqueada: "Bloqueada" };
@@ -303,11 +308,11 @@ async function htmlCompradoras() {
       ? compradoras.map((c) => `<div class="view-card pp-comp">
           <div><strong>${esc(c.nome)}</strong> <span class="pp-selo pp-selo--${esc(c.status)}">${rot[c.status]}</span>
           <small>${esc([c.telefone, c.registro_profissional].filter(Boolean).join(" · "))}</small>
-          <small>${c.link ? `Link vale até ${esc(fmtData(c.link.expires_at))}${c.link.last_used_at ? ` · último acesso ${esc(dataHora(c.link.last_used_at))}` : " · ainda não abriu"}` : "Sem link ativo"}</small></div>
+          <small>${esc(textoAcesso(c))}</small></div>
           <div class="pp-comp-acoes">
             <button type="button" class="btn-secondary btn-sm" data-pp="editar-compradora" data-id="${esc(c.id)}">Editar</button>
             ${c.status === "aprovada"
-              ? `<button type="button" class="btn-primary btn-sm" data-pp="link" data-id="${esc(c.id)}">${c.link ? "Gerar novo link" : "Gerar link"}</button><button type="button" class="btn-secondary btn-sm" data-pp="bloquear" data-id="${esc(c.id)}">Bloquear</button>`
+              ? `<button type="button" class="btn-primary btn-sm" data-pp="link" data-id="${esc(c.id)}">${c.link || c.acesso ? "Novo link de acesso" : "Gerar link"}</button><button type="button" class="btn-secondary btn-sm" data-pp="bloquear" data-id="${esc(c.id)}">Bloquear</button>`
               : `<button type="button" class="btn-primary btn-sm" data-pp="aprovar" data-id="${esc(c.id)}">${c.status === "bloqueada" ? "Desbloquear" : "Aprovar"}</button>`}
           </div></div>`).join("")
       : vazioHtml({ icone: "equipe", titulo: "Nenhuma profissional cadastrada", texto: "Só compra quem você cadastrar e aprovar." })}`;
@@ -339,12 +344,12 @@ function formCompradora(c = {}) {
   );
 }
 
-function mostrarLink(c, { url, expira }) {
+function mostrarLink(c, { url, entrada, expira }) {
   const tel = String(c.telefone || "").replace(/\D/g, "");
-  const msg = `Olá, ${c.nome}! Este é o seu link para pedir produtos da clínica. Ele é só seu, não repasse: ${url}`;
+  const msg = `Olá, ${c.nome}! Este é o seu primeiro acesso para pedir produtos da clínica. Abra, crie sua senha e, se quiser, instale no celular: ${url}\n\nO link é só seu, funciona uma vez e vale até ${fmtData(expira)}. Depois é só entrar em ${entrada}`;
   openModal(
-    "Link da profissional",
-    `<p class="form-hint">Vale até ${esc(fmtData(expira))}. O link anterior parou de funcionar. Por segurança, ele só aparece agora.</p>
+    "Link de primeiro acesso",
+    `<p class="form-hint">Vale até ${esc(fmtData(expira))}. Funciona uma vez, para ela criar a senha. Por segurança, só aparece agora.</p>
      <label for="ppLinkUrl">Link</label><input type="text" id="ppLinkUrl" readonly value="${esc(url)}">
      <p><a class="btn-secondary btn-sm" target="_blank" rel="noopener" href="https://wa.me/${tel && tel.length <= 11 ? "55" : ""}${tel}?text=${encodeURIComponent(msg)}">Mandar no WhatsApp</a></p>`,
     async () => {
@@ -366,10 +371,10 @@ function mostrarLink(c, { url, expira }) {
 async function htmlProdutos() {
   const { venda_ligada, produtos } = await pedidosApi("produtos");
   return `<div class="view-card">
-      <label class="pp-chave"><input type="checkbox" data-pp-venda${venda_ligada ? " checked" : ""}> Receber pedidos de profissionais pelo link</label>
+      <label class="pp-chave"><input type="checkbox" data-pp-venda${venda_ligada ? " checked" : ""}> Receber pedidos de profissionais</label>
       <p class="pp-aviso">Antes de liberar toxina, preenchedores e medicamentos, confirme com seu contador e com a vigilância sanitária se a clínica pode revender.</p>
     </div>
-    <p class="view-hint">Só aparece no link o que você marcar aqui. Tudo começa desligado.</p>
+    <p class="view-hint">Só aparece para elas o que você marcar aqui. Tudo começa desligado.</p>
     ${produtos.length
       ? produtos.map((p) => `<div class="pp-produto" data-id="${esc(p.id)}">
           <label class="pp-chave"><input type="checkbox" data-pp-liberar${p.liberado_profissional ? " checked" : ""}> ${esc(p.nome)}</label>
@@ -406,13 +411,13 @@ async function aoMudar(e) {
       await recarregarMantendo();
     } else if (el.matches("[data-pp-venda]")) {
       await pedidosApi("ligar_venda", { ligada: el.checked });
-      toast(el.checked ? "Pedidos pelo link ligados." : "Pedidos pelo link desligados.");
+      toast(el.checked ? "Pedidos de profissionais ligados." : "Pedidos de profissionais desligados.");
     } else if (el.matches("[data-pp-preco]")) {
       await pedidosApi("produto_preco", { id: el.closest(".pp-produto").dataset.id, preco: el.value });
       toast("Preço salvo.");
     } else if (el.matches("[data-pp-liberar]")) {
       await pedidosApi("produto_liberar", { id: el.closest(".pp-produto").dataset.id, liberado: el.checked });
-      toast(el.checked ? "Produto liberado no link." : "Produto saiu do link.");
+      toast(el.checked ? "Produto liberado para profissionais." : "Produto não aparece mais para profissionais.");
     }
   } catch (err) {
     if (el.type === "checkbox") el.checked = !el.checked;
@@ -461,13 +466,16 @@ async function aoClicar(e) {
     "editar-compradora": () => formCompradora(compradoras.find((c) => c.id === id)),
     aprovar: async () => { await pedidosApi("compradora_situacao", { id, situacao: "aprovada" }); toast("Aprovada. Agora gere o link."); await desenhar(); },
     bloquear: async () => {
-      if (!(await confirmar("O link dela para de funcionar agora. Os pedidos já feitos continuam com a equipe.", { titulo: "Bloquear profissional", ok: "Bloquear" }))) return;
+      if (!(await confirmar("Ela sai de todos os aparelhos agora e não consegue mais entrar. Os pedidos já feitos continuam com a equipe.", { titulo: "Bloquear profissional", ok: "Bloquear" }))) return;
       await pedidosApi("compradora_situacao", { id, situacao: "bloqueada" });
       await desenhar();
     },
     link: async () => {
       const c = compradoras.find((x) => x.id === id);
-      if (c.link && !(await confirmar("O link que ela tem hoje para de funcionar. Gerar outro?", { titulo: "Novo link", ok: "Gerar" }))) return;
+      const aviso = c.acesso
+        ? "Use se ela esqueceu a senha ou perdeu o celular. A senha atual e os aparelhos conectados param de funcionar agora, e ela cria outra senha pelo link novo."
+        : "O link que ela tem hoje para de funcionar. Gerar outro?";
+      if ((c.link || c.acesso) && !(await confirmar(aviso, { titulo: "Novo link de acesso", ok: "Gerar" }))) return;
       const r = await pedidosApi("compradora_link", { id });
       await desenhar();
       mostrarLink(c, r);

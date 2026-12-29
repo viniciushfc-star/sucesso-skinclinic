@@ -32,7 +32,7 @@
 - **onboarding.html**: página única para criar a primeira clínica (sem SPA).
 - **dashboard.html**: app principal (SPA com menu).
 
-- **pedidos.html**: portal da profissional que compra da clínica (link próprio; o código fica depois do `#t=`). API: `POST /api/pedidos-portal`. A equipe usa `#pedidos-profissionais` no app, com `POST /api/pedidos-profissionais`.
+- **pedidos.html**: portal da profissional que compra da clínica (e-mail e senha; o link `#t=` da clínica serve só para o primeiro acesso). API: `POST /api/pedidos-portal`. A equipe usa `#pedidos-profissionais` no app, com `POST /api/pedidos-profissionais`.
 
 ## Service worker
 

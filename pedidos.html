@@ -7,10 +7,16 @@
   <meta name="theme-color" content="#0f5c62" />
   <meta name="robots" content="noindex" />
   <meta name="referrer" content="no-referrer" />
+  <link rel="manifest" href="./manifest-pedidos.json" />
+  <link rel="apple-touch-icon" href="./assets/icones/apple-touch-icon.png" />
   <link rel="stylesheet" href="./js/css/style.css" />
   <style>
     body { overflow: auto; min-height: 100vh; background: #f4efe8; }
-    .pd-page { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 7rem; }
+    .pd-page { max-width: 40rem; margin: 0 auto; padding: 1.25rem 1rem 1rem; }
+    .pd-instalar { max-width: 40rem; margin: 0 auto; padding: 0 1rem 7rem; text-align: center; }
+    .pd-instalar button { width: auto; }
+    .pd-entrada input { width: 100%; box-sizing: border-box; min-height: 44px; }
+    .pd-lista button { display: block; width: 100%; margin: 0 0 .5rem; }
     .pd-topo { text-align: center; margin-bottom: 1rem; }
     .pd-logo { max-height: 56px; }
     .pd-card { background: #fff; border: 1px solid #e4dfd6; border-radius: 14px; padding: 1rem; margin-bottom: .75rem; }
@@ -35,6 +41,7 @@
 </head>
 <body>
   <main id="pedidosApp" class="pd-page">Carregando…</main>
+  <p class="pd-instalar"><button type="button" class="btn-secondary hidden" data-pwa-install>Instalar no celular</button></p>
   <script src="./js/core/boot-error.js"></script>
   <script type="module" src="./js/public/pedidos.js"></script>
 </body>

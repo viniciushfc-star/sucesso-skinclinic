@@ -10,7 +10,6 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as pp from "../lib/pedidos-profissionais.js";
 import { ACOES } from "../routes/pedidos-profissionais.js";
-import { hashPortalToken } from "../lib/portal-token.js";
 import { compararSeparacao, limparLinhasSeparacao, totalCarrinho } from "../js/utils/pedido-profissional.js";
 import { lotesComSaldo } from "../js/utils/estoque-lotes.js";
 import { permissionAllowedByRoleForTest as pode } from "../lib/api-auth.js";
@@ -89,8 +88,6 @@ function bancoFalso(tabelas, respostasRpc = {}) {
   };
 }
 
-const TOKEN = "t".repeat(43);
-const futuro = new Date(Date.now() + 86400000).toISOString();
 const passado = new Date(Date.now() - 86400000).toISOString();
 let db;
 const sessaoA = { orgId: ORG_A, compradoraId: id(11), nome: "Carla" };
@@ -107,7 +104,6 @@ function montar(rpc) {
         { id: id(12), org_id: ORG_A, nome: "Dora", status: "aprovada" },
         { id: id(13), org_id: ORG_B, nome: "Eva", status: "aprovada" },
       ],
-      compradora_links: [{ id: id(31), org_id: ORG_A, compradora_id: id(11), token_hash: hashPortalToken(TOKEN), expires_at: futuro, revoked_at: null }],
       estoque_produtos: [produto(21, ORG_A), produto(22, ORG_A, { liberado_profissional: false }), produto(23, ORG_A, { ativo: false }), produto(24, ORG_A, { preco_profissional: null }), produto(25, ORG_B)],
       estoque_entradas: [{ org_id: ORG_A, produto_nome: "PRODUTO 21", quantidade: 10, lote: "L1", data_validade: "2099-01-01", data_entrada: "2026-01-01" }],
       estoque_consumo: [],
@@ -121,34 +117,7 @@ function montar(rpc) {
 beforeEach(() => (db = montar({ pedprof_criar: { id: id(90), numero: 7, total: 200 } })));
 const rejeita = (p, codigo) => assert.rejects(p, (e) => e instanceof pp.ErroPedido && e.codigo === codigo);
 
-describe("Lote 169 — link da compradora", () => {
-  it("vale só o link certo, no prazo, não trocado, de compradora aprovada", async () => {
-    assert.deepEqual(await pp.sessaoCompradora(db, TOKEN), sessaoA);
-    for (const ruim of ["", null, "curto", "x".repeat(43), hashPortalToken(TOKEN), { a: 1 }]) assert.equal(await pp.sessaoCompradora(db, ruim), null);
-    const [link] = db.tabelas.compradora_links;
-    link.expires_at = passado;
-    assert.equal(await pp.sessaoCompradora(db, TOKEN), null, "vencido");
-    Object.assign(link, { expires_at: futuro, revoked_at: passado });
-    assert.equal(await pp.sessaoCompradora(db, TOKEN), null, "trocado");
-    link.revoked_at = null;
-    for (const s of ["pendente", "bloqueada"]) {
-      db.tabelas.compradoras_profissionais[0].status = s;
-      assert.equal(await pp.sessaoCompradora(db, TOKEN), null, s);
-    }
-  });
-
-  it("link novo derruba o anterior e grava só o hash; bloquear derruba na hora", async () => {
-    const { url } = await pp.gerarLink(db, ORG_A, quem.id, id(11), "https://app");
-    const novo = url.split("#t=")[1];
-    assert.ok(novo.length >= 43);
-    assert.ok(!JSON.stringify(db.tabelas.compradora_links).includes(novo), "código em claro não fica no banco");
-    assert.equal(await pp.sessaoCompradora(db, TOKEN), null);
-    assert.ok(await pp.sessaoCompradora(db, novo));
-    await pp.mudarCompradora(db, ORG_A, quem.id, id(11), "bloqueada");
-    assert.ok(db.tabelas.compradora_links.every((l) => l.revoked_at));
-    await assert.rejects(pp.gerarLink(db, ORG_A, quem.id, id(11), "https://app"), /Aprove/);
-  });
-
+describe("Lote 169 — cadastro da compradora", () => {
   it("uma clínica não mexe na compradora de outra", async () => {
     await assert.rejects(pp.gerarLink(db, ORG_A, quem.id, id(13), "https://app"), /não encontrada/);
     await assert.rejects(pp.mudarCompradora(db, ORG_A, quem.id, id(13), "bloqueada"), /não encontrada/);
@@ -181,7 +150,7 @@ describe("Lote 169 — o que a compradora vê", () => {
     assert.equal((await pp.vitrine(db, sessaoA)).produtos[0].foto, null);
   });
 
-  it("confirmar e reclamar levam a compradora do link; o banco confere o dono", async () => {
+  it("confirmar e reclamar levam a compradora da sessão; o banco confere o dono", async () => {
     await pp.confirmarRecebimento(db, sessaoA, id(42));
     await pp.reclamar(db, sessaoA, id(42), "falta", "faltou um frasco");
     for (const c of db.chamadas) {
@@ -193,7 +162,7 @@ describe("Lote 169 — o que a compradora vê", () => {
     await assert.rejects(pp.reclamar(db, sessaoA, id(41), "constructor", "abcdef"), /Escolha/);
   });
 
-  it("a rota pública tira clínica e compradora do link, não do corpo", () => {
+  it("a rota pública tira clínica e compradora da sessão, não do corpo", () => {
     const rota = ler("routes/pedidos-portal.js");
     assert.doesNotMatch(rota, /b\.(org|compradora)|body\??\.(org|compradora)/);
     assert.equal(bucketForPath("/api/pedidos-portal"), "pedidos");

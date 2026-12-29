@@ -1,8 +1,10 @@
 /**
- * Portal da profissional que compra da clínica (pedidos.html#t=…). Sem login: o link é a chave.
+ * Portal da profissional que compra da clínica (pedidos.html).
+ * O link (#t=…) serve só para criar a senha. Depois ela entra com e-mail e senha e continua conectada.
  * Mostra só o que o servidor manda: produtos liberados e os próprios pedidos.
  */
 import { getApiBase } from "../core/api-base.js";
+import { initPwa } from "../core/pwa-install.js";
 import { dinheiro, data as fmtData } from "../utils/formato.js";
 import { totalCarrinho, SITUACOES_PEDIDO, TIPOS_RECLAMACAO, ETAPAS_PEDIDO } from "../utils/pedido-profissional.js";
 
@@ -12,6 +14,8 @@ const BR = { idioma: "pt-BR", pais: "BR", moeda: "BRL" };
 const brl = (v) => dinheiro(v, { moeda: "BRL" }, BR);
 const dia = (iso) => fmtData(iso, undefined, BR);
 const token = new URLSearchParams(window.location.hash.slice(1)).get("t") || "";
+/** E-mail e senha digitados, só enquanto ela escolhe a clínica. */
+let digitado = null;
 
 let dados = null;
 const carrinho = new Map();
@@ -24,7 +28,7 @@ let recado = null;
 async function api(acao, corpo = {}) {
   let res;
   try {
-    res = await fetch(`${getApiBase()}/api/pedidos-portal`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...corpo, token, acao }) });
+    res = await fetch(`${getApiBase()}/api/pedidos-portal`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ ...corpo, acao }) });
   } catch (_) {
     throw new Error("Sem internet. Tente de novo.");
   }
@@ -49,8 +53,98 @@ async function carregar() {
     if (dados && e.status !== 401) {
       recado = { erro: true, texto: e.message };
       desenhar();
-    } else app.innerHTML = `<div class="pd-card"><p>${esc(e.message)}</p></div>`;
+    } else if (e.status === 401) telaEntrar(dados ? "Sua conexão terminou. Entre de novo." : "");
+    else app.innerHTML = `<div class="pd-card"><p role="alert">${esc(e.message)}</p><button type="button" class="btn-primary" data-a="de-novo">Tentar de novo</button></div>`;
   }
+}
+
+/* ---------- Primeiro acesso e entrada ---------- */
+
+const alerta = (t) => (t ? `<p class="pd-card pd-erro" role="alert">${esc(t)}</p>` : "");
+const campoSenha = (id, rotulo, auto) =>
+  `<label for="${id}">${rotulo}</label><input type="password" id="${id}" name="${id}" required minlength="8" maxlength="72" autocomplete="${auto}">`;
+
+function telaEntrar(aviso = "", email = "") {
+  dados = null;
+  carrinho.clear();
+  document.title = "Pedidos · Entrar";
+  app.innerHTML = `<header class="pd-topo"><h1>Pedidos</h1><p class="pd-hint">Para profissionais que compram da clínica.</p></header>
+    ${alerta(aviso)}
+    <form class="pd-card pd-entrada" data-form="entrar">
+      <label for="pdEmail">E-mail</label><input type="email" id="pdEmail" name="email" required maxlength="160" autocomplete="username" value="${esc(email)}">
+      ${campoSenha("senha", "Senha", "current-password")}
+      <button type="submit" class="btn-primary">Entrar</button>
+      <p class="pd-hint">Primeiro acesso ou esqueceu a senha? Peça um link novo para a clínica.</p>
+    </form>`;
+}
+
+function telaCriarSenha(l) {
+  document.title = `Pedidos · ${l.clinica}`;
+  app.innerHTML = `<header class="pd-topo"><h1>${esc(l.clinica)}</h1><p class="pd-hint">Olá, ${esc(l.nome)}. Crie sua senha para pedir produtos.</p></header>
+    <div id="pdAlerta"></div>
+    <form class="pd-card pd-entrada" data-form="criar">
+      <label for="pdEmail">Seu e-mail</label><input type="email" id="pdEmail" name="email" required maxlength="160" autocomplete="username" value="${esc(l.email)}">
+      ${campoSenha("senha", "Crie uma senha (8 letras ou números, no mínimo)", "new-password")}
+      ${campoSenha("repita", "Repita a senha", "new-password")}
+      <button type="submit" class="btn-primary">Criar senha e entrar</button>
+      <p class="pd-hint">Compra de mais de uma clínica por aqui? Use o mesmo e-mail e a mesma senha para ver todas em um só lugar.</p>
+    </form>`;
+}
+
+function telaEscolher(clinicas) {
+  app.innerHTML = `<header class="pd-topo"><h1>Qual clínica?</h1></header>
+    <div class="pd-lista">${clinicas.map((c) => `<button type="button" class="btn-secondary" data-a="escolher" data-id="${esc(c.id)}">${esc(c.clinica)}</button>`).join("")}</div>`;
+}
+
+async function abrirLink() {
+  try {
+    telaCriarSenha(await api("link", { token }));
+  } catch (e) {
+    if (e.status !== 410) {
+      app.innerHTML = `<div class="pd-card"><p role="alert">${esc(e.message)}</p><button type="button" class="btn-primary" data-a="de-novo">Tentar de novo</button></div>`;
+      return;
+    }
+    // Link já usado: se este aparelho está conectado, só abre os pedidos.
+    esquecerLink();
+    try {
+      dados = await api("ver");
+      desenhar();
+    } catch (_) {
+      telaEntrar(e.message);
+    }
+  }
+}
+
+/** Tira o código do endereço: não fica no histórico nem no atalho. */
+const esquecerLink = () => window.history.replaceState(null, "", window.location.pathname);
+
+async function criarSenha(f) {
+  const mostrar = (t) => (document.getElementById("pdAlerta").innerHTML = alerta(t));
+  if (f.senha.value !== f.repita.value) return mostrar("As duas senhas estão diferentes.");
+  try {
+    await api("criar_senha", { token, email: f.email.value, senha: f.senha.value });
+  } catch (e) {
+    return mostrar(e.message);
+  }
+  esquecerLink();
+  recado = { texto: "Senha criada. Na próxima vez, é só abrir esta página ou o app instalado no celular." };
+  await carregar();
+}
+
+async function entrar(corpo) {
+  try {
+    const r = await api("entrar", corpo);
+    if (r.escolher) {
+      digitado = corpo;
+      return telaEscolher(r.escolher);
+    }
+  } catch (e) {
+    digitado = null;
+    return telaEntrar(e.message, corpo.email);
+  }
+  digitado = null;
+  recado = null;
+  await carregar();
 }
 
 function desenhar() {
@@ -58,7 +152,8 @@ function desenhar() {
   app.innerHTML = `
     <header class="pd-topo">
       ${/^https:\/\//.test(dados.logo_url || "") ? `<img class="pd-logo" src="${esc(dados.logo_url)}" alt="">` : ""}
-      <h1>${esc(dados.clinica)}</h1><p class="pd-hint">Olá, ${esc(dados.nome)}. Este link é só seu.</p>
+      <h1>${esc(dados.clinica)}</h1><p class="pd-hint">Olá, ${esc(dados.nome)}. <button type="button" class="btn-secondary btn-sm" data-a="sair">Sair</button></p>
+      ${dados.clinicas.length > 1 ? `<label for="pdClinica">Clínica</label> <select id="pdClinica">${dados.clinicas.map((c) => `<option value="${esc(c.id)}"${c.id === dados.conta ? " selected" : ""}>${esc(c.clinica)}</option>`).join("")}</select>` : ""}
     </header>
     ${recado ? `<p class="${recado.erro ? "pd-card pd-erro" : "pd-aviso"}" role="alert">${esc(recado.texto)}</p>` : ""}
     <h2>Produtos</h2>
@@ -161,6 +256,21 @@ app.addEventListener("click", async (e) => {
   const { a, id } = b.dataset;
   if (a === "mais") mudarQtd(id, (carrinho.get(id) || 0) + 1);
   if (a === "menos") mudarQtd(id, (carrinho.get(id) || 0) - 1);
+  if (a === "de-novo") window.location.reload();
+  if (a === "escolher" && digitado) {
+    b.disabled = true;
+    await entrar({ ...digitado, conta: id });
+  }
+  if (a === "sair") {
+    try {
+      await api("sair");
+      recado = null;
+      telaEntrar();
+    } catch (err) {
+      recado = { erro: true, texto: err.message };
+      desenhar();
+    }
+  }
   if (a === "abrir-problema") app.querySelector(`[data-problema="${CSS.escape(id)}"]`).hidden = false;
   if (a === "enviar" || a === "recebi") {
     b.disabled = true;
@@ -171,18 +281,40 @@ app.addEventListener("click", async (e) => {
 app.addEventListener("input", (e) => {
   if (e.target.id === "pdObs") observacao = e.target.value;
 });
-app.addEventListener("change", (e) => {
+app.addEventListener("change", async (e) => {
+  if (e.target.id === "pdClinica") {
+    const conta = e.target.value;
+    e.target.disabled = true;
+    recado = null;
+    try {
+      await api("trocar", { conta });
+      carrinho.clear();
+      observacao = "";
+      chave = null;
+    } catch (err) {
+      recado = { erro: true, texto: err.message };
+    }
+    await carregar();
+  }
   if (e.target.dataset?.qtd) mudarQtd(e.target.dataset.qtd, e.target.value);
 });
 app.addEventListener("submit", async (e) => {
-  const f = e.target.closest("[data-problema]");
-  if (!f) return;
   e.preventDefault();
+  const f = e.target;
+  if (f.dataset.form) {
+    const botao = f.querySelector('button[type="submit"]');
+    botao.disabled = true;
+    if (f.dataset.form === "criar") await criarSenha(f);
+    else await entrar({ email: f.email.value, senha: f.senha.value });
+    botao.disabled = false;
+    return;
+  }
   f.querySelector("button").disabled = true;
   await executar("problema", { pedido_id: f.dataset.problema, tipo: f.tipo.value, texto: f.texto.value }, "A clínica foi avisada e vai conferir com as fotos da separação.");
 });
 // Abrir outro link na mesma aba só muda o "#": recarrega com o código novo.
 window.addEventListener("hashchange", () => window.location.reload());
 
-if (token) carregar();
-else app.innerHTML = `<div class="pd-card"><p>Abra pelo link que a clínica mandou para você.</p></div>`;
+initPwa();
+if (token) abrirLink();
+else carregar();
