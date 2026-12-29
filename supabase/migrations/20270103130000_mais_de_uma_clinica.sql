@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-mais-de-uma-clinica-colar.sql (entrou no projeto em 2026-12-29).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco.
+-- Aplicado no banco em 2026-12-29 (pelo MCP do Supabase, migration mais_de_uma_clinica).
 -- ============================================================
 -- Quem está em mais de uma clínica (lote 170).
 --   1) listar_meus_convites: a pessoa logada vê os convites do próprio e-mail, com o nome da clínica,

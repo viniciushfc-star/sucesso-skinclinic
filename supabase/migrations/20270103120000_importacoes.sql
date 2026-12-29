@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-importacoes-colar.sql (entrou no projeto em 2026-12-29).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda não aplicado no banco.
+-- Aplicado no banco em 2026-12-29 (pelo MCP do Supabase, migration importacoes).
 -- ============================================================
 -- Importações com número de lote e desfazer (lote 170).
 --   importacoes        uma linha por importação (número por clínica, tipo, arquivo, quantos entraram).

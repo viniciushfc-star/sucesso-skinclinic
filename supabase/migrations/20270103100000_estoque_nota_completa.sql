@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-estoque-nota-completa-colar.sql (entrou no projeto em 2026-12-29).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- Ainda NÃO aplicado no banco (aguarda o ok da dona).
+-- Aplicado no banco em 2026-12-29 (pelo MCP do Supabase, migration estoque_nota_completa).
 -- ============================================================
 -- Estoque: entrada por nota completa (lote 170).
 --   1) estoque_notas_entrada: cada nota que já entrou. A mesma chave de acesso

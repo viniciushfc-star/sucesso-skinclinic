@@ -8,7 +8,7 @@
 
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync, statSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { TELAS_COM_CSS, VERSAO_CSS_TELAS } from "../js/core/css-telas.js";
@@ -80,7 +80,8 @@ describe("Lote 151 velocidade no celular", () => {
   });
 
   it("principal menor; tela inicial, menu, barra do celular e janelas continuam nele", () => {
-    const tam = statSync(join(ROOT, "js/css/style.css")).size;
+    // Tamanho publicado (quebra de linha LF); no Windows a cópia local tem um byte a mais por linha.
+    const tam = Buffer.byteLength(readFileSync(join(ROOT, "js/css/style.css"), "utf8").replace(/\r\n/g, "\n"));
     assert.ok(tam < 240000, `style.css com ${tam} bytes`);
     const css = ler("js/css/style.css");
     for (const sel of [".sidebar", ".modal", ".barra-celular", ".cockpit", ".sc-carregando", ".sc-vazio"]) {
