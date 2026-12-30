@@ -1875,7 +1875,7 @@ async function openSlotPanel(id){
     : ""
   const baixaRegistradaHtml = temBaixa
    ? `<div class="agenda-panel__baixa-ja-registrada">
-       <p class="agenda-panel__baixa-ja-msg">Baixa já registrada${dataBaixaFmt ? ` em ${dataBaixaFmt}` : ""}: ${dinheiroSemMilhar(valorBaixa || 0)}</p>
+       <p class="agenda-panel__baixa-ja-msg">Baixa já registrada${dataBaixaFmt ? ` em ${dataBaixaFmt}` : ""}${primeiraBaixa?.semValor ? "" : `: ${dinheiroSemMilhar(valorBaixa || 0)}`}</p>
        ${baixasJaRegistradas.length > 1 ? `<p class="agenda-panel__baixa-ja-dup">Há ${baixasJaRegistradas.length} lançamentos para este agendamento. Exclua os duplicados em <strong>Financeiro</strong>.</p>` : ""}
        <a href="#" data-view="financeiro" class="agenda-panel__link-financeiro">Ver no Financeiro</a>
       </div>`

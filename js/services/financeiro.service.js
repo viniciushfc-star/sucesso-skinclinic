@@ -63,8 +63,16 @@ export async function getEntradasByAgendaId(agendaId, { incluirSinal = false } =
       .order("created_at", { ascending: false })
   )
   if (error) return []
+  const rows = data?.length ? data : await baixasSemValor(agendaId)
   // O sinal pago entra no financeiro com o horário, mas não é a baixa do atendimento.
-  return incluirSinal ? data ?? [] : (data ?? []).filter((r) => !ehEntradaDeSinal(r))
+  return incluirSinal ? rows : rows.filter((r) => !ehEntradaDeSinal(r))
+}
+
+/** Quem não vê o financeiro só fica sabendo que já foi pago (`semValor`), nunca quanto. */
+async function baixasSemValor(agendaId) {
+  const { data, error } = await supabase.rpc("atendimentos_com_baixa", { p_agenda_ids: [agendaId] })
+  if (error) return []
+  return (data ?? []).map((r) => ({ agenda_id: r.agenda_id, webhook_event_id: r.sinal ? "sinal:" : null, semValor: true }))
 }
 
 /**

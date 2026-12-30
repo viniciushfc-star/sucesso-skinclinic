@@ -58,3 +58,4 @@
 -- 20261228100000_anamnese_completar_laser.sql — terminar a ficha de anamnese depois (prazo da clínica) e ficha de depilação a laser no portal (colar: supabase-anamnese-completar-laser-colar.sql)
 -- 20270103110000_convites_seguros.sql — equipe e convites: ninguém entra sozinho na clínica, cada um lê só o próprio convite e só quem pode convidar convida (colar: supabase-convites-seguros-colar.sql)
 -- 20270103150000_equipe_entrar_remover.sql — equipe: aceitar convite volta a funcionar, remover da clínica remove de verdade e só a dona troca a dona (colar: supabase-equipe-entrar-remover-colar.sql)
+-- 20270103160000_financeiro_fechado.sql — financeiro: só lê e lança quem pode na própria clínica; a equipe só sabe se o atendimento foi pago, sem valores (colar: supabase-financeiro-fechado-colar.sql)

@@ -452,7 +452,10 @@ async function renderAgendaHoje() {
 
     const concluidosList = document.getElementById("dashboardConcluidosHojeList")
     const concluidosWrap = document.getElementById("dashboardConcluidosHoje")
-    if (concluidosList && concluidosWrap) {
+    // Mostra valores recebidos: só para quem vê o financeiro.
+    const veRecebidos = await checkPermission("financeiro:view").catch(() => false)
+    if (concluidosWrap) concluidosWrap.hidden = !veRecebidos
+    if (veRecebidos && concluidosList && concluidosWrap) {
       try {
         const entradas = await getEntradasHojeComAgenda(hoje)
         if (entradas.length === 0) {
