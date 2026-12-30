@@ -29,9 +29,11 @@ function banco(t) {
   const from = (nome) => {
     const linhas = (t[nome] ||= []);
     const f = [];
-    let op = "select", dados, um = false, corte = null;
+    let op = "select", dados, um = false, corte = null, colunas = "*";
+    // Como no banco de verdade: só volta a coluna que foi pedida.
+    const so = (l) => (colunas === "*" ? l : Object.fromEntries(colunas.split(",").map((c) => c.trim()).map((c) => [c, l[c]])));
     const q = {
-      select: () => q, order: () => q,
+      select: (c = "*") => ((colunas = c), q), order: () => q,
       insert: (d) => ((op = "insert"), (dados = d), q),
       update: (d) => ((op = "update"), (dados = d), q),
       delete: () => ((op = "delete"), q),
@@ -50,6 +52,7 @@ function banco(t) {
         if (op === "update") r.forEach((l) => Object.assign(l, dados));
         if (op === "delete") t[nome] = linhas.filter((l) => !r.includes(l));
         if (corte) r = r.slice(...corte);
+        r = r.map(so);
         return Promise.resolve({ data: um ? r[0] ?? null : r, error: null }).then(ok, erro);
       },
     };

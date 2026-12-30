@@ -7,13 +7,14 @@
   <meta name="theme-color" content="#16213e" />
   <link rel="stylesheet" href="./js/css/style.css" />
   <style>
-    body { overflow: auto; min-height: 100vh; }
+    /* O style.css trata página sem menu como tela de login (fundo verde, tudo lado a lado): aqui não. */
+    body { display: block !important; overflow: auto !important; height: auto !important; min-height: 100dvh; padding: 0 !important; background: #fff !important; }
     .agendar-page { max-width: 28rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; background: #fff; min-height: 100vh; }
     .agendar-page h1 { font-size: 1.35rem; margin: 0.5rem 0; }
     .agendar-page label { display: block; margin-top: 0.75rem; font-size: 0.9rem; }
     .agendar-page input, .agendar-page select { width: 100%; padding: 0.55rem; margin-top: 0.25rem; }
     .agendar-slots { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.75rem 0; }
-    .agendar-slot { padding: 0.4rem 0.65rem; border: 1px solid #cbd5e1; background: #fff; border-radius: 8px; cursor: pointer; }
+    .agendar-slot { width: auto !important; margin: 0; padding: 0.4rem 0.65rem; border: 1px solid #cbd5e1; background: #fff; color: #0f172a; min-height: 44px; border-radius: 8px; cursor: pointer; }
     .agendar-hint { color: #64748b; font-size: 0.9rem; }
     .agendar-logo { max-height: 56px; }
     .agendar-ok { padding: 1rem; background: #ecfdf5; border-radius: 8px; }

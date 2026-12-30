@@ -8,13 +8,14 @@
   <meta name="robots" content="noindex" />
   <link rel="stylesheet" href="./js/css/style.css" />
   <style>
-    body { overflow: auto; min-height: 100vh; background: #f4efe8; }
+    /* O style.css trata página sem menu como tela de login (fundo verde, tudo lado a lado): aqui não. */
+    body { display: block !important; overflow: auto !important; height: auto !important; min-height: 100dvh; padding: 0 !important; background: #f4efe8 !important; }
     .av-page { max-width: 28rem; margin: 0 auto; padding: 1.5rem 1rem 3rem; background: #fff; min-height: 100vh; text-align: center; }
     .av-page h1 { font-size: 1.3rem; margin: 0.75rem 0 0.25rem; }
     .av-logo { max-height: 56px; }
     .av-hint { color: #64748b; font-size: 0.92rem; }
     .av-estrelas { display: flex; justify-content: center; gap: 0.35rem; margin: 1.25rem 0; }
-    .av-estrela { font-size: 2.4rem; line-height: 1; background: none; border: none; cursor: pointer; color: #cbd5e1; padding: 0.15rem; }
+    .av-estrela { width: auto !important; margin: 0; font-size: 2.4rem; line-height: 1; background: none; border: none; cursor: pointer; color: #cbd5e1; padding: 0.15rem; }
     .av-estrela.on { color: #f59e0b; }
     .av-estrela:focus-visible { outline: 2px solid #0f5c62; border-radius: 6px; }
     .av-page textarea { width: 100%; box-sizing: border-box; min-height: 6rem; padding: 0.6rem; margin-top: 0.5rem; }

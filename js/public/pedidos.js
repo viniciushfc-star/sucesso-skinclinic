@@ -250,6 +250,8 @@ async function entrar(corpo) {
 }
 
 function desenhar() {
+  // Certificado já mandado: a loja vem primeiro e ele fica no fim da página.
+  const temCertificado = dados.aprovada && dados.documentos[0] && dados.documentos[0].situacao !== "recusado";
   document.title = `Pedidos · ${dados.clinica}`;
   app.innerHTML = `
     <header class="pd-topo">
@@ -259,8 +261,9 @@ function desenhar() {
     </header>
     ${recado ? `<p class="${recado.erro ? "pd-card pd-erro" : "pd-aviso"}" role="alert">${esc(recado.texto)}</p>` : ""}
     ${dados.aprovada ? "" : `<div class="pd-card"><h2>Cadastro em análise</h2><p>A clínica vai conferir seus dados e seu certificado. Quando aprovar, os produtos aparecem aqui.</p><button type="button" class="btn-secondary" data-a="de-novo">Ver se já aprovou</button></div>`}
-    ${certificadoHtml()}
-    ${dados.aprovada ? lojaHtml() : ""}`;
+    ${temCertificado ? "" : certificadoHtml()}
+    ${dados.aprovada ? lojaHtml() : ""}
+    ${temCertificado ? certificadoHtml() : ""}`;
   if (dados.aprovada) atualizarBarra();
 }
 
