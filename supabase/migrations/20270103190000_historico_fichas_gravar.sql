@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-historico-fichas-gravar-colar.sql (entrou no projeto em 2026-12-29).
 -- Conteúdo idêntico ao script colar; pode rodar de novo (idempotente).
--- AINDA NÃO aplicado no banco (ensaiado em 2026-12-29; espera o ok da dona).
+-- Aplicado no banco em 2026-12-29 (pelo MCP do Supabase, migration historico_fichas_gravar).
 -- ============================================================
 -- Histórico das fichas gravado sozinho (lote 175): o banco anota cada ficha criada, alterada ou apagada,
 --   com quem fez, quando e o que estava escrito antes (só os campos que mudaram).
