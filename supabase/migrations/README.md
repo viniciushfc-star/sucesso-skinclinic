@@ -60,3 +60,5 @@
 -- 20270103150000_equipe_entrar_remover.sql — equipe: aceitar convite volta a funcionar, remover da clínica remove de verdade e só a dona troca a dona (colar: supabase-equipe-entrar-remover-colar.sql)
 -- 20270103160000_financeiro_fechado.sql — financeiro: só lê e lança quem pode na própria clínica; a equipe só sabe se o atendimento foi pago, sem valores (colar: supabase-financeiro-fechado-colar.sql)
 -- 20270103170000_contas_receber_fechado.sql — contas a receber: mesma regra do financeiro para ver, criar, dar baixa e cancelar parcelas (colar: supabase-contas-receber-fechado-colar.sql)
+-- 20270103180000_historico_fichas_trava.sql — histórico das fichas: a equipe só lê; ninguém escreve, altera ou apaga (colar: supabase-historico-fichas-trava-colar.sql)
+-- 20270103190000_historico_fichas_gravar.sql — histórico das fichas: o banco anota sozinho cada ficha criada, alterada ou apagada (colar: supabase-historico-fichas-gravar-colar.sql)
