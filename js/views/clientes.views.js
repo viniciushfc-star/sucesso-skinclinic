@@ -456,7 +456,7 @@ function openCreateModal() {
   openModal(
     "Adicionar cliente",
     `
-    <p class="form-hint hidden" id="novoProfCompra">É profissional e compra produtos da clínica? <button type="button" class="btn-secondary btn-sm">Convidar pelo e-mail</button></p>
+    <p class="form-hint hidden" id="novoProfCompra">É profissional e compra produtos da clínica? <button type="button" class="btn-secondary btn-sm">Convidar pelo celular</button></p>
     ${htmlFotoCadastro(fotoCadastroIds)}
     <label>Nome completo <span class="required">*</span></label>
     <input id="name" required placeholder="Nome completo">
@@ -503,8 +503,9 @@ function openCreateModal() {
   const profCompra = document.getElementById("novoProfCompra");
   checkPermission("pedidos:cadastro").then((pode) => profCompra?.classList.toggle("hidden", !pode)).catch(() => {});
   profCompra?.querySelector("button").addEventListener("click", () => {
+    const telefone = document.getElementById("phone").value;
     closeModal(); // desliga a câmera, se estiver aberta
-    abrirConvite();
+    abrirConvite({ telefone });
   });
   const cpfInput = document.getElementById("cpf");
   const cpfWarning = document.getElementById("cpfDuplicateWarning");

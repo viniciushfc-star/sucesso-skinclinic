@@ -7,6 +7,8 @@ import { getApiBase } from "../core/api-base.js";
 import { initPwa } from "../core/pwa-install.js";
 import { dinheiro, data as fmtData } from "../utils/formato.js";
 import { fotoParaEnviar } from "../utils/foto-jpeg.js";
+import { buscarCep, maskCepInput } from "../utils/cep.service.js";
+import { camposHorario, textoHorario } from "../utils/horario-entrega.js";
 import { totalCarrinho, SITUACOES_PEDIDO, TIPOS_RECLAMACAO, ETAPAS_PEDIDO } from "../utils/pedido-profissional.js";
 
 const app = document.getElementById("pedidosApp");
@@ -21,6 +23,8 @@ let digitado = null;
 let dados = null;
 const carrinho = new Map();
 let observacao = "";
+/** Horário escolhido neste pedido; vazio = o do cadastro dela. */
+let horario = "";
 /** Mesma chave enquanto o carrinho não muda: tocar duas vezes não cria dois pedidos. */
 let chave = null;
 let enviando = false;
@@ -94,8 +98,8 @@ function telaCriarSenha(l) {
 }
 
 const campo = (id, rotulo, auto, max, extra = "") => `<label for="pd_${id}">${rotulo}</label><input id="pd_${id}" name="${id}" required maxlength="${max}" autocomplete="${auto}" ${extra}>`;
-const campoArquivo = `<label for="pdArquivo">Certificado (foto ou PDF)</label><input type="file" id="pdArquivo" name="arquivo" accept="image/*,application/pdf" required>
-  <p class="pd-hint">Pode ser o diploma, o certificado do curso ou a carteira do conselho. O nome e o número precisam dar para ler.</p>`;
+const campoArquivo = `<label for="pdArquivo">Certificado ou carteira de estudante (foto ou PDF)</label><input type="file" id="pdArquivo" name="arquivo" accept="image/*,application/pdf" required>
+  <p class="pd-hint">Pode ser o diploma, o certificado do curso, a carteira do conselho ou a carteira de estudante da área. O nome e o número precisam dar para ler.</p>`;
 
 function telaCadastro(l) {
   document.title = `Cadastro · ${l.clinica}`;
@@ -104,19 +108,38 @@ function telaCadastro(l) {
     <form class="pd-entrada" data-form="cadastrar">
       <div class="pd-card"><h2>1. Seus dados</h2>
         ${campo("nome", "Nome completo", "name", 120, `value="${esc(l.nome)}"`)}
-        ${campo("telefone", "WhatsApp", "tel", 40, 'type="tel"')}
-        ${campo("documento", "CPF ou CNPJ", "off", 30, 'inputmode="numeric"')}
-        ${campo("registro_profissional", "Profissão e número do registro", "off", 60, 'placeholder="Ex.: Biomédica, CRBM 12345"')}
-        ${campo("endereco", "Endereço de entrega", "street-address", 300)}</div>
-      <div class="pd-card"><h2>2. Seu certificado</h2>${campoArquivo}
-        <label class="pd-declara"><input type="checkbox" name="declara" required> Declaro que sou profissional habilitada e que os produtos são para uso profissional.</label></div>
-      <div class="pd-card"><h2>3. Seu acesso</h2>
+        ${campo("telefone", "WhatsApp", "tel", 40, `type="tel" value="${esc(l.telefone)}"`)}
+        ${campo("documento", "CPF", "off", 14, 'inputmode="numeric"')}
+        ${campo("rg", "RG", "off", 30)}
+        ${campo("data_nascimento", "Data de nascimento", "bday", 10, 'type="date" min="1900-01-01"')}
+        ${campo("registro_profissional", "Profissão e registro, ou curso que você faz", "off", 60, 'placeholder="Ex.: Biomédica, CRBM 12345"')}</div>
+      <div class="pd-card"><h2>2. Endereço de entrega</h2>
+        ${campo("cep", "CEP", "postal-code", 9, 'inputmode="numeric" placeholder="00000-000"')}
+        ${campo("endereco", "Endereço e número", "address-line1", 120)}
+        <label for="pd_complemento">Complemento (opcional)</label><input id="pd_complemento" name="complemento" maxlength="40" autocomplete="address-line2" placeholder="Apto, bloco, sala, portaria">
+        ${campo("bairro", "Bairro", "address-level3", 60)}
+        ${campo("cidade", "Cidade e estado", "address-level2", 60)}
+        <h3>Horário para receber</h3>${camposHorario("", "pdCad")}
+        <p class="pd-hint">Nossas entregas vão até as 22h. Você pode mudar em cada pedido.</p></div>
+      <div class="pd-card"><h2>3. Seu certificado</h2>${campoArquivo}
+        <label class="pd-declara"><input type="checkbox" name="declara" required> Declaro que sou profissional ou estudante da área e que os produtos são para uso profissional.</label></div>
+      <div class="pd-card"><h2>4. Seu acesso</h2>
         <label for="pdEmail">E-mail</label><input type="email" id="pdEmail" name="email" required maxlength="160" autocomplete="username" value="${esc(l.email)}">
         ${campoSenha("senha", "Crie uma senha (8 letras ou números, no mínimo)", "new-password")}
         ${campoSenha("repita", "Repita a senha", "new-password")}</div>
       <button type="submit" class="btn-primary">Enviar para a clínica</button>
       <p class="pd-hint">A clínica usa estes dados para conferir seu cadastro e entregar seus pedidos. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
     </form>`;
+  const f = app.querySelector("form");
+  // O CEP só adianta a digitação: se a busca falhar, ela escreve à mão.
+  f.elements.cep.addEventListener("input", async () => {
+    maskCepInput(f.elements.cep);
+    const cep = f.elements.cep.value;
+    const r = await buscarCep(cep);
+    if (!r || f.elements.cep.value !== cep) return;
+    const achado = { endereco: r.logradouro, bairro: r.bairro, cidade: [r.localidade, r.uf].filter(Boolean).join("/") };
+    for (const k in achado) if (!f.elements[k].value.trim()) f.elements[k].value = achado[k];
+  });
 }
 
 /** Arquivo escolhido → texto para enviar. Foto vira JPEG menor; PDF vai como está, até 3 MB. */
@@ -141,7 +164,8 @@ async function cadastrar(f) {
   try {
     const arq = f.arquivo.files[0];
     const corpo = { token, declara: f.declara.checked, arquivo: await arquivoParaEnviar(arq), nome_arquivo: arq.name };
-    for (const k of ["nome", "telefone", "documento", "registro_profissional", "endereco", "email", "senha"]) corpo[k] = f.elements[k].value;
+    for (const k of ["nome", "telefone", "documento", "rg", "data_nascimento", "registro_profissional", "cep", "endereco", "complemento", "bairro", "cidade", "email", "senha"]) corpo[k] = f.elements[k].value;
+    corpo.horario_entrega = textoHorario(f.receber_de.value, f.receber_ate.value);
     await api("cadastrar", corpo);
   } catch (e) {
     return mostrar(e.message);
@@ -245,7 +269,9 @@ function lojaHtml() {
     ${dados.aberta ? "" : `<p class="pd-card">A clínica não está recebendo pedidos por aqui no momento.</p>`}
     ${dados.aberta && !dados.produtos.length ? `<p class="pd-card">Nenhum produto disponível agora.</p>` : ""}
     ${dados.produtos.map(produtoHtml).join("")}
-    ${dados.produtos.length ? `<div class="pd-card"><label for="pdObs">Recado para a clínica (opcional)</label><textarea id="pdObs" rows="2" maxlength="1000">${esc(observacao)}</textarea>
+    ${dados.produtos.length ? `<div class="pd-card"><h2>Horário para receber</h2>${camposHorario(horario || dados.horario_entrega, "pdPed")}
+      <p class="pd-hint">Nossas entregas vão até as 22h.</p>
+      <label for="pdObs">Recado para a clínica (opcional)</label><textarea id="pdObs" rows="2" maxlength="900">${esc(observacao)}</textarea>
       <p class="pd-hint">O pagamento é combinado direto com a clínica.</p></div>` : ""}
     <h2>Meus pedidos</h2>
     ${dados.pedidos.length ? dados.pedidos.map(pedidoHtml).join("") : `<p class="pd-card pd-hint">Você ainda não fez pedidos.</p>`}
@@ -309,9 +335,11 @@ async function enviar() {
       itens: itens.map(({ produto_id, quantidade }) => ({ produto_id, quantidade })),
       total_visto: totalCarrinho(itens),
       observacao,
+      horario: textoHorario(document.getElementById("pdPedDe").value, document.getElementById("pdPedAte").value),
     });
     carrinho.clear();
     observacao = "";
+    horario = "";
     chave = null;
     recado = { texto: `Pedido nº ${pedido.numero} enviado. Você acompanha a situação aqui.` };
   } catch (e) {
@@ -364,6 +392,7 @@ app.addEventListener("click", async (e) => {
 });
 app.addEventListener("input", (e) => {
   if (e.target.id === "pdObs") observacao = e.target.value;
+  if (e.target.id === "pdPedDe" || e.target.id === "pdPedAte") horario = textoHorario(document.getElementById("pdPedDe").value, document.getElementById("pdPedAte").value);
 });
 app.addEventListener("change", async (e) => {
   if (e.target.id === "pdClinica") {
@@ -374,6 +403,7 @@ app.addEventListener("change", async (e) => {
       await api("trocar", { conta });
       carrinho.clear();
       observacao = "";
+      horario = "";
       chave = null;
     } catch (err) {
       recado = { erro: true, texto: err.message };

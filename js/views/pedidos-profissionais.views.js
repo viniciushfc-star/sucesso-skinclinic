@@ -6,6 +6,7 @@
 import { pedidosApi, fotoParaEnviar } from "../services/pedidos-profissionais.service.js";
 import { compararSeparacao, SITUACOES_PEDIDO, TIPOS_RECLAMACAO, MOTIVO_MINIMO } from "../utils/pedido-profissional.js";
 import { compararFoto } from "../utils/pedido-foto-ia.js";
+import { separarHorario } from "../utils/horario-entrega.js";
 import { chaveProduto } from "../utils/estoque-chave.js";
 import { checkPermission } from "../core/permissions.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
@@ -89,7 +90,7 @@ async function htmlLista() {
     </div>
     ${lista.length
       ? lista.map((p) => `<button type="button" class="pp-linha" data-pp="abrir" data-id="${esc(p.id)}">
-          <span class="pp-linha-info"><strong>Nº ${p.numero} · ${esc(p.compradora)}</strong><small>${esc(dataHora(p.created_at))}</small></span>
+          <span class="pp-linha-info"><strong>Nº ${p.numero} · ${esc(p.compradora)}</strong><small>${esc([dataHora(p.created_at), p.horario && `receber ${p.horario}`].filter(Boolean).join(" · "))}</small></span>
           ${temProblema(p) ? `<span class="pp-selo pp-selo--problema">Problema na entrega</span>` : ""}
           ${selo(p.status)}<span class="pp-valor">${dinheiro(p.valor_conferido ?? p.total)}</span>
         </button>`).join("")
@@ -125,6 +126,7 @@ function desenharPedido() {
   const p = d.pedido;
   const separando = p.status === "em_separacao";
   const c = d.compradora || {};
+  const { horario, recado } = separarHorario(p.observacao);
   raiz.innerHTML = `
     <button type="button" class="btn-secondary btn-sm" data-pp="voltar">← Todos os pedidos</button>
     <div class="view-card pp-topo">
@@ -132,7 +134,8 @@ function desenharPedido() {
       <p class="view-hint">${esc(dataHora(p.created_at))} · Total do pedido ${dinheiro(p.total)}${p.valor_conferido != null && Number(p.valor_conferido) !== Number(p.total) ? ` · A cobrar ${dinheiro(p.valor_conferido)}` : ""}</p>
       ${c.telefone ? `<p class="view-hint">Telefone: ${esc(c.telefone)}</p>` : ""}
       ${c.endereco ? `<p class="view-hint">Entrega: ${esc(c.endereco)}</p>` : ""}
-      ${p.observacao ? `<p><strong>Recado:</strong> ${esc(p.observacao)}</p>` : ""}
+      ${horario ? `<p><strong>Horário para receber:</strong> ${esc(horario)}</p>` : ""}
+      ${recado ? `<p><strong>Recado:</strong> ${esc(recado)}</p>` : ""}
       ${p.envio_info ? `<p><strong>Envio:</strong> ${esc(p.envio_info)}</p>` : ""}
       ${p.cancelado_motivo ? `<p><strong>Cancelado:</strong> ${esc(p.cancelado_motivo)}</p>` : ""}
     </div>
@@ -348,12 +351,13 @@ async function htmlCompradoras() {
   const espera = (c) => c.documentos.some((d) => d.situacao === "enviado");
   compradoras.sort((a, b) => espera(b) - espera(a));
   const rot = { pendente: "Esperando aprovação", aprovada: "Aprovada", bloqueada: "Bloqueada" };
-  return `<div class="pp-comp-acoes"><button type="button" class="btn-primary" data-pp="convidar">Convidar pelo e-mail</button>
+  return `<div class="pp-comp-acoes"><button type="button" class="btn-primary" data-pp="convidar">Convidar pelo celular</button>
     <button type="button" class="btn-secondary" data-pp="nova-compradora">Eu mesma preencho</button></div>
     ${compradoras.length
       ? compradoras.map((c) => `<div class="view-card pp-comp">
           <div><strong>${esc(c.nome)}</strong> <span class="pp-selo pp-selo--${esc(c.status)}">${rot[c.status]}</span>
-          <small>${esc([c.telefone, c.registro_profissional, c.documento, c.endereco].filter(Boolean).join(" · "))}</small>
+          <small>${esc([c.telefone, c.registro_profissional, c.documento, c.rg && `RG ${c.rg}`, c.data_nascimento && `Nasc. ${c.data_nascimento.split("-").reverse().join("/")}`].filter(Boolean).join(" · "))}</small>
+          ${c.endereco ? `<small>${esc([c.endereco, c.horario_entrega && `recebe ${c.horario_entrega}`].filter(Boolean).join(" · "))}</small>` : ""}
           <small>${esc(textoAcesso(c))}</small>${htmlDocumentos(c)}</div>
           <div class="pp-comp-acoes">
             <button type="button" class="btn-secondary btn-sm" data-pp="editar-compradora" data-id="${esc(c.id)}">Editar</button>
@@ -372,12 +376,15 @@ function formCompradora(c = {}) {
      ${campo("telefone", "WhatsApp", c.telefone, 'inputmode="tel" maxlength="40"')}
      ${campo("email", "E-mail (opcional)", c.email, 'maxlength="160"')}
      ${campo("documento", "CPF ou CNPJ (opcional)", c.documento, 'maxlength="30"')}
+     ${campo("rg", "RG (opcional)", c.rg, 'maxlength="30"')}
+     <label for="pp_data_nascimento">Data de nascimento (opcional)</label><input type="date" id="pp_data_nascimento" min="1900-01-01" value="${esc(c.data_nascimento)}">
      ${campo("registro_profissional", "Registro profissional (opcional)", c.registro_profissional, 'maxlength="60"')}
      ${campo("endereco", "Endereço de entrega (opcional)", c.endereco, 'maxlength="300"')}
+     ${campo("horario_entrega", "Horário para receber (opcional, até 22h)", c.horario_entrega, 'maxlength="30" placeholder="das 18h às 22h" pattern="das [0-9]{1,2}h às [0-9]{1,2}h" title="Escreva assim: das 18h às 22h"')}
      ${campo("observacao", "Observação interna (ela não vê)", c.observacao, 'maxlength="500"')}`,
     async () => {
       const dados = { id: c.id || undefined };
-      for (const k of ["nome", "telefone", "email", "documento", "registro_profissional", "endereco", "observacao"]) dados[k] = valor(`pp_${k}`);
+      for (const k of ["nome", "telefone", "email", "documento", "rg", "data_nascimento", "registro_profissional", "endereco", "horario_entrega", "observacao"]) dados[k] = valor(`pp_${k}`);
       try {
         await pedidosApi("compradora_salvar", { dados });
         closeModal();

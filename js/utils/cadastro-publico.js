@@ -32,7 +32,7 @@ export function cpfValido(cpf) {
   return dv(9) === Number(d[9]) && dv(10) === Number(d[10]);
 }
 
-function dataNascimentoOk(iso, hoje) {
+export function dataNascimentoOk(iso, hoje) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;
   const d = new Date(`${iso}T12:00:00Z`);
   if (Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== iso) return false;

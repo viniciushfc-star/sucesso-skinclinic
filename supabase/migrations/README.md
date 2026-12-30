@@ -65,3 +65,4 @@
 -- 20270103200000_duas_etapas.sql — duas etapas: quem ligou o código no celular só acessa dados e fotos depois de digitá-lo (colar: supabase-duas-etapas-colar.sql)
 -- 20270103210000_restaurar_copia.sql — restaurar a cópia completa: fichas, termos, assinaturas e estoque voltam com código e data originais (colar: supabase-restaurar-copia-colar.sql)
 -- 20270103220000_profissional_certificado.sql — profissional que compra: cadastro feito por ela mesma e certificado para a clínica conferir (colar: supabase-profissional-certificado-colar.sql)
+-- 20270103230000_profissional_dados.sql — profissional que compra: RG, data de nascimento e horário de entrega no cadastro (colar: supabase-profissional-dados-colar.sql)
