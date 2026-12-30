@@ -13,7 +13,10 @@ function getOrgOrThrow() {
   return orgId;
 }
 
+const SEM_PERMISSAO = "Você pode ver as parcelas, mas não alterar. Peça à administradora a permissão \"Gerenciar financeiro\".";
+
 function tabelaFalta(error) {
+  if (error?.code === "42501") return false;
   return /contas_a_receber|receber_dar_baixa|schema cache|does not exist/i.test(error?.message || "");
 }
 
@@ -81,6 +84,7 @@ export async function criarVendaParcelada({ clientId, descricao, total, parcelas
   }));
   const { data, error } = await supabase.from("contas_a_receber").insert(linhas).select("id");
   if (error) {
+    if (error.code === "42501") throw new Error(SEM_PERMISSAO);
     if (tabelaFalta(error)) throw new Error("Contas a receber ainda não está ativo. Rode o SQL de contas a receber.");
     throw error;
   }
@@ -96,12 +100,15 @@ export async function darBaixaParcela(id, { valor = null, forma = null, data = n
     p_data: data || null,
   });
   if (error) throw new Error(error.message || "Não foi possível dar baixa.");
+  // Sem permissão o banco não muda nada e devolve a parcela ainda aberta.
+  if (r?.status === "aberto") throw new Error(SEM_PERMISSAO);
   return r;
 }
 
 export async function cancelarParcela(id) {
-  const { error } = await withOrg(
-    supabase.from("contas_a_receber").update({ status: "cancelado", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "aberto")
+  const { data, error } = await withOrg(
+    supabase.from("contas_a_receber").update({ status: "cancelado", updated_at: new Date().toISOString() }).eq("id", id).eq("status", "aberto").select("id")
   );
   if (error) throw error;
+  if (!data?.length) throw new Error("Nada foi cancelado: a parcela já mudou ou você não tem a permissão \"Gerenciar financeiro\".");
 }
