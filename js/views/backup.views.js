@@ -11,6 +11,8 @@ import {
 import { toast, toastErro } from "../ui/toast.js";
 import { checkPermission, ehDonaDaClinica } from "../core/permissions.js";
 import { gerarBackupCompleto } from "../services/backup-completo.service.js";
+import { prepararRestauracao, restaurarCopia } from "../services/restaurar-completo.service.js";
+import { resumoDaRestauracao, textoDaPrevia } from "../utils/restaurar-completo.js";
 
 const DATA_NOME = () => "backup_" + new Date().toISOString().slice(0, 10);
 
@@ -195,10 +197,46 @@ async function baixarBackupWord() {
   }
 }
 
+async function restaurarZip(arquivos, el) {
+  const dizer = (linhas, classe = "") => {
+    el.classList.remove("hidden");
+    el.replaceChildren(...[].concat(linhas).map((texto) => {
+      const p = document.createElement("p");
+      p.className = classe;
+      p.textContent = texto;
+      return p;
+    }));
+  };
+  const btn = document.getElementById("btnRestore");
+  btn.disabled = true;
+  try {
+    const copia = await prepararRestauracao(arquivos, dizer);
+    if (copia.vazia) {
+      dizer("Nada para restaurar: tudo o que está na cópia já existe na clínica.", "backup-result-ok");
+      return;
+    }
+    if (!await confirmar(textoDaPrevia(copia.previa))) {
+      el.classList.add("hidden");
+      return;
+    }
+    const r = await restaurarCopia(copia, (t) => dizer(`${t} Deixe esta tela aberta.`));
+    const faltou = r.recusadas.length || r.fotosFalhas;
+    dizer(resumoDaRestauracao(r), faltou ? "backup-result-err" : "backup-result-ok");
+    toast(faltou ? "Restauração terminou, mas nem tudo voltou." : "Restauração concluída!", faltou ? "error" : "success");
+  } catch (err) {
+    console.error("[BACKUP] restaurar completo", err);
+    dizer(mensagemDeErro(err), "backup-result-err");
+  } finally {
+    btn.disabled = false;
+  }
+}
+
 async function executarRestaurar(fileInput, resultEl) {
   if (!fileInput?.files?.length || !resultEl) return;
-  const file = fileInput.files[0];
+  const arquivos = [...fileInput.files];
+  const file = arquivos[0];
   fileInput.value = "";
+  if (arquivos.some((f) => /\.zip$/i.test(f.name))) return restaurarZip(arquivos, resultEl);
   try {
     const text = await file.text();
     let data;

@@ -137,7 +137,7 @@ export function htmlImprimivelContrato(c = {}) {
     ? `<section class="prova">
         ${img ? `<img src="${esc(img)}" alt="Assinatura">` : ""}
         <p><strong>${esc(c.assinado_nome)}</strong></p>
-        <p>Assinado eletronicamente em ${esc(quando)}${c.assinatura_ip ? ` · IP ${esc(c.assinatura_ip)}` : ""}</p>
+        <p>Assinado eletronicamente em ${esc(quando)}${c.assinatura_ip ? ` · IP ${esc(c.assinatura_ip)}` : ""}</p>${c.restaurado_em ? `<p>Restaurado de uma cópia de segurança em ${esc(fmtDataHora(new Date(c.restaurado_em)))}</p>` : ""}
         ${c.assinatura_user_agent ? `<p class="mini">Aparelho: ${esc(c.assinatura_user_agent)}</p>` : ""}
         <p class="mini">Código do texto (SHA-256): ${esc(c.corpo_hash)}</p>
       </section>`

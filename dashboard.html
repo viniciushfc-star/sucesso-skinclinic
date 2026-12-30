@@ -1371,8 +1371,8 @@
           </div>
           <div class="view-card backup-block">
             <h3 class="view-card-title">Restaurar backup</h3>
-            <p class="view-hint backup-block-hint">Escolha um JSON gerado aqui. Só entra o que ainda não existe nesta clínica. Nada é apagado. Duplicados (CPF, lançamento igual, mesmo horário) são ignorados.</p>
-            <input type="file" id="backupRestoreFile" accept=".json,application/json" class="hidden" aria-label="Arquivo de backup">
+            <p class="view-hint backup-block-hint">Escolha o ZIP da cópia completa (se tiver mais de uma parte, selecione todas) ou o JSON dos dados básicos. Antes de gravar, você vê o que vai voltar. Só entra o que não existe nesta clínica e nada é apagado. O ZIP só serve na clínica de onde saiu.</p>
+            <input type="file" id="backupRestoreFile" accept=".zip,.json,application/zip,application/json" multiple class="hidden" aria-label="Arquivo de backup">
             <button type="button" id="btnRestore" class="btn-primary">Escolher arquivo e restaurar</button>
             <div id="backupRestoreResult" class="backup-result hidden"></div>
           </div>

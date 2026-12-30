@@ -67,7 +67,7 @@ export function htmlFaixaAlertas(alertas = [], { compacta = false } = {}) {
 function celulaAssinatura(t, s, canEdit) {
   if (s.porFalta) return `<span class="jornada-falta jornada-falta--faltou">Falta descontada</span>`;
   if (s.assinatura) {
-    return `<span class="jornada-assin-ok">Assinada por ${esc(s.assinatura.nome_assinante)} em ${esc(dataHoraBr(s.assinatura.assinado_em))}</span>
+    return `<span class="jornada-assin-ok">Assinada por ${esc(s.assinatura.nome_assinante)} em ${esc(dataHoraBr(s.assinatura.assinado_em))}${s.assinatura.restaurado_em ? " (restaurada de uma cópia)" : ""}</span>
       <button type="button" class="btn-link jornada-btn-ver-assin" data-id="${esc(s.assinatura.id)}">ver</button>`;
   }
   return canEdit

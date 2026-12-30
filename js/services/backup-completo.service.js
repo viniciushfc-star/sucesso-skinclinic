@@ -48,10 +48,11 @@ async function lerTabelas(orgId, avisar) {
   return { dados, falhas };
 }
 
+/** @returns {Promise<{ bytes: Uint8Array, balde: string }|null>} balde onde a foto estava de verdade */
 async function baixarFoto({ balde, caminho }) {
   for (const b of [balde, balde, ...BALDES.filter((x) => x !== balde)]) {
     const { data } = await supabase.storage.from(b).download(caminho).catch(() => ({ data: null }));
-    if (data) return new Uint8Array(await data.arrayBuffer());
+    if (data) return { bytes: new Uint8Array(await data.arrayBuffer()), balde: b };
   }
   return null;
 }
@@ -130,22 +131,25 @@ export async function gerarBackupCompleto({ salvar, avisar = () => {} }) {
 
   const fila = [...baixar];
   const fotosFalhas = [];
-  let prontas = 0;
+  const guardadas = [];
   for (let i = 0; i < fila.length; i += FOTOS_POR_VEZ) {
     avisar(`Baixando as fotos… ${i} de ${fila.length}`);
-    const lote = await Promise.all(fila.slice(i, i + FOTOS_POR_VEZ).map(async ([destino, f]) => [destino, await baixarFoto(f)]));
-    for (const [destino, bytes] of lote) {
-      if (!bytes) {
+    const lote = await Promise.all(fila.slice(i, i + FOTOS_POR_VEZ).map(async ([destino, f]) => [destino, f, await baixarFoto(f)]));
+    for (const [destino, f, foto] of lote) {
+      if (!foto) {
         fotosFalhas.push(destino);
         continue;
       }
-      await zip.adicionar(destino, bytes);
-      prontas += 1;
+      await zip.adicionar(destino, foto.bytes);
+      guardadas.push({ arquivo: destino, balde: foto.balde, caminho: f.caminho });
     }
   }
 
   const contagens = TABELAS_BACKUP.map((d) => [d.arquivo, dados[d.t].length]);
-  await zip.adicionar("LEIA-ME.txt", "\ufeff" + resumoLegivel({ clinica, quando: new Date(), contagens, fotos: prontas, falhas, fotosFalhas, partes: zip.partes + 1 }));
+  const quando = new Date();
+  // Usado por "Restaurar": de qual clínica é e onde cada foto ficava.
+  await zip.adicionar("dados/copia.json", JSON.stringify({ versao: 1, org_id: orgId, clinica, gerada_em: quando.toISOString(), completa: !falhas.length && !fotosFalhas.length, fotos: guardadas }));
+  await zip.adicionar("LEIA-ME.txt", "\ufeff" + resumoLegivel({ clinica, quando, contagens, fotos: guardadas.length, falhas, fotosFalhas, partes: zip.partes + 1 }));
   const partes = await zip.terminar();
-  return { pacientes: dados.clients.length, fotos: prontas, partes, falhas, fotosFalhas };
+  return { pacientes: dados.clients.length, fotos: guardadas.length, partes, falhas, fotosFalhas };
 }

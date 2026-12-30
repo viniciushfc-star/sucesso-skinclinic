@@ -81,13 +81,12 @@ export async function arquivarModelo(id) {
 
 export async function listarContratosDoCliente(clientId) {
   if (!clientId) return [];
-  const { data, error } = await withOrg(
-    supabase
-      .from("contratos")
-      .select("id, titulo, status, created_at, assinado_em, assinado_nome, modelo_versao")
-      .eq("client_id", clientId)
-      .order("created_at", { ascending: false })
+  const colunas = "id, titulo, status, created_at, assinado_em, assinado_nome, modelo_versao";
+  const ler = (cols) => withOrg(
+    supabase.from("contratos").select(cols).eq("client_id", clientId).order("created_at", { ascending: false })
   );
+  let { data, error } = await ler(`${colunas}, restaurado_em`);
+  if (error?.code === "42703") ({ data, error } = await ler(colunas)); // banco sem a restauração
   if (error) throw erroAmigavel(error);
   return data || [];
 }

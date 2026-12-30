@@ -76,7 +76,7 @@ export async function montarContratosFicha(el, client, { canEdit = false, toast,
         <div>
           <strong>${esc(c.titulo)}</strong>
           <span class="cliente-contrato-status">${esc(rotuloStatusContrato(c.status))}</span>
-          <small>${c.status === "assinado" ? `Assinado por ${esc(c.assinado_nome)} em ${dataCurta(c.assinado_em)}` : `Enviado em ${dataCurta(c.created_at)}`}</small>
+          <small>${c.status === "assinado" ? `Assinado por ${esc(c.assinado_nome)} em ${dataCurta(c.assinado_em)}${c.restaurado_em ? " · restaurado de uma cópia" : ""}` : `Enviado em ${dataCurta(c.created_at)}`}</small>
         </div>
         <div class="cliente-contrato-acoes">
           <button type="button" class="btn-secondary btn-sm" data-contrato-ver="${esc(c.id)}">${c.status === "assinado" ? "Ver assinado" : "Ver"}</button>
@@ -210,6 +210,7 @@ async function abrirVisualizacao(id, { toast, openModal }) {
     ? `<div class="contrato-prova">
         ${String(c.assinatura_img || "").startsWith("data:image/png;base64,") ? `<img src="${esc(c.assinatura_img)}" alt="Assinatura da paciente">` : ""}
         <p><strong>${esc(c.assinado_nome)}</strong> · ${esc(fmtDataHora(new Date(c.assinado_em)))}</p>
+        ${c.restaurado_em ? `<p class="client-hint">Restaurado de uma cópia em ${esc(fmtDataHora(new Date(c.restaurado_em)))}. A assinatura veio do arquivo, não do portal.</p>` : ""}
         <p class="client-hint">IP: ${esc(c.assinatura_ip || "não informado")} · Aparelho: ${esc(c.assinatura_user_agent || "—")}</p>
         <p class="client-hint contrato-hash">Código do texto (SHA-256): ${esc(c.corpo_hash)}</p>
       </div>`

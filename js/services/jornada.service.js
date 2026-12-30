@@ -186,13 +186,12 @@ export async function marcarNaoCompareceu(agendaId) {
 export async function listAssinaturasSessoes(clientId) {
   if (!clientId) return [];
   getOrgOrThrow();
-  const { data, error } = await withOrg(
-    supabase
-      .from("sessao_assinaturas")
-      .select("id, package_id, consumo_id, agenda_id, sessao_n, data_sessao, area_tratada, nome_assinante, assinado_em, registrado_por_nome")
-      .eq("client_id", clientId)
-      .order("assinado_em", { ascending: true })
+  const colunas = "id, package_id, consumo_id, agenda_id, sessao_n, data_sessao, area_tratada, nome_assinante, assinado_em, registrado_por_nome";
+  const ler = (cols) => withOrg(
+    supabase.from("sessao_assinaturas").select(cols).eq("client_id", clientId).order("assinado_em", { ascending: true })
   );
+  let { data, error } = await ler(`${colunas}, restaurado_em`);
+  if (error?.code === "42703") ({ data, error } = await ler(colunas)); // banco sem a restauração
   if (error) return [];
   return data ?? [];
 }
