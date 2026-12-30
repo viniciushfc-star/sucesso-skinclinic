@@ -1,20 +1,27 @@
 import { supabase } from "../core/supabase.js"
-import { withOrg } from "../core/org.js"
-import { getClientes } from "./clientes.service.js"
-import { listProcedures } from "./procedimentos.service.js"
-import { getFinanceiro } from "./financeiro.service.js"
+import { getActiveOrg, withOrg } from "../core/org.js"
+import { lerTodas } from "../core/paginas.js"
 
 /**
  * Exporta todos os dados no formato de backup único (JSON) aceito em "Restaurar backup".
  * Permite ida e volta: exportar aqui e importar em outra org ou depois.
+ * Lê em páginas: o banco devolve no máximo 1000 linhas por vez.
  */
-export async function exportarBackupUnico() {
-  const [clientes, procedimentos, financeiro, agendaRows] = await Promise.all([
-    getClientes({}).then((list) => list || []),
-    listProcedures(false).then((list) => list || []),
-    getFinanceiro().then((list) => list || []),
-    withOrg(supabase.from("agenda").select("id, data, hora, procedimento, duration_minutes, cliente_id")).then((r) => r.data || []),
+export async function exportarBackupUnico(orgId = getActiveOrg()) {
+  if (!orgId) throw new Error("Organização ativa não definida")
+  const ler = async (tabela, colunas) => {
+    const { data, error } = await lerTodas((de, ate) =>
+      supabase.from(tabela).select(colunas).eq("org_id", orgId).order("id").range(de, ate))
+    if (error) throw error
+    return data
+  }
+  const [todas, procedimentos, financeiro, agendaRows] = await Promise.all([
+    ler("clients", "id, name, email, phone, cpf, birth_date, sex, notes, state"),
+    ler("procedures", "*"),
+    ler("financeiro", "*"),
+    ler("agenda", "id, data, hora, procedimento, duration_minutes, cliente_id"),
   ])
+  const clientes = todas.filter((c) => !/^E2E-GF-/i.test(c.name || ""))
 
   const clientesById = (clientes || []).reduce((acc, c) => { acc[c.id] = c; return acc }, {})
 

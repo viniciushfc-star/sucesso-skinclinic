@@ -292,7 +292,7 @@
             <h3 class="view-card-title">Exportar</h3>
             <button type="button" id="btnExportClientes" class="btn-primary">Clientes (CSV)</button>
             <button type="button" id="btnExportFinanceiro" class="btn-primary">Financeiro (CSV)</button>
-            <button type="button" id="btnExportBackupJson" class="btn-secondary" title="Arquivo único para restaurar depois">Backup completo</button>
+            <button type="button" id="btnExportBackupJson" class="btn-secondary" title="Pacientes, procedimentos, financeiro e agenda, para restaurar depois">Backup dos dados básicos</button>
           </div>
           <div class="view-card import-block">
             <h3 class="view-card-title">Traga sua lista</h3>
@@ -1351,14 +1351,20 @@
       <section id="view-backup" class="view hidden">
         <div class="view-header">
           <h2>Backup</h2>
-          <p class="view-lead">Cópia de segurança em JSON (clientes, procedimentos, financeiro, agenda). Para exportar/importar por tipo (CSV), use <a href="#" data-view="export">Exportar e importar</a> no menu.</p>
+          <p class="view-lead">Baixe tudo da clínica, com fichas, fotos, termos e estoque, ou só os dados básicos. Para exportar/importar por tipo (CSV), use <a href="#" data-view="export">Exportar e importar</a> no menu.</p>
         </div>
         <div class="backup-blocks">
           <div class="view-card backup-block">
-            <h3 class="view-card-title">Baixar backup</h3>
-            <p class="view-hint backup-block-hint">Escolha o formato. <strong>JSON</strong> serve para restaurar os dados no sistema. <strong>PDF</strong> e <strong>Word</strong> são relatórios limpos para leitura (sem aspas nem códigos).</p>
+            <h3 class="view-card-title">Cópia completa</h3>
+            <p class="view-hint backup-block-hint">Um arquivo ZIP com uma pasta por paciente (ficha, fotos e termos assinados) e planilhas de estoque, agenda, financeiro e o resto da clínica. Só a administradora pode baixar.</p>
+            <button type="button" id="btnBackupCompleto" class="btn-primary">Baixar cópia completa</button>
+            <div id="backupCompletoResult" class="backup-result hidden" role="status" aria-live="polite"></div>
+          </div>
+          <div class="view-card backup-block">
+            <h3 class="view-card-title">Dados básicos</h3>
+            <p class="view-hint backup-block-hint">Pacientes, procedimentos, financeiro e agenda. <strong>JSON</strong> serve para restaurar os dados no sistema. <strong>PDF</strong> e <strong>Word</strong> são relatórios limpos para leitura (sem aspas nem códigos).</p>
             <div class="backup-download-options" role="group" aria-label="Formato do backup">
-              <button type="button" id="btnBackupJson" class="btn-primary">Baixar JSON</button>
+              <button type="button" id="btnBackupJson" class="btn-secondary">Baixar JSON</button>
               <button type="button" id="btnBackupPdf" class="btn-secondary">Baixar PDF</button>
               <button type="button" id="btnBackupWord" class="btn-secondary">Baixar Word</button>
             </div>
