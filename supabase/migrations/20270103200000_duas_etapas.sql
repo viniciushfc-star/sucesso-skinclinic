@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-duas-etapas-colar.sql
 -- Conteúdo idêntico ao arquivo colar; não editar em separado.
--- Ainda NÃO aplicado no banco.
+-- Aplicado no banco em 2026-12-29 (pelo MCP do Supabase, migration duas_etapas).
 -- ============================================================
 -- Duas etapas valendo no banco (lote 177): quem ligou o código no celular só lê ou grava dados
 --   depois de digitar o código. Só com a senha, o banco recusa tudo, inclusive as fotos.
