@@ -10,6 +10,16 @@ import { redirect } from "../core/base-path.js";
 import { apiFetch } from "../core/api-fetch.js";
 import { resumoMetadataAuditoria } from "../utils/audit-resumo.js";
 import { dataHora as fmtDataHora } from "../utils/formato.js";
+import { horaDoLog } from "../utils/audit-resumo.js";
+import { ACAO_FICHA_ABERTA } from "../services/ficha-aberta.service.js";
+
+/** Nome da paciente das aberturas de ficha, buscado na hora (não fica gravado na auditoria). */
+async function nomesDasFichas(rows) {
+  const ids = [...new Set(rows.filter((l) => l.action === ACAO_FICHA_ABERTA).map((l) => l.record_id))];
+  if (!ids.length) return new Map();
+  const { data } = await withOrg(supabase.from("clients").select("id, name")).in("id", ids);
+  return new Map((data || []).map((c) => [c.id, c.name]));
+}
 
 const PAGE_SIZE = 30;
 const auditLogsState = { allRows: [], offset: 0, hasMore: false };
@@ -151,7 +161,10 @@ export async function renderLogs() {
 
     q = withOrg(q);
 
-    if (filterType !== "all" && filterType !== "outros") {
+    // Abrir ficha é rotina: só aparece quando a pessoa escolhe esse tipo, para não esconder o resto.
+    if (filterType === "ficha") q = q.eq("action", ACAO_FICHA_ABERTA);
+    else q = q.neq("action", ACAO_FICHA_ABERTA);
+    if (filterType !== "all" && filterType !== "outros" && filterType !== "ficha") {
       q = applyActionTypeFilter(q, filterType);
     }
 
@@ -184,6 +197,8 @@ export async function renderLogs() {
       rows = rows.filter((l) => isAcaoOutros(l.action));
     }
 
+    const nomes = await nomesDasFichas(rows);
+
     // Filtro sem resultado: oferece limpar. Sem filtro: explica o que aparece aqui.
     const filtrosUsados = [["logsFilterPeriod", filterPeriod], ["logsFilterType", filterType], ["logsFilterAck", filterAck]].filter(([, v]) => v !== "all").map(([id]) => id);
     const emptyMsg = rows.length === 0
@@ -204,12 +219,14 @@ export async function renderLogs() {
             ? "Cliente: " + escapeHtml(l.metadata?.client_name || l.record_id || "—") + " (completou cadastro)"
             : escapeHtml(l.user_email || "sistema");
           const severity = getSeverity(l);
-          const detalhe = resumoMetadataAuditoria(l.metadata);
+          const detalhe = l.action === ACAO_FICHA_ABERTA
+            ? "Abriu a ficha de " + (nomes.get(l.record_id) || "paciente que não está mais no cadastro")
+            : resumoMetadataAuditoria(l.metadata);
           const isStarred = !!l.starred_at;
           const okLine = l.acknowledged_at
             ? `<div class="logs-item-ok">${icone("check", { tamanho: 14 })} Ok por ${escapeHtml(l.acknowledged_by_email || "gestor")} em ${fmtDataHora(new Date(l.acknowledged_at))}</div>`
             : "";
-          const btnOk = canAck && !l.acknowledged_at
+          const btnOk = canAck && !l.acknowledged_at && l.action !== ACAO_FICHA_ABERTA
             ? ` <button type="button" class="btn-secondary btn-sm btn-log-ok" data-id="${l.id}" title="Registrar que o gestor deu ok">Dar ok</button>`
             : "";
           const canStar = canAck;
@@ -229,7 +246,7 @@ export async function renderLogs() {
       <span class="logs-item-meta"><strong>Permissão:</strong> ${escapeHtml(l.permission_used || "—")}</span>
       <span class="logs-item-meta"><strong>Tabela:</strong> ${escapeHtml(l.table_name || "—")}</span>
       <span class="logs-item-meta"><strong>Registro:</strong> ${escapeHtml(l.record_id || "—")}</span>
-      <span class="logs-item-date">${fmtDataHora(new Date(l.created_at))}</span>
+      <span class="logs-item-date">${fmtDataHora(horaDoLog(l.created_at))}</span>
       ${detalhe ? `<span class="logs-item-detail">${escapeHtml(detalhe)}</span>` : ""}
       ${okLine}
     </div>
@@ -308,7 +325,7 @@ function exportarAuditoriaCsv() {
     const userLabel = l.metadata?.completed_by_client ? "Cliente (cadastro)" : (l.user_email || "");
     const okEm = l.acknowledged_at ? fmtDataHora(new Date(l.acknowledged_at)) : "";
     return [
-      fmtDataHora(new Date(l.created_at)),
+      fmtDataHora(horaDoLog(l.created_at)),
       escapeCsv(l.action || ""),
       escapeCsv(userLabel),
       escapeCsv((l.job_title || "") + " (" + (l.role_technical || "") + ")"),

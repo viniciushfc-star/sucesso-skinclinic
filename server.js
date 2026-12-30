@@ -123,6 +123,7 @@ async function registerRoutesOnce() {
   await useApi("post", "/api/whatsapp-send", () => import("./routes/whatsapp-send.js"));
   await useApi("get", "/api/whatsapp-conexao", () => import("./routes/whatsapp-conexao.js"));
   await useApi("post", "/api/whatsapp-conexao", () => import("./routes/whatsapp-conexao.js"));
+  await useApi("post", "/api/seguranca-equipe", () => import("./routes/seguranca-equipe.js"));
   await useApi("post", "/api/audit-log", () => import("./routes/audit-log.js"));
   await useApi("get", "/api/lembretes-auto", () => import("./routes/lembretes-auto.js"));
   await useApi("get", "/api/integracoes-status", () => import("./routes/integracoes-status.js"));

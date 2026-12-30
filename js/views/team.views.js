@@ -4,7 +4,7 @@ import { t } from "../i18n/index.js"
 import { getTeam } from "../services/user.service.js"
 import { createInvite } from "../services/invite.service.js"
 import { getOrganizationProfile } from "../services/organization-profile.service.js"
-import { apiFetch } from "../core/api-fetch.js"
+import { apiFetch, apiJson } from "../core/api-fetch.js"
 import { toast, toastErro } from "../ui/toast.js"
 import { openModal, closeModal, openConfirmModal } from "../ui/modal.js"
 import { audit } from "../services/audit.service.js"
@@ -239,6 +239,7 @@ export async function renderTeam(){
          <span class="team-member-nome">${nome}</span>
          <span class="team-member-cargo">${rl}</span>
          <span class="team-member-email" title="E-mail de login">${emailSafe}</span>
+         <span class="team-member-email" data-duas-etapas="${u.user_id || u.id}"></span>
        </div>
        <span class="team-member-chevron" aria-hidden="true">›</span>
      </div>
@@ -247,6 +248,7 @@ export async function renderTeam(){
        <div class="team-member-card-dropdown hidden">
          <button type="button" class="team-member-card-dropdown-item btnProcedimentosProf" data-user="${u.id}" data-email="${emailSafe}">Procedimentos</button>
          ${podeEditarPermissoes && podeEditarPermissoesDe(u.role, u.user_id || u.id, meuUserId) ? `<button type="button" class="team-member-card-dropdown-item btnPermissoesPessoa" data-user="${u.user_id || u.id}" data-nome="${nome.replace(/"/g, "&quot;")}" data-role="${u.role}">Permissões</button>` : ""}
+         ${podeEditarPermissoes ? `<button type="button" class="team-member-card-dropdown-item btnDuasEtapas hidden" data-user="${u.user_id || u.id}" data-nome="${nome.replace(/"/g, "&quot;")}">Perdeu o celular: desligar duas etapas</button>` : ""}
          <button type="button" class="team-member-card-dropdown-item team-member-card-dropdown-item--danger btnRemoveUser" data-user="${u.id}" data-email="${emailSafe}" data-role="${u.role}">Remover</button>
        </div>
      </div>` : ""}
@@ -272,6 +274,7 @@ export async function renderTeam(){
   bindRemoveUser()
   bindProcedimentosProf()
   bindPermissoesPessoa()
+  mostrarDuasEtapas()
   bindGoogleCalendarButtons()
 
   await renderTeamDesempenho()
@@ -447,6 +450,36 @@ function bindRemoveUser(){
     btn.dataset.role
    )
  })
+}
+
+/** Mostra à administradora quem usa duas etapas e desliga para quem perdeu o celular. */
+async function mostrarDuasEtapas() {
+  if (!podeEditarPermissoes) return
+  try {
+    const { pessoas } = await apiJson("/api/seguranca-equipe", { method: "POST", json: { acao: "lista" } })
+    const ligada = new Map(pessoas.map((p) => [p.user_id, p.ligada]))
+    document.querySelectorAll("[data-duas-etapas]").forEach((el) => {
+      if (ligada.has(el.dataset.duasEtapas)) el.textContent = ligada.get(el.dataset.duasEtapas) ? "Duas etapas: ligada" : "Duas etapas: desligada"
+    })
+    document.querySelectorAll(".btnDuasEtapas").forEach((btn) => {
+      btn.classList.toggle("hidden", !ligada.get(btn.dataset.user) || btn.dataset.user === meuUserId)
+      btn.onclick = () => openConfirmModal(
+        `Desligar as duas etapas de ${btn.dataset.nome}?`,
+        "Só faça isso se a própria pessoa pediu, falando com você. A conta volta a abrir só com a senha até ela ligar de novo.",
+        async () => {
+          try {
+            await apiJson("/api/seguranca-equipe", { method: "POST", json: { acao: "desligar", pessoa: btn.dataset.user } })
+            toast("Duas etapas desligadas. Peça para a pessoa ligar de novo no celular novo.")
+            await mostrarDuasEtapas()
+          } catch (e) {
+            toastErro(e, "Não foi possível desligar.")
+          }
+        }
+      )
+    })
+  } catch (e) {
+    console.warn("[TEAM] duas etapas", e)
+  }
 }
 
 function bindPermissoesPessoa() {

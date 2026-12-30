@@ -5,6 +5,7 @@
  * revisão lado a lado → "Aprovar e salvar no prontuário".
  * Sem aprovação nada vai para o prontuário. O áudio não fica guardado.
  */
+import { marcarUso } from "../core/entrada-segura.js";
 import { icone } from "../ui/icones.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
 import { toast, toastErro } from "../ui/toast.js";
@@ -175,6 +176,7 @@ function telaGravacao(estado, stream) {
   };
   rec.start(1000);
   g.relogio = setInterval(() => {
+    marcarUso(); // gravando a consulta: a tela não trava
     if (rec.state !== "recording") return;
     g.segundos += 1;
     const el = document.getElementById("transcTempo");

@@ -4,6 +4,7 @@
  * @see .cursor/rules/anamnese-canon.mdc
  */
 
+import { anotarFichaAberta } from "../services/ficha-aberta.service.js";
 import { supabase } from "../core/supabase.js";
 import { navigate } from "../core/spa.js";
 import { tornarSelectBuscavel } from "../ui/busca-select.js";
@@ -1308,6 +1309,7 @@ export async function init() {
   async function loadRegistros() {
     const funcaoId = funcaoSelect.value;
     if (!funcaoId || !currentClientId) return;
+    anotarFichaAberta(currentClientId);
     try {
       const list = await listRegistrosByClientAndFuncao(currentClientId, funcaoId);
       lastRegistrosList = list;

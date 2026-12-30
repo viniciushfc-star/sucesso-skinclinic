@@ -23,3 +23,9 @@ export function resumoMetadataAuditoria(metadata) {
   }
   return bits.join(" · ");
 }
+
+/** audit_logs.created_at vem do banco em UTC e sem fuso; sem o Z, a tela mostra 3 horas a mais. */
+export function horaDoLog(valor) {
+  const s = String(valor || "");
+  return new Date(/Z$|[+-]\d\d:?\d\d$/.test(s) ? s : s.replace(" ", "T") + "Z");
+}

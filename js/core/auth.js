@@ -3,6 +3,7 @@ import { getBase, redirect, urlFor } from "./base-path.js"
 import { userFacingError } from "./errors.js"
 import { clearActiveOrg } from "./org.js"
 import { clearRoleCache } from "../services/permissions.service.js"
+import { exigirCodigo, paradoDemais, sairSeParado, telaTravada, travarTela } from "./entrada-segura.js"
 
 export function authErrorMessage(err, fallback = "Não foi possível concluir. Tente de novo.") {
   return userFacingError(err, fallback)
@@ -151,6 +152,8 @@ export async function updatePassword(password) {
     throw new Error("Link expirado ou inválido. Volte em “Esqueci minha senha” e peça um link novo.")
   }
 
+  // Com duas etapas ligadas, trocar a senha também pede o código.
+  await exigirCodigo()
   const { error } = await supabase.auth.updateUser({ password: String(password) })
   if (error) throw error
 }
@@ -183,6 +186,14 @@ export async function logout() {
   await supabase.auth.signOut();
   log("info", "Logout realizado");
 }
+
+/** Como o logout, mas os outros aparelhos da pessoa continuam abertos. */
+export async function sairDesteAparelho() {
+  clearSessionState();
+  clearActiveOrg();
+  clearRoleCache();
+  await supabase.auth.signOut({ scope: "local" });
+}
 /* ======================
    PROTECT PAGE
 ====================== */
@@ -211,7 +222,10 @@ export async function protectPage() {
     return;
   }
 
-  // sessão válida → segue o fluxo
+  // No login sem convite pendente, a pessoa vai entrar de novo: não pede nada aqui.
+  if (isLoginPage && !window.location.hash) return;
+  if (await sairSeParado()) return new Promise(() => {}); // a página está trocando
+  await exigirCodigo();
 }
 
 /* ======================
@@ -230,6 +244,9 @@ export function setupSessionExpiredRedirect() {
       pathname.endsWith("/index.html") || pathname === base + "/index.html";
   }
   supabase.auth.onAuthStateChange(function (event, session) {
+    if (telaTravada()) return;
+    // Outra aba travou por falta de uso: esta trava também, sem perder o que está aberto.
+    if (event === "SIGNED_OUT" && !isLoginPage() && paradoDemais()) return void setTimeout(travarTela, 0);
     if (event === "SIGNED_OUT" || event === "TOKEN_REFRESH_FAILED") {
       clearSessionState();
       clearActiveOrg();
@@ -247,6 +264,7 @@ export function setupSessionExpiredRedirect() {
  * redireciona para login. Use em serviços que fazem fetch direto (ex.: /api/*).
  */
 export function redirectToLoginIfUnauthorized(error) {
+  if (telaTravada()) return true;
   const code = error?.code || error?.status;
   const msg = String(error?.message || error?.error_description || "").toLowerCase();
   if (code === 401 || code === "401" || msg.includes("jwt") && (msg.includes("expired") || msg.includes("invalid"))) {

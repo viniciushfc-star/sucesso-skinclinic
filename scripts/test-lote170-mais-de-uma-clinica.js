@@ -66,6 +66,7 @@ function consulta(nome) {
 
 globalThis.__banco = {
   auth: {
+    mfa: { getAuthenticatorAssuranceLevel: async () => ({ data: { currentLevel: "aal1", nextLevel: "aal1" } }) },
     getUser: async () => ({ data: { user: { id: EU, email: "ana@ex.com" } } }),
     getSession: async () => ({ data: { session: { user: { id: EU, email: "ana@ex.com" } } } }),
     onAuthStateChange() {},

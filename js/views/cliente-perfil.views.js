@@ -62,6 +62,8 @@ import { abrirGravacaoConsulta, botaoGravarConsulta } from "./transcricao-consul
 import { abrirSimulacaoResultado, botaoSimularResultado } from "./simulacao-resultado.views.js";
 import { abrirCameraGuiada, abrirMontagem, htmlComparacaoDeslizante, htmlSelectAngulo, ligarComparacaoDeslizante, montarConsentimentoImagemFicha, rotuloAnguloTela } from "./fotos-padronizadas.views.js";
 import { isLgpdClientId } from "../utils/lgpd-titular.js";
+import { anotarFichaAberta, quemAbriuFicha } from "../services/ficha-aberta.service.js";
+import { horaDoLog } from "../utils/audit-resumo.js";
 import { checkPermission } from "../core/permissions.js";
 import { getActiveOrg, getOrgMembers } from "../core/org.js";
 import { openModal, closeModal, openConfirmModal, ligarRotulos, confirmar } from "../ui/modal.js";
@@ -150,6 +152,29 @@ function htmlDadosCadastro(client) {
     ])}`;
 }
 
+/** Só para quem vê a Auditoria. Busca a lista quando a pessoa abre. */
+async function montarQuemAbriu(box, clientId) {
+  if (!box || !(await checkPermission("auditoria:view").catch(() => false))) return;
+  box.innerHTML = `<details><summary>Quem abriu esta ficha</summary><div role="status">Carregando…</div></details>`;
+  const lista = box.querySelector("div");
+  box.querySelector("details").addEventListener("toggle", async (e) => {
+    if (!e.target.open) return;
+    try {
+      const rows = await quemAbriuFicha(clientId);
+      if (!rows.length) return void (lista.textContent = "Nenhuma abertura anotada ainda.");
+      const ul = document.createElement("ul");
+      for (const r of rows) {
+        const li = document.createElement("li");
+        li.textContent = `${fmtDataHora(horaDoLog(r.created_at))}: ${r.user_email || "sem e-mail"}`;
+        ul.appendChild(li);
+      }
+      lista.replaceChildren(ul);
+    } catch (_) {
+      lista.textContent = "Não foi possível carregar agora.";
+    }
+  });
+}
+
 export async function init() {
   const clientId = sessionStorage.getItem("clientePerfilId");
   if (!clientId) {
@@ -163,6 +188,7 @@ export async function init() {
 
   try {
     currentClient = await getClientById(clientId);
+    anotarFichaAberta(clientId);
     // Cadastro do link aberto pela primeira vez: mostra o aviso agora e tira o selo "Novo" da lista.
     cadastroAbertoAgora = cadastroNovoNaoVisto(currentClient);
     if (cadastroAbertoAgora) marcarCadastroVisto(clientId).catch(() => {});
@@ -229,6 +255,7 @@ export async function init() {
       currentClient,
       { pacotes: pacotes || [], registrosAnamnese: registrosAnamnese || [], canEdit: canEditClient || cachedCanAgendar }
     ).catch((e) => console.warn("[PERFIL] jornada", e));
+    montarQuemAbriu(document.getElementById("clienteQuemAbriuBox"), clientId);
     montarClubeFicha(document.getElementById("clienteClubeBox"), currentClient);
     montarIndicacaoFicha(document.getElementById("clienteIndicacaoBox"), currentClient);
     montarConsentimentoImagemFicha(document.getElementById("clienteImagemConsentBox"), currentClient, { canEdit: canEditClient });
@@ -643,6 +670,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
         <div id="clienteClubeBox" class="clube-ficha-box"></div>
         <div id="clienteIndicacaoBox"></div>
         <div id="clienteCampanhasBox" class="cliente-campanhas-box"></div>
+        <div id="clienteQuemAbriuBox"></div>
         <div class="cliente-pacotes">
           <p class="client-hint">Pacotes de sessões vendidos a este cliente. Dê baixa ao concluir cada atendimento (na Agenda, ao dar baixa no agendamento, ou manualmente aqui). Custo e margem da sessão são estimativa; o preço do catálogo não muda.</p>
           ${canEdit ? `<button type="button" class="btn-primary" id="btnVenderPacote">+ Vender pacote</button>` : ""}

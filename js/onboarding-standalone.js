@@ -10,6 +10,7 @@ import {
   clearActiveOrg,
 } from "./core/org.js";
 import { redirect } from "./core/base-path.js";
+import { exigirCodigo, marcarUso } from "./core/entrada-segura.js";
 import { userFacingError, avisoConfiguracao } from "./core/errors.js";
 import { getIdioma, getRegiao } from "./i18n/index.js";
 import { iniciarIdiomaNaPagina } from "./i18n/iniciar.js";
@@ -44,6 +45,8 @@ async function init() {
   }
 
   clearActiveOrg();
+  marcarUso();
+  await exigirCodigo();
 
   const orgs = await loadUserOrganizations();
   if (orgs && orgs.length > 0) {

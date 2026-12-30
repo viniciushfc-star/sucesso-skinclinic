@@ -62,3 +62,4 @@
 -- 20270103170000_contas_receber_fechado.sql — contas a receber: mesma regra do financeiro para ver, criar, dar baixa e cancelar parcelas (colar: supabase-contas-receber-fechado-colar.sql)
 -- 20270103180000_historico_fichas_trava.sql — histórico das fichas: a equipe só lê; ninguém escreve, altera ou apaga (colar: supabase-historico-fichas-trava-colar.sql)
 -- 20270103190000_historico_fichas_gravar.sql — histórico das fichas: o banco anota sozinho cada ficha criada, alterada ou apagada (colar: supabase-historico-fichas-gravar-colar.sql)
+-- 20270103200000_duas_etapas.sql — duas etapas: quem ligou o código no celular só acessa dados e fotos depois de digitá-lo (colar: supabase-duas-etapas-colar.sql)

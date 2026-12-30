@@ -2,6 +2,7 @@ import { openModal, closeModal, openConfirmModal } from "../ui/modal.js";
 import { checkPermission, ehDonaDaClinica } from "./permissions.js";
 import { getActiveOrg } from "./org.js";
 import { protectPage, logout, getSession, setupSessionExpiredRedirect } from "./auth.js";
+import { vigiarTelaParada } from "./entrada-segura.js";
 import { getBase, redirect, replace } from "./base-path.js";
 import { initPwa } from "./pwa-install.js";
 import { loadTheme, toggleTheme } from "../services/theme.service.js";
@@ -307,6 +308,10 @@ async function init() {
   setupSessionExpiredRedirect();
 
   const session = await getSession();
+  if (session && !isLoginPage()) vigiarTelaParada(session.user);
+  document.getElementById("btnMinhaSeguranca")?.addEventListener("click", () => {
+    import("../ui/seguranca-conta.js").then((m) => m.abrirSegurancaConta());
+  });
   const hash = (location.hash && location.hash.replace("#", "")) || "";
 
   // Em index.html sem hash → sempre mostrar login (usuário entrou na página de login)

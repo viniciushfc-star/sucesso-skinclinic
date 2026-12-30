@@ -2,6 +2,7 @@ import { loadUserOrganizations, setActiveOrg, getActiveOrg, clearActiveOrg, esco
 import { getInviteByEmail } from "../services/invite.service.js";
 import { getSession } from "./auth.js";
 import { supabase } from "./supabase.js";
+import { exigirCodigo, marcarUso } from "./entrada-segura.js";
 
 async function countClients(orgId) {
   const { count, error } = await supabase
@@ -52,6 +53,9 @@ export async function bootstrapAfterLogin() {
   if (!email) {
     return { next: "login" };
   }
+
+  marcarUso();
+  await exigirCodigo();
 
   const orgs = await loadUserOrganizations();
 

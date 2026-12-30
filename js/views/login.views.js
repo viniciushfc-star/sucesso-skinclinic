@@ -14,6 +14,9 @@ import { clearActiveOrg }
 import { redirect }
   from "../core/base-path.js";
 
+import { aparelhoPessoal, marcarAparelhoPessoal }
+  from "../core/entrada-segura.js";
+
 import { toast, toastErro } 
   from "../ui/toast.js";
 
@@ -64,6 +67,12 @@ function init() {
   bindPasswordToggles();
   bindKeyboardSafeArea();
   bindCpfMask(cpfInput);
+  const pessoal = document.getElementById("aparelhoPessoal");
+  if (pessoal) {
+    pessoal.checked = aparelhoPessoal();
+    pessoal.addEventListener("change", () => marcarAparelhoPessoal(pessoal.checked));
+  }
+  if (new URLSearchParams(location.search).get("motivo") === "parado") toast("Você saiu porque o app ficou um tempo sem uso. Entre de novo.");
   if (btnRegister) btnRegister.addEventListener("click", () => modal?.classList.remove("hidden"));
   if (closeBtn) closeBtn.addEventListener("click", () => modal?.classList.add("hidden"));
 }
