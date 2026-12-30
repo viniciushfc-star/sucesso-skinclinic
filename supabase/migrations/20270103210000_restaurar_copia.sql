@@ -1,6 +1,6 @@
 -- Migration gerada a partir de supabase/supabase-restaurar-copia-colar.sql
 -- Conteúdo idêntico ao arquivo colar; não editar em separado.
--- AINDA NÃO APLICADO no banco (espera o ok da dona).
+-- Aplicado no banco em 2026-12-30 (pelo MCP do Supabase, migration restaurar_copia).
 -- ============================================================
 -- Restaurar a cópia completa (lote 179): devolve à MESMA clínica o que falta (fichas, termos,
 --   assinaturas, estoque, atendimentos), com o código e a data originais.
