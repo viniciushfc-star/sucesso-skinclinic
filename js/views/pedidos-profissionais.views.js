@@ -5,6 +5,7 @@
  */
 import { pedidosApi, fotoParaEnviar } from "../services/pedidos-profissionais.service.js";
 import { compararSeparacao, SITUACOES_PEDIDO, TIPOS_RECLAMACAO, MOTIVO_MINIMO } from "../utils/pedido-profissional.js";
+import { compararFoto } from "../utils/pedido-foto-ia.js";
 import { chaveProduto } from "../utils/estoque-chave.js";
 import { checkPermission } from "../core/permissions.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
@@ -30,6 +31,7 @@ const EVENTOS = {
   separacao_iniciada: "Começou a separar",
   separacao_salva: "Salvou a separação",
   foto: "Tirou foto",
+  foto_ia: "Conferiu a foto com IA",
   conferido: "Conferiu e liberou",
   enviado: "Enviou",
   entregue: "Entrega confirmada",
@@ -140,6 +142,7 @@ function desenharPedido() {
     ${["recebido", "em_separacao", "conferido", "enviado"].includes(p.status) ? `<button type="button" class="btn-secondary btn-sm pp-cancelar" data-pp="cancelar">Cancelar pedido</button>` : ""}
     <details class="view-card"><summary>Histórico (não pode ser alterado)</summary>${htmlHistorico()}</details>`;
   if (separando) atualizarComparacao();
+  else atualizarIa();
 }
 
 function htmlReclamacao(p) {
@@ -202,7 +205,9 @@ function htmlFotos() {
   return `<div class="view-card"><h3>${d.pedido.status === "em_separacao" ? "2. Foto antes de fechar a caixa" : "Fotos da separação"}</h3>
     ${podeTirar ? `<p class="view-hint">Mostre todos os produtos e, se der, os lotes. A foto não pode ser apagada depois.</p>
     <label class="btn-secondary pp-foto-btn">Tirar foto<input type="file" accept="image/*" capture="environment" data-pp-foto class="sr-only"></label>` : ""}
-    <div class="pp-fotos">${d.fotos.map((f) => (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="Foto da separação de ${esc(dataHora(f.created_at))}" loading="lazy"></a>` : "")).join("") || `<p class="view-hint">Nenhuma foto ainda.</p>`}</div></div>`;
+    <div class="pp-fotos">${d.fotos.map((f) => (f.url ? `<a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="Foto da separação de ${esc(dataHora(f.created_at))}" loading="lazy"></a>` : "")).join("") || `<p class="view-hint">Nenhuma foto ainda.</p>`}</div>
+    ${podeTirar && d.fotos.length && !d.leitura?.atual ? `<button type="button" class="btn-secondary" data-pp="foto-ia">Conferir a foto com IA</button>` : ""}
+    <div id="ppIa" role="status"></div></div>`;
 }
 
 function htmlConferir() {
@@ -231,6 +236,9 @@ function htmlHistorico() {
         x.texto,
         x.info,
         ...(x.diferencas || []).map((f) => f.texto),
+        e.tipo === "foto_ia" && !x.leitura?.foto_boa && x.leitura?.problema,
+        e.tipo === "foto_ia" && x.leitura?.foto_boa && !x.pontos?.length && "A foto batia com o que estava marcado.",
+        ...(x.pontos || []).map((f) => f.texto),
         e.tipo === "separacao_salva" && (x.linhas || []).map((l) => `${l.quantidade} × ${l.produto}${l.lote ? ` (lote ${l.lote})` : ""}`).join("; "),
         x.estoque_devolvido && "Os produtos voltaram para o estoque.",
         x.conta_ja_paga && "A cobrança já estava paga: combine a devolução do dinheiro.",
@@ -263,6 +271,28 @@ function atualizarComparacao() {
     ? `<div class="pp-aviso"><strong>Ainda não bate com o pedido:</strong><ul>${dif.map((x) => `<li>${esc(x.texto)}</li>`).join("")}</ul></div>`
     : `<p class="pp-ok">Tudo certo: igual ao pedido.</p>`;
   $("#ppMotivoBox").hidden = dif.length === 0;
+  atualizarIa();
+}
+
+/** O que a IA viu na foto, contra o que está marcado agora. */
+function pontosDaFoto() {
+  const { d } = atual;
+  if (!d.leitura?.foto_boa) return [];
+  const linhas = d.pedido.status === "em_separacao" ? atual.linhas : d.separacao;
+  return compararFoto(d.itens.map((i) => ({ ...i, produto_nome: i.nome_estoque || i.produto_nome })), linhas, d.leitura);
+}
+
+function atualizarIa() {
+  const el = $("#ppIa");
+  const l = atual.d.leitura;
+  if (!el || !l) return;
+  const pontos = pontosDaFoto();
+  const velha = l.atual ? "" : `<p class="view-hint">Entrou foto nova depois desta conferência.</p>`;
+  el.innerHTML = !l.foto_boa
+    ? `<div class="pp-aviso"><strong>A IA não conseguiu conferir:</strong> ${esc(l.problema)}</div>${velha}`
+    : pontos.length
+      ? `<div class="pp-aviso"><strong>Olhe de novo na caixa:</strong><ul>${pontos.map((x) => `<li>${esc(x.texto)}</li>`).join("")}</ul></div><p class="view-hint">A IA pode errar, e não vê o que está embaixo. Quem decide é você.</p>${velha}`
+      : `<p class="pp-ok">Tudo o que era esperado apareceu na foto.</p><p class="view-hint">A IA pode errar. Dê a última olhada antes de fechar.</p>${velha}`;
 }
 
 async function garantirSalvo() {
@@ -455,6 +485,16 @@ async function aoClicar(e) {
     },
     tirar: () => { atual.linhas.splice(Number(btn.dataset.n), 1); atual.mudou = true; redesenharSeparacao(); },
     salvar: async () => { await garantirSalvo(); toast("Separação salva.", "success"); },
+    "foto-ia": async () => {
+      btn.textContent = "Olhando a foto…";
+      try {
+        await garantirSalvo();
+        await pedidosApi("foto_ia", { id: atual.d.pedido.id });
+        await recarregarMantendo();
+      } finally {
+        btn.textContent = "Conferir a foto com IA";
+      }
+    },
     conferir,
     enviar: () => fazer("enviar", { info: valor("ppEnvio") }, "Pedido enviado."),
     entregue: async () => {
@@ -509,7 +549,9 @@ async function conferir() {
     document.getElementById("ppMotivo")?.focus();
     throw new Error("Há diferenças. Corrija a separação ou escreva o motivo para liberar.");
   }
-  const pergunta = dif.length ? `Liberar com ${dif.length} diferença(s)? O motivo fica no histórico.` : "Está tudo igual ao pedido. Liberar e baixar do estoque?";
+  const daFoto = pontosDaFoto().length;
+  const pergunta = (daFoto ? `A IA apontou ${daFoto === 1 ? "1 ponto" : `${daFoto} pontos`} na foto. Você já olhou na caixa? ` : "") +
+    (dif.length ? `Liberar com ${dif.length} diferença(s)? O motivo fica no histórico.` : "A separação está igual ao pedido. Liberar e baixar do estoque?");
   if (!(await confirmar(pergunta, { titulo: "Conferir pedido", ok: "Liberar" }))) return;
   await garantirSalvo();
   await fazer("conferir", { versao: atual.d.pedido.versao, motivo: dif.length ? motivo : "", vencimento: valor("ppVencimento") }, "Conferido. O estoque já baixou.");

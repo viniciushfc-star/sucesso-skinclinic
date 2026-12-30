@@ -17,6 +17,7 @@ export const ACOES = {
   iniciar: [ver, (c, b) => pp.iniciarSeparacao(c.admin, c.orgId, c.quem, b.id)],
   separar: [ver, async (c, b) => ({ versao: await pp.salvarSeparacao(c.admin, c.orgId, c.quem, b.id, b.versao, b.linhas) })],
   foto: [ver, (c, b) => pp.guardarFoto(c.admin, c.orgId, c.quem, b.id, b.foto)],
+  foto_ia: [ver, (c, b) => pp.conferirFotoIA(c.admin, c.orgId, c.quem, b.id)],
   conferir: [ver, (c, b) => pp.conferirPedido(c.admin, c.orgId, c.quem, b.id, b)],
   enviar: [ver, (c, b) => pp.enviarPedido(c.admin, c.orgId, c.quem, b.id, b.info)],
   entregue: [ver, (c, b) => pp.marcarEntregue(c.admin, c.orgId, c.quem, b.id)],
