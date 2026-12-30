@@ -15,6 +15,7 @@ import { getActiveOrg } from "../core/org.js";
 import { audit } from "../services/audit.service.js";
 import { checkPermission } from "../core/permissions.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
+import { abrirConvite } from "../ui/convite-profissional.js";
 import { toast, toastErro } from "../ui/toast.js";
 import { navigate } from "../core/spa.js";
 import { irParaImportacaoComPrevia } from "../utils/import-ritmo.js";
@@ -455,6 +456,7 @@ function openCreateModal() {
   openModal(
     "Adicionar cliente",
     `
+    <p class="form-hint hidden" id="novoProfCompra">É profissional e compra produtos da clínica? <button type="button" class="btn-secondary btn-sm">Convidar pelo e-mail</button></p>
     ${htmlFotoCadastro(fotoCadastroIds)}
     <label>Nome completo <span class="required">*</span></label>
     <input id="name" required placeholder="Nome completo">
@@ -498,6 +500,12 @@ function openCreateModal() {
     createCliente,
     fecharCamera
   );
+  const profCompra = document.getElementById("novoProfCompra");
+  checkPermission("pedidos:cadastro").then((pode) => profCompra?.classList.toggle("hidden", !pode)).catch(() => {});
+  profCompra?.querySelector("button").addEventListener("click", () => {
+    closeModal(); // desliga a câmera, se estiver aberta
+    abrirConvite();
+  });
   const cpfInput = document.getElementById("cpf");
   const cpfWarning = document.getElementById("cpfDuplicateWarning");
   bindCpfMask(cpfInput);

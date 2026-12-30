@@ -70,7 +70,7 @@ const segundaClinica = () => db.t.compradora_logins.push({ compradora_id: id(13)
 
 describe("Lote 170 — primeiro acesso", () => {
   it("abrir o link mostra a clínica e não gasta; usado, vencido ou de bloqueada não abre", async () => {
-    assert.deepEqual(await login.verLink(db, LINK), { clinica: "Clínica A", nome: "Carla", email: "" });
+    assert.deepEqual(await login.verLink(db, LINK), { clinica: "Clínica A", nome: "Carla", email: "", cadastro: false });
     assert.equal(db.t.compradora_links[0].revoked_at, null);
     for (const muda of [{ revoked_at: hora(-1) }, { revoked_at: null, expires_at: hora(-1) }]) {
       Object.assign(db.t.compradora_links[0], muda);
@@ -176,7 +176,7 @@ describe("Lote 170 — continuar conectada e desconectar", () => {
     await pp.mudarCompradora(db, id(1), id(9), id(11), "bloqueada");
     assert.ok(db.t.compradora_links.every((l) => l.revoked_at));
     assert.ok(Date.parse(db.t.compradoras_profissionais[0].acessos_desde) > Date.now() - 5000);
-    await assert.rejects(pp.gerarLink(db, id(1), id(9), id(11), "https://app"), /Aprove/);
+    await assert.rejects(pp.gerarLink(db, id(1), id(9), id(11), "https://app"), /Desbloqueie/);
   });
   it("sair desconecta só este aparelho", async () => {
     const a = (await login.entrar(db, { email: EMAIL, senha: SENHA })).codigo;

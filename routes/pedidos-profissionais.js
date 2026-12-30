@@ -6,6 +6,7 @@
  */
 import { requireStaffAccess, sendAuthError, getAdminClient } from "../lib/api-auth.js";
 import * as pp from "../lib/pedidos-profissionais.js";
+import { abrirDocumento, avaliarDocumento } from "../lib/pedidos-certificado.js";
 
 const ver = "pedidos:manage";
 const cadastro = "pedidos:cadastro";
@@ -27,6 +28,9 @@ export const ACOES = {
   compradora_salvar: [cadastro, (c, b) => pp.salvarCompradora(c.admin, c.orgId, c.quem.id, b.dados)],
   compradora_situacao: [cadastro, (c, b) => pp.mudarCompradora(c.admin, c.orgId, c.quem.id, b.id, b.situacao)],
   compradora_link: [cadastro, (c, b) => pp.gerarLink(c.admin, c.orgId, c.quem.id, b.id, c.baseUrl)],
+  compradora_convidar: [cadastro, (c, b) => pp.convidarCompradora(c.admin, c.orgId, c.quem.id, b, c.baseUrl)],
+  documento_abrir: [cadastro, (c, b) => abrirDocumento(c.admin, c.orgId, b.id)],
+  documento_avaliar: [cadastro, (c, b) => avaliarDocumento(c.admin, c.orgId, c.quem.id, b.id, b.aceito, b.motivo)],
   produtos: [cadastro, (c) => pp.listarProdutos(c.admin, c.orgId)],
   produto_liberar: [cadastro, (c, b) => pp.liberarProduto(c.admin, c.orgId, b.id, b.liberado)],
   produto_preco: [cadastro, (c, b) => pp.precoProfissional(c.admin, c.orgId, b.id, b.preco)],

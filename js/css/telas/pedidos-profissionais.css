@@ -33,6 +33,7 @@
 .pp-fotos img{ width:100%; aspect-ratio:1; object-fit:cover; border-radius:10px; }
 .pp-cancelar{ margin-top:0.85rem; }
 .pp-comp{ display:flex; flex-wrap:wrap; justify-content:space-between; gap:0.75rem; }
+.pp-doc{ display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; margin-top:0.4rem; }
 .pp-comp-acoes{ display:flex; flex-wrap:wrap; gap:0.4rem; align-items:center; }
 .pp-produto{ display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:0.6rem; padding:0.7rem 0; border-bottom:1px solid var(--sc-line, #e4dfd6); }
 .pp-chave{ display:flex; align-items:center; gap:0.55rem; }

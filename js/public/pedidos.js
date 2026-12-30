@@ -1,11 +1,12 @@
 /**
  * Portal da profissional que compra da clínica (pedidos.html).
- * O link (#t=…) serve só para criar a senha. Depois ela entra com e-mail e senha e continua conectada.
+ * O link (#t=…) serve só para o primeiro acesso: cadastro com certificado (convidada) ou só a senha. Depois ela entra com e-mail e senha e continua conectada.
  * Mostra só o que o servidor manda: produtos liberados e os próprios pedidos.
  */
 import { getApiBase } from "../core/api-base.js";
 import { initPwa } from "../core/pwa-install.js";
 import { dinheiro, data as fmtData } from "../utils/formato.js";
+import { fotoParaEnviar } from "../utils/foto-jpeg.js";
 import { totalCarrinho, SITUACOES_PEDIDO, TIPOS_RECLAMACAO, ETAPAS_PEDIDO } from "../utils/pedido-profissional.js";
 
 const app = document.getElementById("pedidosApp");
@@ -36,6 +37,7 @@ async function api(acao, corpo = {}) {
   if (!res.ok) {
     const e = new Error(json.error || "Não foi possível concluir agora. Tente de novo.");
     e.status = res.status;
+    if (res.status === 413) e.message = "O arquivo é grande demais. Mande uma foto do certificado.";
     throw e;
   }
   return json;
@@ -91,6 +93,80 @@ function telaCriarSenha(l) {
     </form>`;
 }
 
+const campo = (id, rotulo, auto, max, extra = "") => `<label for="pd_${id}">${rotulo}</label><input id="pd_${id}" name="${id}" required maxlength="${max}" autocomplete="${auto}" ${extra}>`;
+const campoArquivo = `<label for="pdArquivo">Certificado (foto ou PDF)</label><input type="file" id="pdArquivo" name="arquivo" accept="image/*,application/pdf" required>
+  <p class="pd-hint">Pode ser o diploma, o certificado do curso ou a carteira do conselho. O nome e o número precisam dar para ler.</p>`;
+
+function telaCadastro(l) {
+  document.title = `Cadastro · ${l.clinica}`;
+  app.innerHTML = `<header class="pd-topo"><h1>${esc(l.clinica)}</h1><p class="pd-hint">Cadastro para comprar produtos de uso profissional.</p></header>
+    <div id="pdAlerta"></div>
+    <form class="pd-entrada" data-form="cadastrar">
+      <div class="pd-card"><h2>1. Seus dados</h2>
+        ${campo("nome", "Nome completo", "name", 120, `value="${esc(l.nome)}"`)}
+        ${campo("telefone", "WhatsApp", "tel", 40, 'type="tel"')}
+        ${campo("documento", "CPF ou CNPJ", "off", 30, 'inputmode="numeric"')}
+        ${campo("registro_profissional", "Profissão e número do registro", "off", 60, 'placeholder="Ex.: Biomédica, CRBM 12345"')}
+        ${campo("endereco", "Endereço de entrega", "street-address", 300)}</div>
+      <div class="pd-card"><h2>2. Seu certificado</h2>${campoArquivo}
+        <label class="pd-declara"><input type="checkbox" name="declara" required> Declaro que sou profissional habilitada e que os produtos são para uso profissional.</label></div>
+      <div class="pd-card"><h2>3. Seu acesso</h2>
+        <label for="pdEmail">E-mail</label><input type="email" id="pdEmail" name="email" required maxlength="160" autocomplete="username" value="${esc(l.email)}">
+        ${campoSenha("senha", "Crie uma senha (8 letras ou números, no mínimo)", "new-password")}
+        ${campoSenha("repita", "Repita a senha", "new-password")}</div>
+      <button type="submit" class="btn-primary">Enviar para a clínica</button>
+      <p class="pd-hint">A clínica usa estes dados para conferir seu cadastro e entregar seus pedidos. <a href="privacidade.html" target="_blank" rel="noopener">Privacidade</a></p>
+    </form>`;
+}
+
+/** Arquivo escolhido → texto para enviar. Foto vira JPEG menor; PDF vai como está, até 3 MB. */
+async function arquivoParaEnviar(arq) {
+  if (!arq) throw new Error("Anexe uma foto ou o PDF do seu certificado.");
+  if (arq.type !== "application/pdf") return fotoParaEnviar(arq, 2000);
+  if (arq.size > 3 * 1024 * 1024) throw new Error("O PDF passa de 3 MB. Mande uma foto do certificado.");
+  return new Promise((ok, erro) => {
+    const l = new FileReader();
+    l.onload = () => ok(String(l.result));
+    l.onerror = () => erro(new Error("Não consegui abrir este arquivo. Tente outro."));
+    l.readAsDataURL(arq);
+  });
+}
+
+async function cadastrar(f) {
+  const mostrar = (t) => {
+    document.getElementById("pdAlerta").innerHTML = alerta(t);
+    window.scrollTo({ top: 0 });
+  };
+  if (f.senha.value !== f.repita.value) return mostrar("As duas senhas estão diferentes.");
+  try {
+    const arq = f.arquivo.files[0];
+    const corpo = { token, declara: f.declara.checked, arquivo: await arquivoParaEnviar(arq), nome_arquivo: arq.name };
+    for (const k of ["nome", "telefone", "documento", "registro_profissional", "endereco", "email", "senha"]) corpo[k] = f.elements[k].value;
+    await api("cadastrar", corpo);
+  } catch (e) {
+    return mostrar(e.message);
+  }
+  esquecerLink();
+  recado = { texto: "Cadastro enviado! Guarde sua senha: é com ela que você volta aqui." };
+  await carregar();
+  window.scrollTo({ top: 0 });
+}
+
+const DOC = { enviado: "a clínica vai conferir", aceito: "aceito", recusado: "a clínica pediu outro" };
+
+/** Área do certificado: some da frente quando já está aceito, mas continua à mão. */
+function certificadoHtml() {
+  const docs = dados.documentos;
+  const ultimo = docs[0];
+  const lista = docs.map((d) => `<li>${esc(d.nome_arquivo)} · ${dia(d.created_at)} · <strong>${DOC[d.situacao]}</strong>${d.motivo ? `: ${esc(d.motivo)}` : ""}</li>`).join("");
+  const form = `<form class="pd-entrada" data-form="certificado">${campoArquivo}<button type="submit" class="btn-primary">Enviar certificado</button></form>`;
+  const falta = !ultimo || ultimo.situacao === "recusado";
+  return `<div class="pd-card"><h2>Meu certificado</h2>
+    ${falta ? `<p>${ultimo ? `A clínica pediu outro: <strong>${esc(ultimo.motivo)}</strong>` : "Os produtos são de uso profissional. Mande seu certificado para a clínica."}</p>` : ""}
+    ${lista ? `<ul>${lista}</ul>` : ""}
+    ${falta ? form : `<details><summary>Mandar outro certificado</summary>${form}</details>`}</div>`;
+}
+
 function telaEscolher(clinicas) {
   app.innerHTML = `<header class="pd-topo"><h1>Qual clínica?</h1></header>
     <div class="pd-lista">${clinicas.map((c) => `<button type="button" class="btn-secondary" data-a="escolher" data-id="${esc(c.id)}">${esc(c.clinica)}</button>`).join("")}</div>`;
@@ -98,7 +174,9 @@ function telaEscolher(clinicas) {
 
 async function abrirLink() {
   try {
-    telaCriarSenha(await api("link", { token }));
+    const l = await api("link", { token });
+    if (l.cadastro) telaCadastro(l);
+    else telaCriarSenha(l);
   } catch (e) {
     if (e.status !== 410) {
       app.innerHTML = `<div class="pd-card"><p role="alert">${esc(e.message)}</p><button type="button" class="btn-primary" data-a="de-novo">Tentar de novo</button></div>`;
@@ -156,7 +234,14 @@ function desenhar() {
       ${dados.clinicas.length > 1 ? `<label for="pdClinica">Clínica</label> <select id="pdClinica">${dados.clinicas.map((c) => `<option value="${esc(c.id)}"${c.id === dados.conta ? " selected" : ""}>${esc(c.clinica)}</option>`).join("")}</select>` : ""}
     </header>
     ${recado ? `<p class="${recado.erro ? "pd-card pd-erro" : "pd-aviso"}" role="alert">${esc(recado.texto)}</p>` : ""}
-    <h2>Produtos</h2>
+    ${dados.aprovada ? "" : `<div class="pd-card"><h2>Cadastro em análise</h2><p>A clínica vai conferir seus dados e seu certificado. Quando aprovar, os produtos aparecem aqui.</p><button type="button" class="btn-secondary" data-a="de-novo">Ver se já aprovou</button></div>`}
+    ${certificadoHtml()}
+    ${dados.aprovada ? lojaHtml() : ""}`;
+  if (dados.aprovada) atualizarBarra();
+}
+
+function lojaHtml() {
+  return `<h2>Produtos</h2>
     ${dados.aberta ? "" : `<p class="pd-card">A clínica não está recebendo pedidos por aqui no momento.</p>`}
     ${dados.aberta && !dados.produtos.length ? `<p class="pd-card">Nenhum produto disponível agora.</p>` : ""}
     ${dados.produtos.map(produtoHtml).join("")}
@@ -165,7 +250,6 @@ function desenhar() {
     <h2>Meus pedidos</h2>
     ${dados.pedidos.length ? dados.pedidos.map(pedidoHtml).join("") : `<p class="pd-card pd-hint">Você ainda não fez pedidos.</p>`}
     <div class="pd-barra" id="pdBarra" hidden><div><strong id="pdTotal"></strong><button type="button" class="btn-primary" data-a="enviar">Enviar pedido</button></div></div>`;
-  atualizarBarra();
 }
 
 function produtoHtml(p) {
@@ -304,9 +388,23 @@ app.addEventListener("submit", async (e) => {
   if (f.dataset.form) {
     const botao = f.querySelector('button[type="submit"]');
     botao.disabled = true;
+    const rotulo = botao.textContent;
+    if (f.arquivo) botao.textContent = "Enviando…";
     if (f.dataset.form === "criar") await criarSenha(f);
+    else if (f.dataset.form === "cadastrar") await cadastrar(f);
+    else if (f.dataset.form === "certificado") {
+      try {
+        const arq = f.arquivo.files[0];
+        await executar("certificado", { arquivo: await arquivoParaEnviar(arq), nome: arq.name }, "Certificado enviado. A clínica vai conferir.");
+      } catch (err) {
+        recado = { erro: true, texto: err.message };
+        desenhar();
+        window.scrollTo({ top: 0 });
+      }
+    }
     else await entrar({ email: f.email.value, senha: f.senha.value });
     botao.disabled = false;
+    botao.textContent = rotulo;
     return;
   }
   f.querySelector("button").disabled = true;

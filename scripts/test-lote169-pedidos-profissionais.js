@@ -128,15 +128,15 @@ describe("Lote 169 — cadastro da compradora", () => {
 
 describe("Lote 169 — o que a compradora vê", () => {
   it("só produto liberado, ativo, com preço e da própria clínica", async () => {
-    const v = await pp.vitrine(db, sessaoA);
+    const v = await pp.vitrine(db, { ...sessaoA, aprovada: true });
     assert.deepEqual(v.produtos.map((p) => p.id), [id(21)]);
     assert.deepEqual(Object.keys(v.produtos[0]).sort(), ["foto", "id", "nome", "preco", "unidade"]);
     db.tabelas.organizations[0].vende_para_profissional = false;
-    assert.deepEqual((await pp.vitrine(db, sessaoA)).produtos, [], "venda desligada");
+    assert.deepEqual((await pp.vitrine(db, { ...sessaoA, aprovada: true })).produtos, [], "venda desligada");
   });
 
   it("nunca sai custo, preço ao cliente, nota interna nem pedido de outra", async () => {
-    const v = await pp.vitrine(db, sessaoA);
+    const v = await pp.vitrine(db, { ...sessaoA, aprovada: true });
     const tudo = JSON.stringify(v);
     for (const s of ["777.77", "33.33", "custo", "preco_cliente", "segredo interno", "Dora", "Eva", "L1", ORG_B]) assert.ok(!tudo.includes(s), s);
     assert.deepEqual(v.pedidos.map((p) => p.numero), [41]);
@@ -147,7 +147,7 @@ describe("Lote 169 — o que a compradora vê", () => {
 
   it("foto de produto só da pasta da própria clínica", async () => {
     db.tabelas.estoque_produtos[0].imagem_url = `${ORG_A}/clientes/rosto.jpg`;
-    assert.equal((await pp.vitrine(db, sessaoA)).produtos[0].foto, null);
+    assert.equal((await pp.vitrine(db, { ...sessaoA, aprovada: true })).produtos[0].foto, null);
   });
 
   it("confirmar e reclamar levam a compradora da sessão; o banco confere o dono", async () => {

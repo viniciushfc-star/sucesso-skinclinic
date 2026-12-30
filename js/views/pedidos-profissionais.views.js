@@ -9,6 +9,7 @@ import { compararFoto } from "../utils/pedido-foto-ia.js";
 import { chaveProduto } from "../utils/estoque-chave.js";
 import { checkPermission } from "../core/permissions.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
+import { abrirConvite, mostrarLink } from "../ui/convite-profissional.js";
 import { perguntar } from "../ui/pergunta.js";
 import { toast, toastErro } from "../ui/toast.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
@@ -330,20 +331,35 @@ function textoAcesso({ acesso, link }) {
   return link ? `Ainda não criou a senha · link vale até ${fmtData(link.expires_at)}` : "Sem acesso: gere o link";
 }
 
+const SITUACAO_DOC = { enviado: "para conferir", aceito: "aceito", recusado: "pedimos outro" };
+
+function htmlDocumentos(c) {
+  if (!c.documentos.length) return c.acesso ? `<small>Ainda não mandou certificado.</small>` : "";
+  return c.documentos
+    .map((d) => `<div class="pp-doc"><button type="button" class="btn-secondary btn-sm" data-pp="ver-doc" data-id="${esc(d.id)}">Ver certificado</button>
+      <small>${esc(d.nome_arquivo)} · ${esc(fmtData(d.created_at))} · <strong>${SITUACAO_DOC[d.situacao]}</strong>${d.motivo ? `: ${esc(d.motivo)}` : ""}</small>
+      ${d.situacao === "enviado" ? `${c.status === "aprovada" ? `<button type="button" class="btn-primary btn-sm" data-pp="aceitar-doc" data-id="${esc(d.id)}">Aceitar</button>` : ""}<button type="button" class="btn-secondary btn-sm" data-pp="recusar-doc" data-id="${esc(d.id)}">Pedir outro</button>` : ""}</div>`)
+    .join("");
+}
+
 async function htmlCompradoras() {
   ({ compradoras } = await pedidosApi("compradoras"));
+  // Quem espera uma resposta da clínica vem primeiro.
+  const espera = (c) => c.documentos.some((d) => d.situacao === "enviado");
+  compradoras.sort((a, b) => espera(b) - espera(a));
   const rot = { pendente: "Esperando aprovação", aprovada: "Aprovada", bloqueada: "Bloqueada" };
-  return `<button type="button" class="btn-primary" data-pp="nova-compradora">Cadastrar profissional</button>
+  return `<div class="pp-comp-acoes"><button type="button" class="btn-primary" data-pp="convidar">Convidar pelo e-mail</button>
+    <button type="button" class="btn-secondary" data-pp="nova-compradora">Eu mesma preencho</button></div>
     ${compradoras.length
       ? compradoras.map((c) => `<div class="view-card pp-comp">
           <div><strong>${esc(c.nome)}</strong> <span class="pp-selo pp-selo--${esc(c.status)}">${rot[c.status]}</span>
-          <small>${esc([c.telefone, c.registro_profissional].filter(Boolean).join(" · "))}</small>
-          <small>${esc(textoAcesso(c))}</small></div>
+          <small>${esc([c.telefone, c.registro_profissional, c.documento, c.endereco].filter(Boolean).join(" · "))}</small>
+          <small>${esc(textoAcesso(c))}</small>${htmlDocumentos(c)}</div>
           <div class="pp-comp-acoes">
             <button type="button" class="btn-secondary btn-sm" data-pp="editar-compradora" data-id="${esc(c.id)}">Editar</button>
             ${c.status === "aprovada"
               ? `<button type="button" class="btn-primary btn-sm" data-pp="link" data-id="${esc(c.id)}">${c.link || c.acesso ? "Novo link de acesso" : "Gerar link"}</button><button type="button" class="btn-secondary btn-sm" data-pp="bloquear" data-id="${esc(c.id)}">Bloquear</button>`
-              : `<button type="button" class="btn-primary btn-sm" data-pp="aprovar" data-id="${esc(c.id)}">${c.status === "bloqueada" ? "Desbloquear" : "Aprovar"}</button>`}
+              : `${c.status === "pendente" && !c.acesso ? `<button type="button" class="btn-secondary btn-sm" data-pp="link" data-id="${esc(c.id)}">${c.link ? "Novo link" : "Gerar link"}</button>` : ""}<button type="button" class="btn-primary btn-sm" data-pp="aprovar" data-id="${esc(c.id)}">${c.status === "bloqueada" ? "Desbloquear" : "Aprovar"}</button>`}
           </div></div>`).join("")
       : vazioHtml({ icone: "equipe", titulo: "Nenhuma profissional cadastrada", texto: "Só compra quem você cadastrar e aprovar." })}`;
 }
@@ -372,30 +388,6 @@ function formCompradora(c = {}) {
       }
     }
   );
-}
-
-function mostrarLink(c, { url, entrada, expira }) {
-  const tel = String(c.telefone || "").replace(/\D/g, "");
-  const msg = `Olá, ${c.nome}! Este é o seu primeiro acesso para pedir produtos da clínica. Abra, crie sua senha e, se quiser, instale no celular: ${url}\n\nO link é só seu, funciona uma vez e vale até ${fmtData(expira)}. Depois é só entrar em ${entrada}`;
-  openModal(
-    "Link de primeiro acesso",
-    `<p class="form-hint">Vale até ${esc(fmtData(expira))}. Funciona uma vez, para ela criar a senha. Por segurança, só aparece agora.</p>
-     <label for="ppLinkUrl">Link</label><input type="text" id="ppLinkUrl" readonly value="${esc(url)}">
-     <p><a class="btn-secondary btn-sm" target="_blank" rel="noopener" href="https://wa.me/${tel && tel.length <= 11 ? "55" : ""}${tel}?text=${encodeURIComponent(msg)}">Mandar no WhatsApp</a></p>`,
-    async () => {
-      try {
-        await navigator.clipboard.writeText(url);
-        toast("Link copiado.");
-      } catch (_) {
-        document.getElementById("ppLinkUrl")?.select();
-        toast("Copie o link marcado.");
-        return;
-      }
-      closeModal();
-    }
-  );
-  const botao = document.querySelector('#modalForm button[type="submit"]');
-  if (botao) botao.textContent = "Copiar e fechar";
 }
 
 async function htmlProdutos() {
@@ -504,7 +496,34 @@ async function aoClicar(e) {
     resolver: () => pedirTexto("Problema resolvido", "Como foi resolvido?", (texto) => fazer("resolver", { texto }, "Registrado no histórico.")),
     "nova-compradora": () => formCompradora(),
     "editar-compradora": () => formCompradora(compradoras.find((c) => c.id === id)),
-    aprovar: async () => { await pedidosApi("compradora_situacao", { id, situacao: "aprovada" }); toast("Aprovada. Agora gere o link."); await desenhar(); },
+    convidar: () => abrirConvite({ depois: desenhar }),
+    "ver-doc": async () => {
+      const janela = window.open("", "_blank"); // aberta no toque: o celular não bloqueia
+      try {
+        const { url } = await pedidosApi("documento_abrir", { id });
+        if (janela) {
+          janela.opener = null;
+          janela.location.href = url;
+        } else window.location.href = url;
+      } catch (err) {
+        janela?.close();
+        throw err;
+      }
+    },
+    "aceitar-doc": async () => { await pedidosApi("documento_avaliar", { id, aceito: true }); toast("Certificado aceito."); await desenhar(); },
+    "recusar-doc": () => pedirTexto("Pedir outro certificado", "O que falta? (ela vai ler)", async (motivo) => {
+      await pedidosApi("documento_avaliar", { id, aceito: false, motivo });
+      toast("Pronto. Ela vê o recado quando abrir a página.");
+      await desenhar();
+    }),
+    aprovar: async () => {
+      const c = compradoras.find((x) => x.id === id);
+      const semDoc = !c.documentos.some((d) => d.situacao !== "recusado");
+      if (c.status === "pendente" && semDoc && !(await confirmar("Ela ainda não tem certificado válido aqui. Aprove só se você já conferiu por fora.", { titulo: "Aprovar sem certificado?", ok: "Aprovar assim mesmo" }))) return;
+      await pedidosApi("compradora_situacao", { id, situacao: "aprovada" });
+      toast(c.acesso ? "Aprovada. Ela já pode comprar." : "Aprovada. Agora gere o link.");
+      await desenhar();
+    },
     bloquear: async () => {
       if (!(await confirmar("Ela sai de todos os aparelhos agora e não consegue mais entrar. Os pedidos já feitos continuam com a equipe.", { titulo: "Bloquear profissional", ok: "Bloquear" }))) return;
       await pedidosApi("compradora_situacao", { id, situacao: "bloqueada" });
@@ -518,7 +537,7 @@ async function aoClicar(e) {
       if ((c.link || c.acesso) && !(await confirmar(aviso, { titulo: "Novo link de acesso", ok: "Gerar" }))) return;
       const r = await pedidosApi("compradora_link", { id });
       await desenhar();
-      mostrarLink(c, r);
+      mostrarLink(c, r, { convite: c.status === "pendente" });
     },
   };
   const acao = acoes[btn.dataset.pp];
