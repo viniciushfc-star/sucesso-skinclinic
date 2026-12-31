@@ -11,6 +11,7 @@ import { chaveProduto } from "../utils/estoque-chave.js";
 import { checkPermission } from "../core/permissions.js";
 import { openModal, closeModal, confirmar } from "../ui/modal.js";
 import { abrirConvite, mostrarLink } from "../ui/convite-profissional.js";
+import { abrirListaDePrecos } from "./estoque-lista-precos.js";
 import { perguntar } from "../ui/pergunta.js";
 import { toast, toastErro } from "../ui/toast.js";
 import { carregandoHtml, vazioHtml } from "../ui/estados.js";
@@ -404,6 +405,7 @@ async function htmlProdutos() {
       <p class="pp-aviso">Antes de liberar toxina, preenchedores e medicamentos, confirme com seu contador e com a vigilância sanitária se a clínica pode revender.</p>
     </div>
     <p class="view-hint">Só aparece para elas o que você marcar aqui. Tudo começa desligado.</p>
+    <p><button type="button" class="btn-secondary" data-pp="lista-precos">Cadastrar pela lista de preços (PDF)</button></p>
     ${produtos.length
       ? produtos.map((p) => `<div class="pp-produto" data-id="${esc(p.id)}">
           <label class="pp-chave"><input type="checkbox" data-pp-liberar${p.liberado_profissional ? " checked" : ""}> ${esc(p.nome)}</label>
@@ -503,6 +505,7 @@ async function aoClicar(e) {
     resolver: () => pedirTexto("Problema resolvido", "Como foi resolvido?", (texto) => fazer("resolver", { texto }, "Registrado no histórico.")),
     "nova-compradora": () => formCompradora(),
     "editar-compradora": () => formCompradora(compradoras.find((c) => c.id === id)),
+    "lista-precos": () => abrirListaDePrecos({ depois: desenhar }),
     convidar: () => abrirConvite({ depois: desenhar }),
     "ver-doc": async () => {
       const janela = window.open("", "_blank"); // aberta no toque: o celular não bloqueia

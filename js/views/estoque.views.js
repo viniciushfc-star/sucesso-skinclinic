@@ -5,6 +5,7 @@
 
 import { avisoConfiguracao, mensagemDeErro } from "../core/errors.js";
 import { lerNota, parseTextoNota } from "../services/ocr.service.js"
+import { abrirListaDePrecos } from "./estoque-lista-precos.js"
 import { conferirNomesAntesDeSalvar, montarPendenciasEstoque } from "./estoque-pendencias.js"
 import { listEntradas, createEntrada, getResumoPorProduto, getAcuraciaEstoque, registrarConsumoReal, getProdutosProximosVencer, getProcedimentosQueUsamProduto, getLotesComSaldo, registrarPerda, registrarInventario, conferirMargemDasEntradas } from "../services/estoque-entradas.service.js"
 import { buscarNotaPorChave, gravarNota } from "../services/estoque-notas.service.js"
@@ -110,6 +111,15 @@ function bindUI() {
     showEstoqueAba("portfolio")
     openCadastroProduto()
   }
+  const btnLista = document.getElementById("btnEstoqueListaPrecos")
+  if (btnLista) btnLista.onclick = () => abrirListaDePrecos({
+    depois: async () => {
+      await renderCatalogo()
+      await renderRevenda()
+      await renderResumo()
+      await renderPendencias()
+    },
+  })
   const btnIrEntrada = document.getElementById("btnEstoqueIrEntrada")
   if (btnIrEntrada) btnIrEntrada.onclick = () => showEstoqueAba("entrada")
   const busca = document.getElementById("estoqueBusca")

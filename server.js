@@ -102,6 +102,7 @@ async function registerRoutesOnce() {
   await useApi("post", "/api/preco", () => import("./routes/preco.js"));
   await useApi("post", "/api/marketing", () => import("./routes/marketing.js"));
   await useApi("post", "/api/ocr", () => import("./routes/ocr.js"));
+  await useApi("post", "/api/lista-precos", () => import("./routes/lista-precos.js"));
   await useApi("post", "/api/estoque", () => import("./routes/estoque.js"));
   await useApi("post", "/api/estudo-caso-pergunta", () => import("./routes/estudo-caso-pergunta.js"));
   await useApi("post", "/api/estudo-caso-esclarecer", () => import("./routes/estudo-caso-esclarecer.js"));

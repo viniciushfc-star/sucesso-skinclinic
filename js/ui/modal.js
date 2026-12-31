@@ -69,7 +69,7 @@ export function openModal(
   modalFields.innerHTML = fields
   const card = modal?.querySelector(".modal-card")
   if (card) {
-    card.classList.remove("modal-card--compare")
+    card.classList.remove("modal-card--compare", "modal-card--lista")
     if (opts?.cardClass) card.classList.add(opts.cardClass)
   }
 
@@ -119,7 +119,7 @@ export function closeModal(){
   submitBtn.classList.remove("hidden")
   submitBtn.textContent = "Salvar"
  }
- modal?.querySelector(".modal-card")?.classList.remove("modal-card--compare")
+ modal?.querySelector(".modal-card")?.classList.remove("modal-card--compare", "modal-card--lista")
  modal.classList.add("hidden")
 }
 
