@@ -21,7 +21,7 @@ function travar(sim, texto) {
   if (texto) b.textContent = texto;
 }
 
-export function abrirListaDePrecos({ depois } = {}) {
+export function abrirListaDePrecos({ depois, arquivo } = {}) {
   carregarCssDaTela("estoque");
   const sinal = { parar: false };
   openModal(
@@ -60,6 +60,11 @@ export function abrirListaDePrecos({ depois } = {}) {
     () => { sinal.parar = true; },
     { submitLabel: "Ler a lista" }
   );
+  if (arquivo) {
+    const dt = new DataTransfer();
+    dt.items.add(arquivo);
+    el("lpArquivo").files = dt.files;
+  }
 }
 
 const MOTIVOS = {

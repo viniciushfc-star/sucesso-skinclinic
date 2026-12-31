@@ -1,9 +1,9 @@
 /**
- * Lê a primeira aba de um .xlsx (Office Open XML).
+ * Lê a primeira aba com dados de um .xlsx (Office Open XML).
  * Sem biblioteca: ZIP + XML. Humano ainda mapeia colunas na prévia.
  */
 
-import { nomesDeColunas } from "./import-mapa.js";
+import { adivinharTipo, planilhaDeMatriz } from "./import-mapa.js";
 
 const PK_LOCAL = 0x04034b50;
 const PK_CENTRAL = 0x02014b50;
@@ -143,44 +143,27 @@ function parseSheetRows(xml, sst) {
   return rows;
 }
 
-function firstSheetPath(files) {
-  const wb = files["xl/workbook.xml"] || "";
-  const rels = files["xl/_rels/workbook.xml.rels"] || "";
-  const sheetTag = (wb.match(/<sheet\b[^>]*\/?>/i) || [])[0] || "";
-  const rid = attr(sheetTag, "r:id") || attr(sheetTag, "id");
-  const relsList = [...rels.matchAll(/<Relationship\b[^>]*\/?>/gi)].map((m) => m[0]);
-  const rel = relsList.find((t) => attr(t, "Id") === rid) || relsList.find((t) => /worksheet/i.test(attr(t, "Type")));
-  let target = rel ? attr(rel, "Target") : "worksheets/sheet1.xml";
-  target = target.replace(/^\.\//, "");
-  if (!target.toLowerCase().includes("xl/")) target = "xl/" + target.replace(/^\/+/, "");
-  const key = normPath(target);
-  if (files[key]) return key;
-  const hit = Object.keys(files).find((k) => /xl\/worksheets\/sheet1\.xml$/i.test(k));
-  return hit || key;
-}
-
-function matrizParaPlanilha(matriz) {
-  if (!matriz.length) return { headers: [], rows: [], sheetName: "" };
-  const headers = nomesDeColunas(matriz[0]);
-  const rows = [];
-  for (let r = 1; r < matriz.length; r++) {
-    const line = matriz[r];
-    const obj = {};
-    let vazio = true;
-    headers.forEach((h, i) => {
-      const v = line[i] == null ? "" : String(line[i]);
-      obj[h] = v;
-      if (v.trim()) vazio = false;
-    });
-    if (!vazio) rows.push(obj);
-  }
-  return { headers, rows };
+/** Abas na ordem do arquivo: [{ nome, xml }]. */
+function abas(files) {
+  const rels = [...(files["xl/_rels/workbook.xml.rels"] || "").matchAll(/<Relationship\b[^>]*\/?>/gi)].map((m) => m[0]);
+  const lista = [...(files["xl/workbook.xml"] || "").matchAll(/<sheet\b[^>]*\/?>/gi)].map(([tag]) => {
+    const rid = attr(tag, "r:id") || attr(tag, "id");
+    const rel = rels.find((t) => attr(t, "Id") === rid);
+    let alvo = (rel ? attr(rel, "Target") : "").replace(/^\.\//, "");
+    if (alvo && !alvo.toLowerCase().includes("xl/")) alvo = "xl/" + alvo.replace(/^\/+/, "");
+    return { nome: xmlText(attr(tag, "name")) || "Planilha1", xml: alvo ? files[normPath(alvo)] : "" };
+  }).filter((a) => a.xml);
+  if (lista.length) return lista;
+  const solta = Object.keys(files).find((k) => /xl\/worksheets\/sheet1\.xml$/i.test(k));
+  return solta ? [{ nome: "Planilha1", xml: files[solta] }] : [];
 }
 
 export function pareceXlsx(file) {
   const nome = String(file?.name || "").toLowerCase();
   const tipo = String(file?.type || "").toLowerCase();
   if (nome.endsWith(".xlsx")) return true;
+  // No Windows com Excel, o .csv também chega com tipo "application/vnd.ms-excel".
+  if (/\.(csv|txt|tsv|xls)$/.test(nome)) return false;
   if (tipo.includes("spreadsheetml") || tipo.includes("excel")) return true;
   return false;
 }
@@ -199,16 +182,13 @@ export async function planilhaDeXlsx(buffer) {
     throw new Error("Arquivo não parece um Excel .xlsx. Tente CSV ou colar as células.");
   }
   const sst = parseSharedStrings(files["xl/sharedStrings.xml"] || "");
-  const sheetPath = firstSheetPath(files);
-  const sheetXml = files[sheetPath];
-  if (!sheetXml) throw new Error("Não achei a primeira aba do Excel. Salve como CSV.");
-  const wb = files["xl/workbook.xml"] || "";
-  const sheetTag = (wb.match(/<sheet\b[^>]*\/?>/i) || [])[0] || "";
-  const sheetName = xmlText(attr(sheetTag, "name")) || "Planilha1";
-  const parsed = matrizParaPlanilha(parseSheetRows(sheetXml, sst));
-  parsed.sheetName = sheetName;
-  if (!parsed.rows.length) {
-    throw new Error("A primeira aba do Excel está vazia. Nada foi gravado.");
-  }
+  const todas = abas(files);
+  if (!todas.length) throw new Error("Não achei a primeira aba do Excel. Salve como CSV.");
+  const cheias = todas.map((a) => ({ nome: a.nome, linhas: parseSheetRows(a.xml, sst) })).filter((a) => a.linhas.length > 1);
+  if (!cheias.length) throw new Error("O Excel está vazio (nenhuma linha). Nada foi gravado.");
+  const lidas = cheias.map((a) => ({ ...planilhaDeMatriz(a.linhas), sheetName: a.nome }));
+  // A primeira aba pode ser uma capa: vale a primeira que tem cara de lista.
+  const parsed = lidas.find((p) => adivinharTipo(p.headers)) || lidas[0];
+  parsed.outrasAbas = cheias.map((a) => a.nome).filter((n) => n !== parsed.sheetName);
   return parsed;
 }

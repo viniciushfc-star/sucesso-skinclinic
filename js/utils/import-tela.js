@@ -53,6 +53,38 @@ export function htmlRoteiro(contagens, pulados) {
   return `<p class="view-hint">${resumo}</p><ol class="import-roteiro">${itens}</ol>`;
 }
 
+/* ---------- Entender a lista ---------- */
+
+const O_QUE_E = [
+  ["clientes", "Clientes (pacientes)"],
+  ["procedimentos", "Procedimentos e preços"],
+  ["estoque", "Produtos do estoque"],
+  ["agenda", "Horários da agenda"],
+  ["financeiro", "Entradas e saídas"],
+];
+
+/** Só aparece quando o aplicativo não descobriu sozinho. */
+export function htmlPerguntaTipo(linhas) {
+  return `<div class="import-perguntas"><p class="import-mapa-title">O que tem nesta lista?</p>
+    <p class="view-hint">Li ${num(linhas)} ${linhas === 1 ? "linha" : "linhas"}, mas não deu para saber só pelas colunas.</p>
+    <div class="import-tipos">${O_QUE_E.map(([t, r]) => `<button type="button" class="btn-secondary" data-lista-tipo="${t}">${r}</button>`).join("")}</div></div>`;
+}
+
+/** Contas da conferência, na linguagem de quem está trazendo. */
+export function htmlContas(tipo, { okEstimado = 0, ignorados = 0, problemas = 0 }) {
+  return `<ul class="import-contas">
+    <li class="import-conta import-conta-ok"><strong>${num(okEstimado)}</strong> ${okEstimado === 1 ? "pronta para entrar" : "prontas para entrar"}</li>
+    ${ignorados ? `<li class="import-conta"><strong>${num(ignorados)}</strong> ${ignorados === 1 ? "já existe e será pulada" : "já existem e serão puladas"}</li>` : ""}
+    ${problemas ? `<li class="import-conta import-conta-fora"><strong>${num(problemas)}</strong> ${problemas === 1 ? "fica de fora" : "ficam de fora"}</li>` : ""}
+  </ul><p class="view-hint">Linhas da sua lista de ${rotuloTipoImportacao(tipo)}. Nada foi gravado ainda.</p>`;
+}
+
+/** Depois de trazer uma lista: qual é a próxima. "" quando não falta nada. */
+export function htmlProximoPasso(contagens, pulados) {
+  const p = situacaoRoteiro(contagens || {}, pulados).find((x) => x.situacao === "falta" && !x.espera);
+  return p ? `<p><button type="button" class="btn-primary" data-roteiro-trazer="${p.tipo}">Próxima lista: ${p.titulo}</button></p>` : "";
+}
+
 /* ---------- Perguntas antes de gravar ---------- */
 
 const MAX_PERGUNTAS = 100;

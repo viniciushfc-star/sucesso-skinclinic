@@ -31,7 +31,7 @@ describe("Lote 54 setup e radar", () => {
     const exp = readFileSync(join(ROOT, "js/views/export.views.js"), "utf8");
     const lote = readFileSync(join(ROOT, "js/services/importacao-lote.service.js"), "utf8");
     assert.match(exp, /analisarPreviaImportacao/);
-    assert.match(exp, /nada foi gravado ainda/);
+    assert.match(readFileSync(join(ROOT, "js/utils/import-tela.js"), "utf8"), /Nada foi gravado ainda/);
     assert.match(lote, /podeImportar: total > 0 && !tooBig && okEstimado > 0/);
     assert.match(exp, /mostrarPreviewOuImportar/);
     assert.match(exp, /confirmarImportacao/);

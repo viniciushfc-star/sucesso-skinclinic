@@ -97,6 +97,7 @@ export function sugerirMapa(headers, tipo) {
     for (const raw of headers || []) {
       const n = normalizarCabecalho(raw);
       let pontos = 0;
+      if (n === normalizarCabecalho(c.label)) pontos = 1001;
       c.aliases.forEach((a, i) => {
         if (n === a) pontos = Math.max(pontos, 1000 - i);
         else if (contemPalavra(n, a)) pontos = Math.max(pontos, a.length);
@@ -114,6 +115,91 @@ export function sugerirMapa(headers, tipo) {
     usadas.add(p.raw);
   }
   return mapa;
+}
+
+/* ---------- Entender a planilha sem perguntar ---------- */
+
+export const TIPOS_IMPORTACAO = ["clientes", "procedimentos", "estoque", "agenda", "financeiro"];
+const ALIASES = Object.fromEntries(TIPOS_IMPORTACAO.map((t) => [t, camposDestino(t).map((c) => new Set([...c.aliases, normalizarCabecalho(c.label)]))]));
+const TODOS_ALIASES = new Set(Object.values(ALIASES).flat().flatMap((s) => [...s]));
+
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const CPF = /^\d{3}\.\d{3}\.\d{3}-\d{2}$/;
+const DATA = /^(\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{2}-\d{2})/;
+const HORA = /^\d{1,2}[:h]\d{2}/i;
+const ehTelefone = (v) => /^[+(\d][\d\s().-]*$/.test(v) && !DATA.test(v) && !CPF.test(v) && /^\d{10,13}$/.test(v.replace(/\D/g, ""));
+const LINHAS_DE_TITULO = 15;
+
+/**
+ * Onde está a linha com o nome das colunas. Relatório de outro sistema costuma trazer o nome da
+ * clínica e o período antes dela. Devolve -1 quando a lista não tem essa linha (já começa nos dados).
+ */
+export function acharCabecalho(matriz) {
+  const pontos = (matriz || []).slice(0, LINHAS_DE_TITULO).map((l) => new Set(l.map(normalizarCabecalho).filter((c) => TODOS_ALIASES.has(c))).size);
+  const melhor = Math.max(0, ...pontos);
+  if (melhor >= 2 && !(pontos[0] >= melhor)) return pontos.indexOf(melhor);
+  const primeira = (matriz?.[0] || []).map((c) => String(c ?? "").trim());
+  const temDado = primeira.some((c) => EMAIL.test(c) || CPF.test(c) || DATA.test(c) || ehTelefone(c));
+  return !pontos[0] && temDado ? -1 : 0;
+}
+
+/** Linhas e células → { headers, rows, semCabecalho, puladas }. Vale para Excel, CSV e texto colado. */
+export function planilhaDeMatriz(matriz) {
+  if (!matriz?.length) return { headers: [], rows: [] };
+  const n = acharCabecalho(matriz);
+  const semCabecalho = n < 0;
+  const largura = Math.max(...matriz.slice(0, 50).map((l) => l.length));
+  const headers = semCabecalho ? Array.from({ length: largura }, (_, i) => `Coluna ${i + 1}`) : nomesDeColunas(matriz[n]);
+  const rows = matriz.slice(n + 1)
+    .filter((l) => l.some((c) => String(c ?? "").trim()))
+    .map((l) => Object.fromEntries(headers.map((h, i) => [h, l[i] == null ? "" : String(l[i])])));
+  return { headers, rows, semCabecalho, puladas: Math.max(0, n) };
+}
+
+/** Que lista é esta? Devolve o tipo, ou "" quando não dá para ter certeza (a tela pergunta). */
+export function adivinharTipo(headers) {
+  const nomes = (headers || []).map(normalizarCabecalho);
+  const notas = TIPOS_IMPORTACAO.map((tipo) => {
+    const campos = camposDestino(tipo);
+    const achou = ALIASES[tipo].map((s) => nomes.some((n) => s.has(n)));
+    return { tipo, ok: campos.every((c, i) => !c.required || achou[i]), n: achou.filter(Boolean).length };
+  }).filter((x) => x.ok && x.n >= 2).sort((a, b) => b.n - a.n);
+  if (!notas.length || notas[0].n === notas[1]?.n) return "";
+  return notas[0].tipo;
+}
+
+/** Lista sem nome de colunas: reconhece cada uma pelo que tem dentro. A pessoa confere na tela. */
+export function sugerirPeloConteudo(headers, rows, tipo) {
+  const mapa = Object.fromEntries(camposDestino(tipo).map((c) => [c.id, ""]));
+  const livres = new Set(headers);
+  const amostra = (h) => rows.slice(0, 30).map((r) => String(r[h] ?? "").trim()).filter(Boolean);
+  const achar = (campo, teste) => {
+    if (!(campo in mapa)) return;
+    const h = [...livres].find((x) => {
+      const v = amostra(x);
+      return v.length && v.filter(teste).length >= v.length * 0.7;
+    });
+    if (h) {
+      mapa[campo] = h;
+      livres.delete(h);
+    }
+  };
+  achar("email", (v) => EMAIL.test(v));
+  achar("cpf", (v) => CPF.test(v));
+  achar("telefone", ehTelefone);
+  achar(tipo === "clientes" ? "data_nascimento" : "data", (v) => DATA.test(v));
+  achar("hora", (v) => HORA.test(v));
+  achar({ clientes: "nome", procedimentos: "nome", estoque: "produto", agenda: "cliente" }[tipo], (v) => /\p{L}{2}/u.test(v) && !EMAIL.test(v));
+  return mapa;
+}
+
+/** O tipo da planilha lida: pelos nomes das colunas ou, se não há nomes, pelo que tem dentro. */
+export function descobrirTipo({ headers, rows, semCabecalho }) {
+  if (!semCabecalho) return adivinharTipo(headers);
+  const agenda = sugerirPeloConteudo(headers, rows, "agenda");
+  if (agenda.data && agenda.hora) return "agenda";
+  const c = sugerirPeloConteudo(headers, rows, "clientes");
+  return c.nome && (c.telefone || c.email || c.cpf) ? "clientes" : "";
 }
 
 export function faltandoObrigatorios(mapa, tipo) {
@@ -194,16 +280,14 @@ export function nomesDeColunas(celulas) {
 
 /**
  * CSV, planilha colada do Excel/Sheets (tab) ou ; ,
- * Não grava. Primeira linha = cabeçalho original.
+ * Não grava. Acha sozinho a linha com o nome das colunas.
  */
 export function parsePlanilhaTexto(texto) {
   const limpo = String(texto || "").replace(/^\uFEFF/, "").replace(/^\s*\n/, "");
-  const sep = detectarSeparador(limpo.split(/\r?\n/, 1)[0]);
-  const linhas = lerCelulas(limpo, sep);
-  const headers = nomesDeColunas(linhas[0]);
-  if (!headers.length) return { headers: [], rows: [], sep };
-  const rows = linhas.slice(1).map((cels) => Object.fromEntries(headers.map((h, j) => [h, cels[j] ?? ""])));
-  return { headers, rows, sep };
+  // O título do relatório pode não ter separador: vale a primeira linha que tem.
+  const inicio = limpo.split(/\r?\n/, LINHAS_DE_TITULO);
+  const sep = detectarSeparador(inicio.find((l) => /[\t;]/.test(l)) || inicio.find((l) => l.includes(",")) || inicio[0]);
+  return { ...planilhaDeMatriz(lerCelulas(limpo, sep)), sep };
 }
 
 /** Arquivo de texto → string. O Excel no Brasil costuma salvar CSV em Windows-1252: "João" não pode virar "Jo�o". */
@@ -215,28 +299,31 @@ export function decodificarTexto(buffer) {
   }
 }
 
-export function htmlMapaColunas(tipo, headers, mapa) {
+/** exemplos: { coluna: valor da primeira linha preenchida }, para a pessoa reconhecer a coluna. */
+export function htmlMapaColunas(tipo, headers, mapa, exemplos = {}) {
   const campos = camposDestino(tipo);
   const m = mapa || sugerirMapa(headers, tipo);
+  const rotulo = (h) => {
+    const ex = String(exemplos[h] ?? "").trim();
+    return ex ? `${h} (ex.: ${ex.length > 24 ? ex.slice(0, 24) + "…" : ex})` : h;
+  };
   const linhas = campos
     .map((c) => {
       const sel = m[c.id] || "";
-      const req = c.required ? " *" : "";
       const opts = (headers || [])
-        .map((h) => `<option value="${escapeAttr(h)}"${h === sel ? " selected" : ""}>${escapeHtml(h)}</option>`)
+        .map((h) => `<option value="${escapeAttr(h)}"${h === sel ? " selected" : ""}>${escapeHtml(rotulo(h))}</option>`)
         .join("");
       return `<label class="import-mapa-row">
-        <span>${escapeHtml(c.label)}${req}</span>
+        <span>${escapeHtml(c.label)}${c.required ? " (obrigatório)" : ""}</span>
         <select data-dest="${escapeAttr(c.id)}" aria-label="${escapeAttr(c.label)}">
-          <option value="">— ignorar —</option>
+          <option value="">Não tem na minha lista</option>
           ${opts}
         </select>
       </label>`;
     })
     .join("");
   return `<div class="import-mapa" id="importMapa">
-    <p class="import-mapa-title">Esta coluna da planilha é…</p>
-    <p class="view-hint">Confira o mapa. Nada grava até Importar. WhatsApp não sai daqui.</p>
+    <p class="view-hint">À esquerda, o que o aplicativo guarda. À direita, a coluna da sua lista.</p>
     ${linhas}
   </div>`;
 }

@@ -161,7 +161,7 @@ describe("Lote 76 Excel .xlsx nativo", () => {
     const exp = readFileSync(join(ROOT, "js/views/export.views.js"), "utf8");
     assert.match(exp, /planilhaDeXlsx/);
     assert.match(exp, /pareceXlsx/);
-    assert.match(exp, /nada foi gravado ainda/);
+    assert.match(readFileSync(join(ROOT, "js/utils/import-tela.js"), "utf8"), /Nada foi gravado ainda/);
     assert.doesNotMatch(exp, /sendWhatsapp/);
     const dash = readFileSync(join(ROOT, "js/views/dashboard.views.js"), "utf8");
     assert.match(dash, /\.xlsx/);

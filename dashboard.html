@@ -16,7 +16,7 @@
  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js">
 </script>
 
-<link rel="stylesheet" href="./js/css/style.css?v=importar-1">
+<link rel="stylesheet" href="./js/css/style.css?v=importar-2">
 <link rel="stylesheet" href="./js/css/tema-claro.css?v=serena-1">
 
 <!-- Chart.js 3 (UMD completo: line, scales) para gráficos do dashboard -->
@@ -281,72 +281,86 @@
       <section id="view-export" class="view hidden">
         <div class="view-header">
           <h2>Exportar e importar dados</h2>
-          <p class="view-lead">Traga a lista de outro app, de uma planilha ou do caderno (passe para o modelo). Envie <strong>.xlsx</strong> ou CSV, ou cole as células do Excel/Sheets. Você mapeia as colunas e confirma a prévia — nada grava na leitura. WhatsApp não sai daqui. Para backup completo, use <a href="#" data-view="backup">Backup</a>.</p>
+          <p class="view-lead">Traga suas listas de outro sistema, do Excel ou do caderno. Você confere tudo antes, e dá para desfazer.</p>
+        </div>
+        <div class="view-card import-block" id="importBloco">
+          <h3 class="view-card-title">Traga sua lista</h3>
+          <ol class="import-ritmo" id="importRitmo" aria-label="Passos">
+            <li data-passo="1" aria-current="step">Mande a lista</li>
+            <li data-passo="2">Confira</li>
+            <li data-passo="3">Pronto</li>
+          </ol>
+          <div id="importEnvio">
+            <label for="importTipo">O que você vai trazer?</label>
+            <select id="importTipo">
+              <option value="">Descobrir pelo arquivo</option>
+              <option value="clientes">Clientes (pacientes)</option>
+              <option value="procedimentos">Procedimentos e preços</option>
+              <option value="estoque">Produtos do estoque</option>
+              <option value="agenda">Horários da agenda</option>
+              <option value="financeiro">Entradas e saídas</option>
+              <option value="custo_fixo">Custos fixos</option>
+            </select>
+            <label class="import-soltar" id="importSoltar" for="importFile">
+              <span class="btn-primary import-soltar-botao">Escolher arquivo</span>
+              <span class="import-soltar-dica">No Excel: envie o <strong>.xlsx</strong> do jeito que está. CSV também serve. No computador, pode arrastar o arquivo para cá.</span>
+              <input type="file" id="importFile" accept=".xlsx,.xls,.csv,.txt,.pdf,image/*,text/csv,application/csv,text/plain,text/tab-separated-values,application/pdf,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="import-file" aria-label="Escolher o arquivo da lista">
+            </label>
+            <details class="import-outro-jeito">
+              <summary>Prefiro copiar e colar</summary>
+              <label for="importColarTexto">Copie as células no Excel ou Google Planilhas e cole aqui</label>
+              <textarea id="importColarTexto" class="import-colar" rows="5" placeholder="Nome	WhatsApp	E-mail&#10;Maria Silva	11999999999	maria@email.com"></textarea>
+              <button type="button" id="btnImportColar" class="btn-secondary">Continuar</button>
+            </details>
+            <details class="import-outro-jeito">
+              <summary>Minha lista está no papel ou só tenho PDF</summary>
+              <p class="view-hint"><strong>Lista de preços de produtos</strong> em PDF ou foto: escolha o arquivo acima, e o aplicativo lê para você.</p>
+              <p class="view-hint"><strong>Outras listas:</strong> baixe a planilha pronta, preencha no Excel e mande aqui.</p>
+              <div class="import-tipos" id="importModelos">
+                <button type="button" class="btn-secondary" data-modelo="clientes">Planilha de clientes</button>
+                <button type="button" class="btn-secondary" data-modelo="procedimentos">Planilha de procedimentos</button>
+                <button type="button" class="btn-secondary" data-modelo="estoque">Planilha de produtos</button>
+                <button type="button" class="btn-secondary" data-modelo="agenda">Planilha da agenda</button>
+                <button type="button" class="btn-secondary" data-modelo="financeiro">Planilha financeira</button>
+              </div>
+            </details>
+          </div>
+          <div id="importResult" class="import-result hidden" aria-live="polite"></div>
+          <fieldset id="importRepetidas" class="import-repetidas" hidden>
+            <legend>O que fazer com as que já existem?</legend>
+            <label class="import-opcao-duplicado"><input type="radio" name="importDuplicados" value="pular" checked> Pular (recomendado)</label>
+            <label class="import-opcao-duplicado"><input type="radio" name="importDuplicados" value="todas"> Trazer de novo, mesmo repetidas</label>
+          </fieldset>
+          <div class="import-actions" id="importAcoes" hidden>
+            <button type="button" id="btnImportarLote" class="btn-primary" disabled>Trazer</button>
+            <button type="button" id="btnImportOutra" class="btn-secondary">Escolher outra lista</button>
+          </div>
         </div>
         <div class="view-card import-roteiro-card">
           <h3 class="view-card-title">Vim de outro sistema</h3>
           <div id="importRoteiro"><p class="view-hint">Conferindo o que você já tem…</p></div>
-        </div>
-        <div class="export-import-grid">
-          <div class="view-card export-block">
-            <h3 class="view-card-title">Exportar</h3>
-            <button type="button" id="btnExportClientes" class="btn-primary">Clientes (CSV)</button>
-            <button type="button" id="btnExportFinanceiro" class="btn-primary">Financeiro (CSV)</button>
-            <button type="button" id="btnExportBackupJson" class="btn-secondary" title="Pacientes, procedimentos, financeiro e agenda, para restaurar depois">Backup dos dados básicos</button>
-          </div>
-          <div class="view-card import-block">
-            <h3 class="view-card-title">Traga sua lista</h3>
-            <p class="view-hint">No Excel: envie o <strong>.xlsx</strong>, copie as células (com o cabeçalho) ou salve como CSV. Caderno: baixe o modelo e digite. Sem foto mágica e sem WhatsApp.</p>
-            <ol class="import-ritmo" id="importRitmo">
-              <li>Escolha o tipo (clientes, estoque, agenda…)</li>
-              <li>Envie .xlsx/CSV ou cole as células com o cabeçalho</li>
-              <li>Confira o mapa e a prévia — nada grava ainda</li>
-              <li>Clique em Importar e confirme. WhatsApp não sai. No fim você vê o que entrou, o que faltou e pode desfazer.</li>
-            </ol>
-            <label for="importTipo">Tipo de dados</label>
-            <select id="importTipo">
-              <option value="clientes">Clientes</option>
-              <option value="procedimentos">Procedimentos</option>
-              <option value="estoque">Estoque (produtos e quantidades)</option>
-              <option value="custo_fixo">Tabela de custo fixo</option>
-              <option value="financeiro">Planilha financeira</option>
-              <option value="agenda">Agenda de clientes</option>
-            </select>
-            <p class="view-hint import-duplicados-hint">Se a linha já existir na clínica:</p>
-            <label class="import-opcao-duplicado">
-              <input type="radio" name="importDuplicados" value="pular" checked>
-              Pular as repetidas
-            </label>
-            <label class="import-opcao-duplicado">
-              <input type="radio" name="importDuplicados" value="todas">
-              Trazer todas, mesmo repetidas
-            </label>
-            <div class="import-actions">
-              <a href="#" id="btnDownloadTemplate" class="btn-secondary">Baixar modelo CSV</a>
-              <label for="importFile" class="sr-only">Selecionar arquivo Excel ou CSV para importar</label>
-              <input type="file" id="importFile" accept=".xlsx,.csv,.txt,text/csv,application/csv,text/plain,text/tab-separated-values,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" class="import-file" aria-label="Arquivo Excel .xlsx, CSV ou texto da planilha">
-              <button type="button" id="btnImportarLote" class="btn-primary" disabled>Importar (depois da prévia)</button>
-            </div>
-            <label for="importColarTexto">Ou cole a planilha aqui (Excel / Google Sheets)</label>
-            <textarea id="importColarTexto" class="import-colar" rows="5" placeholder="Nome	WhatsApp	E-mail&#10;Maria Silva	11999999999	maria@email.com"></textarea>
-            <button type="button" id="btnImportColar" class="btn-secondary">Ler o que colei</button>
-            <p class="view-hint">Nada é gravado até você conferir a prévia e clicar em Importar. Arquivo grande vai em partes, até 50 mil linhas.</p>
-            <div id="importResult" class="import-result hidden"></div>
-          </div>
         </div>
         <div class="view-card import-historico-card">
           <h3 class="view-card-title">Importações feitas</h3>
           <p class="view-hint">Trouxe a lista errada? Desfaça aqui. O que já foi usado (paciente com ficha, produto com saída) fica.</p>
           <div id="importHistorico"><p class="view-hint">Carregando…</p></div>
         </div>
-        <div class="export-backup-unico">
-          <h3 class="export-backup-unico-title">Backup único (outro sistema) <span class="info-icon" title="Se o outro sistema exportar todos os dados em um único arquivo JSON, use aqui. Formato: clientes, procedimentos, financeiro, agenda. Cada chave é um array de objetos com os mesmos campos dos CSV (nome, email, etc.)." aria-label="Informação"><svg class="sc-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.01"/></svg></span></h3>
+        <div class="view-card export-block">
+          <h3 class="view-card-title">Baixar meus dados</h3>
+          <p class="view-hint">Para a cópia completa, com fichas e fotos, use <a href="#" data-view="backup">Backup</a>.</p>
+          <button type="button" id="btnExportClientes" class="btn-secondary">Clientes</button>
+          <button type="button" id="btnExportFinanceiro" class="btn-secondary">Financeiro</button>
+          <button type="button" id="btnExportBackupJson" class="btn-secondary" title="Pacientes, procedimentos, financeiro e agenda, para restaurar depois">Backup dos dados básicos</button>
+        </div>
+        <details class="export-backup-unico">
+          <summary>Tenho um arquivo de backup (.json)</summary>
+          <h3 class="export-backup-unico-title">Restaurar um arquivo de backup <span class="info-icon" title="Se o outro sistema exportar todos os dados em um único arquivo JSON, use aqui. Formato: clientes, procedimentos, financeiro, agenda. Cada chave é um array de objetos com os mesmos campos dos CSV (nome, email, etc.)." aria-label="Informação"><svg class="sc-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" focusable="false" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 7.8v.01"/></svg></span></h3>
           <p class="export-backup-hint">Restaura <strong>só o que ainda não existe</strong> nesta clínica. Nada é apagado. Formato: <code>{ "clientes": [...], "procedimentos": [...], "financeiro": [...], "agenda": [...] }</code>.</p>
           <label for="importBackupFile" class="sr-only">Selecionar arquivo JSON de backup</label>
           <input type="file" id="importBackupFile" accept=".json,application/json" class="import-file" aria-label="Arquivo JSON de backup">
           <button type="button" id="btnRestaurarBackup" class="btn-primary">Restaurar backup</button>
           <div id="importBackupResult" class="import-result hidden"></div>
-        </div>
+        </details>
         <div class="export-relatorio-procedimentos">
           <h3>Relatório: procedimentos realizados por período</h3>
           <p class="export-relatorio-hint">Quantidade de agendamentos por procedimento em um intervalo de datas.</p>

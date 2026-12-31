@@ -19,6 +19,10 @@ import {
   htmlMapaColunas,
   lerMapaDoDom,
   decodificarTexto,
+  adivinharTipo,
+  descobrirTipo,
+  sugerirPeloConteudo,
+  camposDestino,
 } from "../utils/import-mapa.js";
 import { pareceXlsx, pareceXlsAntigo, planilhaDeXlsx } from "../utils/xlsx-lite.js";
 import {
@@ -36,10 +40,13 @@ import { relatorioContadorToReadable } from "../utils/contador-report.js";
 import { toast, toastErro } from "../ui/toast.js";
 import { openConfirmModal, confirmar } from "../ui/modal.js";
 import { userFacingError, mensagemDeErro } from "../core/errors.js";
-import { textoConfirmarImportacao, textoErroPlanilha } from "../utils/import-ritmo.js";
+import { textoConfirmarImportacao, textoErroPlanilha, textoTrazer, rotuloTipoImportacao } from "../utils/import-ritmo.js";
 import { csvParaCorrigir } from "../utils/import-linhas.js";
 import {
   htmlAndamento,
+  htmlContas,
+  htmlPerguntaTipo,
+  htmlProximoPasso,
   htmlListaImportacoes,
   htmlPerguntasPacientes,
   htmlPerguntasProdutos,
@@ -48,8 +55,9 @@ import {
   textoConfirmarDesfazer,
 } from "../utils/import-tela.js";
 import { getActiveOrg } from "../core/org.js";
+import { abrirListaDePrecos } from "./estoque-lista-precos.js";
 
-let pendingImportFile = null;
+let pendingParsed = null; // como a planilha foi lida (abas, linhas de título, sem nome de coluna)
 let pendingImportRowCount = 0;
 let pendingRowsBrutas = null;
 let pendingHeaders = [];
@@ -60,10 +68,11 @@ let pendingEscolhas = { pacientes: {}, produtos: {} };
 let pendingCtx = null; // o que a clínica já tem (lido uma vez por planilha)
 let leituraAtual = 0; // só a última planilha escolhida desenha a prévia
 let gravando = false;
+let tipoDescoberto = false; // o tipo veio do arquivo, não da escolha da pessoa
 
 function limparPendente() {
   leituraAtual += 1;
-  pendingImportFile = null;
+  pendingParsed = null;
   pendingImportRowCount = 0;
   pendingRowsBrutas = null;
   pendingHeaders = [];
@@ -100,34 +109,27 @@ function bindUI() {
   if (btnFinanceiro) btnFinanceiro.onclick = () => exportar("financeiro");
   if (btnBackupJson) btnBackupJson.onclick = () => exportarBackupJson();
 
-  const btnDownloadTemplate = document.getElementById("btnDownloadTemplate");
   const importFile = document.getElementById("importFile");
   const btnImportarLote = document.getElementById("btnImportarLote");
   const importResult = document.getElementById("importResult");
 
-  if (btnDownloadTemplate) {
-    btnDownloadTemplate.onclick = (e) => {
-      e.preventDefault();
-      baixarTemplate();
-    };
-  }
+  const modelos = document.getElementById("importModelos");
+  if (modelos) modelos.onclick = (e) => {
+    const tipo = e.target.closest("[data-modelo]")?.dataset.modelo;
+    if (tipo) baixarTemplate(tipo);
+  };
   if (importFile) {
-    importFile.onchange = () => mostrarPreviewOuImportar(importFile, importResult);
+    importFile.onchange = () => mostrarPreviewOuImportar(importFile.files?.[0], importResult);
   }
+  ligarSoltar(document.getElementById("importSoltar"), importResult);
+  const btnOutra = document.getElementById("btnImportOutra");
+  if (btnOutra) btnOutra.onclick = () => { if (!gravando) recomecar(); };
   const importTipo = document.getElementById("importTipo");
   const prefill = sessionStorage.getItem("importTipoPrefill");
   if (importTipo) {
     importTipo.onchange = () => {
-      limparPendente();
-      const btn = document.getElementById("btnImportarLote");
-      if (btn) btn.disabled = true;
-      if (importFile) importFile.value = "";
-      const colar = document.getElementById("importColarTexto");
-      if (colar) colar.value = "";
-      if (importResult) {
-        importResult.classList.add("hidden");
-        importResult.innerHTML = "";
-      }
+      tipoDescoberto = false;
+      recomecar();
     };
   }
   if (prefill && importTipo && !gravando) {
@@ -144,13 +146,25 @@ function bindUI() {
   const historico = document.getElementById("importHistorico");
   if (roteiro) roteiro.onclick = cliqueRoteiro;
   if (historico) historico.onclick = cliqueDesfazer;
-  if (importResult) importResult.onclick = cliqueDesfazer;
+  if (importResult) importResult.onclick = (e) => {
+    const b = e.target.closest("button");
+    if (b?.dataset.roteiroTrazer) return cliqueRoteiro(e);
+    if (b?.dataset.listaTipo && pendingParsed) {
+      document.getElementById("importTipo").value = b.dataset.listaTipo;
+      tipoDescoberto = true;
+      pendingEscolhas = { pacientes: {}, produtos: {} };
+      return mostrarPreviewDeParsed(pendingParsed, importResult);
+    }
+    if (b?.hasAttribute("data-outra-lista")) return recomecar();
+    return cliqueDesfazer(e);
+  };
   document.querySelectorAll("input[name=importDuplicados]").forEach((el) => {
     el.onchange = () => {
       const mapa = importResult?.querySelector("#importMapa");
       if (pendingRowsBrutas && mapa) renderPreviaComMapa(importResult, getTipoSelecionado(), lerMapaDoDom(mapa));
     };
   });
+  if (!gravando && !pendingParsed) recomecar();
   atualizarRoteiroEHistorico();
 
   const btnBackup = document.getElementById("btnRestaurarBackup");
@@ -338,27 +352,83 @@ function getTipoSelecionado() {
   return (sel && sel.value) || "clientes";
 }
 
-function baixarTemplate() {
-  const tipo = getTipoSelecionado();
-  const headers = getTemplateHeaders(tipo);
-  const sep = ";";
-  const line = headers.join(sep);
-  const nome = tipo === "custo_fixo" ? "custo_fixo" : tipo;
-  baixar(line + "\n", `modelo_${nome}.csv`);
-  toast("Modelo baixado! Preencha e importe.");
+/** Passo aceso no alto e o que aparece em cada um: 1 mandar, 2 conferir, 3 pronto. */
+function irParaPasso(n) {
+  document.querySelectorAll("#importRitmo [data-passo]").forEach((li) => {
+    const p = Number(li.dataset.passo);
+    if (p === n) li.setAttribute("aria-current", "step");
+    else li.removeAttribute("aria-current");
+    li.classList.toggle("is-feito", p < n);
+  });
+  const mostrar = (id, sim) => { const el = document.getElementById(id); if (el) el.hidden = !sim; };
+  mostrar("importEnvio", n === 1);
+  mostrar("importAcoes", n === 2);
+  if (n !== 2) mostrar("importRepetidas", false);
+}
+
+/** Volta ao começo, guardando o tipo só se foi a pessoa que escolheu. */
+function recomecar() {
+  limparPendente();
+  if (tipoDescoberto) {
+    tipoDescoberto = false;
+    const sel = document.getElementById("importTipo");
+    if (sel) sel.value = "";
+  }
+  for (const id of ["importFile", "importColarTexto"]) {
+    const el = document.getElementById(id);
+    if (el) el.value = "";
+  }
+  const pular = document.querySelector("input[name=importDuplicados][value=pular]");
+  if (pular) pular.checked = true;
+  const btn = document.getElementById("btnImportarLote");
+  if (btn) btn.disabled = true;
+  const res = document.getElementById("importResult");
+  if (res) {
+    res.classList.add("hidden");
+    res.innerHTML = "";
+  }
+  irParaPasso(1);
+}
+
+function ligarSoltar(el, resultEl) {
+  if (!el) return;
+  const cor = (sim) => el.classList.toggle("is-por-cima", sim);
+  el.ondragover = (e) => { e.preventDefault(); cor(true); };
+  el.ondragleave = () => cor(false);
+  el.ondrop = (e) => {
+    e.preventDefault();
+    cor(false);
+    mostrarPreviewOuImportar(e.dataTransfer?.files?.[0], resultEl);
+  };
+}
+
+/** Planilha pronta com os nomes que a pessoa lê na tela (o aplicativo reconhece de volta). */
+function baixarTemplate(tipo) {
+  const nomes = Object.fromEntries(camposDestino(tipo).map((c) => [c.id, c.label]));
+  const headers = getTemplateHeaders(tipo).filter((h) => nomes[h]).map((h) => nomes[h]);
+  baixar("\ufeff" + headers.join(";") + "\n", `planilha_${tipo}.csv`);
+  toast("Planilha baixada. Preencha uma linha para cada item e mande aqui.");
 }
 
 function erroNaLeitura(e, resultEl) {
   limparPendente();
   const btn = document.getElementById("btnImportarLote");
   if (btn) btn.disabled = true;
+  irParaPasso(1);
   resultEl.innerHTML = "<p class=\"import-result-err\">" + textoErroPlanilha(e).replace(/</g, "&lt;") + "</p>";
   resultEl.classList.remove("hidden");
 }
 
-async function mostrarPreviewOuImportar(fileInput, resultEl) {
-  const file = fileInput?.files?.[0];
+async function mostrarPreviewOuImportar(file, resultEl) {
   if (!file || !resultEl || gravando) return;
+  if (/\.pdf$/i.test(file.name || "") || /^(image\/|application\/pdf)/.test(file.type || "")) {
+    const tipo = document.getElementById("importTipo")?.value;
+    recomecar();
+    if (!tipo || tipo === "estoque") return abrirListaDePrecos({ arquivo: file, depois: atualizarRoteiroEHistorico });
+    resultEl.innerHTML = "<p class=\"import-result-err\">PDF e foto só servem para lista de preços de produtos. Para esta lista, peça ao outro sistema o arquivo em Excel ou CSV, ou baixe a planilha pronta logo acima. Nada foi gravado.</p>";
+    resultEl.classList.remove("hidden");
+    return;
+  }
   if (pareceXlsAntigo(file)) return erroNaLeitura(new Error("arquivo .xls antigo"), resultEl);
   limparPendente();
   const minha = leituraAtual;
@@ -367,7 +437,6 @@ async function mostrarPreviewOuImportar(fileInput, resultEl) {
     const excel = pareceXlsx(file);
     const parsed = excel ? await planilhaDeXlsx(buf) : parsePlanilhaTexto(decodificarTexto(buf));
     if (minha !== leituraAtual) return;
-    pendingImportFile = file;
     pendingArquivo = file.name || "";
     pendingPontoDecimal = excel;
     await mostrarPreviewDeParsed(parsed, resultEl);
@@ -393,6 +462,18 @@ async function mostrarPreviewDeParsed(parsed, resultEl) {
   if (btn) btn.disabled = true;
   if (!parsed?.rows?.length) return erroNaLeitura(new Error("nenhuma linha"), resultEl);
   const minha = leituraAtual;
+  pendingParsed = parsed;
+  irParaPasso(2);
+  const sel = document.getElementById("importTipo");
+  if (sel && !sel.value) {
+    sel.value = descobrirTipo(parsed);
+    tipoDescoberto = true;
+  }
+  if (sel && !sel.value) {
+    resultEl.innerHTML = htmlPerguntaTipo(parsed.rows.length);
+    resultEl.classList.remove("hidden");
+    return;
+  }
   const tipo = getTipoSelecionado();
   resultEl.innerHTML = "<p>Lendo a planilha e comparando com o que você já tem…</p>";
   resultEl.classList.remove("hidden");
@@ -403,13 +484,38 @@ async function mostrarPreviewDeParsed(parsed, resultEl) {
   } catch (e) {
     if (minha !== leituraAtual) return;
     limparPendente();
+    irParaPasso(1);
     resultEl.innerHTML = "<p class=\"import-result-err\">" + mensagemDeErro(e, "Não foi possível ler o que a clínica já tem.").replace(/</g, "&lt;") + " Nada foi gravado.</p>";
     return;
   }
   pendingRowsBrutas = parsed.rows;
   pendingHeaders = parsed.headers;
   pendingImportRowCount = parsed.rows.length;
-  renderPreviaComMapa(resultEl, tipo, sugerirMapa(parsed.headers, tipo));
+  renderPreviaComMapa(resultEl, tipo, parsed.semCabecalho ? sugerirPeloConteudo(parsed.headers, parsed.rows, tipo) : sugerirMapa(parsed.headers, tipo));
+  document.getElementById("importBloco")?.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+
+/** A pessoa disse "clientes" e mandou produtos: oferece a troca, sem decidir por ela. */
+function htmlTrocarTipo(tipo) {
+  const parece = adivinharTipo(pendingHeaders);
+  if (!parece || parece === tipo || tipo === "custo_fixo") return "";
+  return `<div class="import-perguntas"><p>Esta lista parece ser de <strong>${rotuloTipoImportacao(parece)}</strong>, não de ${rotuloTipoImportacao(tipo)}.</p>
+    <button type="button" class="btn-secondary" data-lista-tipo="${parece}">Trocar para ${rotuloTipoImportacao(parece)}</button></div>`;
+}
+
+/** O que o aplicativo fez sozinho na leitura, para a pessoa não ser pega de surpresa. */
+function htmlLeitura(tipo, mapa) {
+  const p = pendingParsed || {};
+  const usadas = new Set(Object.values(mapa).filter(Boolean));
+  const sobras = pendingHeaders.filter((h) => !usadas.has(h) && pendingRowsBrutas.some((r) => String(r[h] ?? "").trim()));
+  const frases = [];
+  if (p.semCabecalho) frases.push("Sua lista não tem os nomes das colunas. Reconheci pelo conteúdo: confira se está certo.");
+  if (p.puladas) frases.push(`Pulei o título no começo do arquivo. A linha 1 é a que tem os nomes das colunas.`);
+  if (p.outrasAbas?.length) frases.push(`Li a aba “${p.sheetName}”. Outras abas não entram agora: ${p.outrasAbas.join(", ")}. Mande cada uma em um arquivo.`);
+  if (sobras.length) frases.push(`Colunas que não vão entrar: ${sobras.join(", ")}.`);
+  return frases.map((f) => `<p class="view-hint">${escHtml(f)}</p>`).join("");
 }
 
 function opcoesImportacao() {
@@ -424,32 +530,37 @@ function renderPreviaComMapa(resultEl, tipo, mapa) {
   pendingMappedRows = mapped;
   const falta = faltandoObrigatorios(mapa, tipo);
   const previa = analisarPreviaImportacao(tipo, mapped, pendingCtx || {}, pendingEscolhas, opcoesImportacao());
-  const headers = previa.headers.length ? previa.headers : Object.keys(mapped[0] || {});
+  const campos = camposDestino(tipo).filter((c) => mapa[c.id]);
   const tableRows = previa.sample
-    .map((r) => "<tr>" + headers.map((h) => "<td>" + String(r[h] ?? "").replace(/</g, "&lt;").slice(0, 40) + "</td>").join("") + "</tr>")
+    .map((r) => "<tr>" + campos.map((c) => "<td>" + escHtml(String(r[c.id] ?? "").slice(0, 40)) + "</td>").join("") + "</tr>")
     .join("");
+  const exemplos = Object.fromEntries(pendingHeaders.map((h) => [h, pendingRowsBrutas.find((r) => String(r[h] ?? "").trim())?.[h]]));
+  const mapaAberto = falta.length > 0 || pendingParsed?.semCabecalho || resultEl.querySelector("#importCorrigirColunas")?.open;
+  const mapaHtml = "<details id=\"importCorrigirColunas\"" + (mapaAberto ? " open" : "") + "><summary>Alguma coluna ficou no lugar errado? Corrigir</summary>" + htmlMapaColunas(tipo, pendingHeaders, mapa, exemplos) + "</details>";
+  const faltaHtml = "<p class=\"import-result-err\"><strong>Falta uma coisa:</strong> diga abaixo qual coluna da sua lista é " + falta.map((x) => "“" + escHtml(x) + "”").join(" e ") + ".</p>";
+  const tabelaHtml = "<p class=\"import-mapa-title\">Como entendi sua lista</p><div class=\"import-preview-wrap\"><table class=\"import-preview-table\"><thead><tr>" +
+    campos.map((c) => "<th>" + escHtml(c.label) + "</th>").join("") + "</tr></thead><tbody>" + tableRows + "</tbody></table></div>" +
+    (previa.total > previa.sample.length ? "<p class=\"view-hint\">… e mais " + (previa.total - previa.sample.length) + ".</p>" : "");
   const issueHtml = previa.issues.length
-    ? "<ul class=\"import-previa-issues\">" + previa.issues.map((x) => "<li class=\"import-previa-" + x.nivel + "\">" + String(x.msg).replace(/</g, "&lt;") + "</li>").join("") + "</ul>"
-    : "<p>Nenhum problema nas linhas lidas.</p>";
-  const faltaHtml = falta.length
-    ? "<p class=\"import-result-err\">Falta mapear: " + falta.map((x) => String(x).replace(/</g, "&lt;")).join(", ") + ".</p>"
+    ? "<details class=\"import-motivos\"" + (previa.problemas || previa.tooBig ? " open" : "") + "><summary>" + (previa.problemas ? "Por que ficam de fora" : previa.tooBig ? "Lista grande demais" : "Avisos para conferir") + "</summary><ul class=\"import-previa-issues\">" +
+      previa.issues.map((x) => "<li class=\"import-previa-" + x.nivel + "\">" + escHtml(x.msg) + "</li>").join("") + "</ul>" +
+      (previa.problemas ? "<button type=\"button\" class=\"btn-secondary\" id=\"btnBaixarCorrigir\">Baixar só estas para corrigir</button>" : "") + "</details>"
     : "";
-  resultEl.innerHTML =
-    htmlMapaColunas(tipo, pendingHeaders, mapa) +
-    faltaHtml +
-    (falta.length ? "" : htmlPerguntasPacientes(previa.perguntas.pacientes, pendingEscolhas.pacientes) + htmlPerguntasProdutos(previa.perguntas.produtos, pendingEscolhas.produtos)) +
-    "<p><strong>Prévia — nada foi gravado ainda.</strong> " +
-    previa.total + " linha(s): " + previa.okEstimado + " entram, " + previa.ignorados + " já existem, " + previa.problemas + " não entram.</p>" +
-    issueHtml +
-    (previa.problemas && !falta.length ? "<button type=\"button\" class=\"btn-secondary\" id=\"btnBaixarCorrigir\">Baixar linhas para corrigir</button>" : "") +
-    "<div class=\"import-preview-wrap\"><table class=\"import-preview-table\"><thead><tr>" +
-    headers.map((h) => "<th>" + String(h).replace(/</g, "&lt;") + "</th>").join("") +
-    "</tr></thead><tbody>" + tableRows + "</tbody></table></div>" +
-    (previa.total > previa.sample.length ? "<p>… e mais " + (previa.total - previa.sample.length) + " linha(s).</p>" : "") +
-    "<p>Se estiver certo, clique em <strong>Importar</strong>. Confirma de novo antes de gravar. WhatsApp não sai.</p>";
+  // Primeiro o que a pessoa precisa resolver; o resto só confirma o que já está certo.
+  resultEl.innerHTML = falta.length
+    ? htmlTrocarTipo(tipo) + faltaHtml + mapaHtml + tabelaHtml
+    : htmlContas(tipo, previa) +
+      htmlTrocarTipo(tipo) +
+      htmlPerguntasPacientes(previa.perguntas.pacientes, pendingEscolhas.pacientes) + htmlPerguntasProdutos(previa.perguntas.produtos, pendingEscolhas.produtos) +
+      issueHtml + tabelaHtml + htmlLeitura(tipo, mapa) + mapaHtml;
   resultEl.classList.remove("hidden");
   const btn = document.getElementById("btnImportarLote");
-  if (btn) btn.disabled = !previa.podeImportar || falta.length > 0;
+  if (btn) {
+    btn.disabled = !previa.podeImportar || falta.length > 0;
+    btn.textContent = textoTrazer(tipo, falta.length ? 0 : previa.okEstimado);
+  }
+  const repetidas = document.getElementById("importRepetidas");
+  if (repetidas) repetidas.hidden = falta.length > 0 || (!previa.ignorados && opcoesImportacao().pularDuplicados);
   const redesenhar = () => renderPreviaComMapa(resultEl, tipo, lerMapaDoDom(resultEl.querySelector("#importMapa")));
   resultEl.querySelectorAll("select[data-dest]").forEach((el) => el.addEventListener("change", redesenhar));
   for (const [grupo, attr] of [["pacientes", "perguntaPaciente"], ["produtos", "perguntaProduto"]]) {
@@ -479,7 +590,7 @@ function ligarBaixarCorrigir(resultEl, tipo, headers, brutas, erros) {
 function confirmarImportacao(resultEl) {
   if (gravando) return;
   if (!pendingMappedRows?.length) {
-    toast("Selecione um CSV/.xlsx ou cole a planilha primeiro.");
+    toast("Escolha o arquivo ou cole a lista primeiro.");
     return;
   }
   if (pendingImportRowCount > MAX_IMPORT_ROWS) {
@@ -488,8 +599,10 @@ function confirmarImportacao(resultEl) {
   }
   const tipo = getTipoSelecionado();
   const previa = analisarPreviaImportacao(tipo, pendingMappedRows, pendingCtx || {}, pendingEscolhas, opcoesImportacao());
+  // A conferência já é a confirmação; só pergunta de novo quando alguma linha fica de fora.
+  if (!previa.problemas) return executarImportacao(tipo, resultEl);
   openConfirmModal(
-    "Gravar a lista?",
+    "Trazer sem as que têm problema?",
     textoConfirmarImportacao({ tipo, total: pendingImportRowCount, okEstimado: previa.okEstimado }),
     () => executarImportacao(tipo, resultEl)
   );
@@ -509,6 +622,7 @@ async function executarImportacao(tipo, resultEl) {
   const headers = pendingHeaders;
   const opts = { ...opcoesImportacao(), rows, ctx: pendingCtx, escolhas: pendingEscolhas, arquivo: pendingArquivo };
   const sinal = { parar: false };
+  let trouxe = false;
   gravando = true;
   limparPendente();
   const travados = ["importTipo", "importFile", "btnImportarLote", "btnImportColar"].map((id) => document.getElementById(id)).filter(Boolean);
@@ -525,10 +639,12 @@ async function executarImportacao(tipo, resultEl) {
   };
   try {
     resultEl.classList.remove("hidden");
+    irParaPasso(3);
     andamento({ feitas: 0, total: rows.length });
     const result = await importarLote(tipo, "", { ...opts, sinal, aoProgresso: andamento });
     resultEl.innerHTML = htmlRelatorio(tipo, result);
     ligarBaixarCorrigir(resultEl, tipo, headers, brutas, result.erros);
+    trouxe = result.inseridos > 0;
     toast(result.inseridos > 0 ? "Importação concluída." : "Nenhuma linha entrou. Veja os motivos.");
   } catch (err) {
     console.error("[IMPORT]", err);
@@ -541,7 +657,8 @@ async function executarImportacao(tipo, resultEl) {
     travados.forEach((el) => { el.disabled = el.id === "btnImportarLote"; });
     const fileEl = document.getElementById("importFile");
     if (fileEl) fileEl.value = "";
-    atualizarRoteiroEHistorico();
+    await atualizarRoteiroEHistorico();
+    if (!pendingParsed) resultEl.insertAdjacentHTML("beforeend", (trouxe ? htmlProximoPasso(contagensRoteiro, lerPulados()) : "") + "<p><button type=\"button\" class=\"btn-secondary\" data-outra-lista>Mandar outro arquivo</button></p>");
   }
 }
 
@@ -585,7 +702,7 @@ function cliqueRoteiro(e) {
     if (!sel) return;
     sel.value = roteiroTrazer;
     sel.dispatchEvent(new Event("change"));
-    sel.closest(".import-block")?.scrollIntoView({ behavior: "smooth", block: "start" });
+    document.getElementById("importBloco")?.scrollIntoView({ behavior: "smooth", block: "start" });
     sel.focus({ preventScroll: true });
     return;
   }

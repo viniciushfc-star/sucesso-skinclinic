@@ -63,7 +63,7 @@ describe("Lote 75 traga sua lista", () => {
     assert.match(html, /id="btnImportarLote"[^>]*disabled/);
     const exp = readFileSync(join(ROOT, "js/views/export.views.js"), "utf8");
     assert.match(exp, /htmlMapaColunas/);
-    assert.match(exp, /nada foi gravado ainda/);
+    assert.match(readFileSync(join(ROOT, "js/utils/import-tela.js"), "utf8"), /Nada foi gravado ainda/);
     assert.match(exp, /pendingMappedRows/);
     assert.doesNotMatch(exp, /sendWhatsapp/);
     const cli = readFileSync(join(ROOT, "js/views/clientes.views.js"), "utf8");
