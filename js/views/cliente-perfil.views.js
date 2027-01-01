@@ -49,6 +49,7 @@ import { payloadPlanoFicha, mesclarPlanosFicha, jaCombinouPlano } from "../utils
 import { mostrarLinkPortalCadastro } from "../utils/portal-link-cadastro.js";
 import { cadastroNovoNaoVisto, separarObservacoes } from "../utils/cadastro-publico.js";
 import { montarContratosFicha } from "./contratos-ficha.js";
+import { montarFichasAntigas } from "./fichas-antigas.views.js";
 import { resumoDocumentos, pendenciasDocumentos } from "../utils/documentos-cliente.js";
 import { listarContratosDoCliente } from "../services/contratos.service.js";
 import { montarLiberacaoAnaliseFicha } from "./analise-liberacao-ficha.js";
@@ -249,12 +250,14 @@ export async function init() {
     cachedAplicadosFicha = protocolosAplicados || [];
     renderPerfil(currentClient, events, canEditClient, skincareRotina, protocolos, protocolosAplicados, registrosAnamnese, evolutionPhotos, proceduresList, produtosEstoque, cpfOther, pacotes, orcamentos, taxasOrg);
     // Jornada do tratamento (lote 163): alertas no topo, sessões, faltas e resumo da anamnese.
-    montarJornadaFicha(
+    const montarJornada = () => montarJornadaFicha(
       document.getElementById("clienteJornadaAlertas"),
       document.getElementById("clienteJornadaBox"),
       currentClient,
       { pacotes: pacotes || [], registrosAnamnese: registrosAnamnese || [], canEdit: canEditClient || cachedCanAgendar }
     ).catch((e) => console.warn("[PERFIL] jornada", e));
+    montarJornada();
+    montarFichasAntigas(document.getElementById("clienteFichasAntigasBox"), currentClient, { canEdit: canEditClient, aoMudarAlertas: montarJornada });
     montarQuemAbriu(document.getElementById("clienteQuemAbriuBox"), clientId);
     montarClubeFicha(document.getElementById("clienteClubeBox"), currentClient);
     montarIndicacaoFicha(document.getElementById("clienteIndicacaoBox"), currentClient);
@@ -414,6 +417,7 @@ function renderPerfil(client, events, canEdit = false, skincareRotina = null, pr
       <div id="tabDados" class="tab-pane active">
         <div class="cliente-dados">
           <p class="cliente-perfil-anamnese-link"><button type="button" class="btn-link btn-open-anamnese" title="Abrir ficha de anamnese e evolução">Abrir anamnese</button> · <button type="button" class="btn-link" id="btnAgendarClienteDados" title="Abrir a agenda com esta pessoa">Agendar horário</button> · <button type="button" class="btn-link" id="btnPerfilIrOrcamento">Orçamento</button></p>
+          <div id="clienteFichasAntigasBox"></div>
           <div id="clienteJornadaBox" class="cliente-jornada-box"></div>
           ${renderCicloOuroFichaDados(cachedPlanosCliente, protocolos, protocolosAplicados, cachedCicloFicha)}
           ${cpfOther ? `<div class="form-warning cliente-cpf-duplicado-aviso" role="alert"><strong>Atenção:</strong> Outro cliente nesta organização possui o mesmo CPF: ${escapeHtml(cpfOther.name || "cliente cadastrado")}. Revise os cadastros para evitar duplicidade.</div>` : ""}

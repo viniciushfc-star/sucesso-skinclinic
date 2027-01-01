@@ -21,6 +21,7 @@ export const TABELAS_BACKUP = [
   { t: "anamnesis_campos_personalizados", arquivo: "anamnese_perguntas_da_clinica" },
   { t: "anamnesis_assinaturas", arquivo: "anamnese_assinaturas", pai: ["registro_id", "anamnesis_registros"] },
   { t: "anamnese_mapa_marcacoes", arquivo: "mapa_de_aplicacao", ficha: "Mapa de aplicação" },
+  { t: "fichas_antigas", arquivo: "fichas_antigas", ficha: "Fichas antigas", balde: "anamnese-fotos" },
   { t: "paciente_alertas", arquivo: "alertas", ficha: "Alertas" },
   { t: "protocolos_aplicados", arquivo: "atendimentos_realizados", ficha: "O que foi feito" },
   { t: "client_events", arquivo: "acontecimentos", ficha: "Acontecimentos e mensagens" },
@@ -139,7 +140,7 @@ const ROTULOS = {
   aplicado_em: "Feito em", produtos_usados: "Produtos usados", parametros_sessao: "Parâmetros da sessão", descricao: "Descrição", description: "Descrição", event_date: "Data",
   event_type: "Tipo", nome_pacote: "Pacote", total_sessoes: "Sessões", sessoes_utilizadas: "Sessões usadas", valor_pago: "Valor pago", valido_ate: "Válido até",
   texto_validado: "Texto validado", texto_aprovado: "Texto aprovado", transcricao: "Transcrição", imagem_path: "Imagem", foto_path: "Foto", imagens: "Fotos", items: "Itens",
-  payload: "Detalhes", titulo: "Título", assinatura_paciente: "Assinatura da paciente", procedimento: "Procedimento", hora: "Hora", status: "Situação",
+  payload: "Detalhes", titulo: "Título", data_ficha: "Data da ficha", arquivos: "Arquivos", saude_lida_em: "Alergias e remédios lidos em", saude_lida_por_nome: "Lidos por", retirado_em: "Retirada em", retirado_por_nome: "Retirada por", retirado_motivo: "Motivo da retirada", assinatura_paciente: "Assinatura da paciente", procedimento: "Procedimento", hora: "Hora", status: "Situação",
 };
 const PERGUNTAS = {};
 for (const c of [...Object.values(PORTAL_FICHA_CAMPOS).flat(), ...CAMPOS_DEPILACAO_LASER, ...Object.values(PERGUNTAS_SEGURANCA)]) {
@@ -163,6 +164,7 @@ function valorHtml(v, ctx) {
   const s = String(v ?? "");
   if (ehImagemEmbutida(s)) return `<img class="ass" src="${s}" alt="Assinatura">`;
   const foto = ctx.fotos.get(s);
+  if (foto && /\.pdf$/i.test(foto)) return `<a href="fotos/${encodeURIComponent(foto)}">Abrir o PDF</a>`;
   if (foto) return `<img src="fotos/${encodeURIComponent(foto)}" alt="Foto">`;
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return esc(fmtData(`${s}T12:00:00`));
   if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return esc(fmtDataHora(s));

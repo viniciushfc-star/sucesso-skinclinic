@@ -12,6 +12,7 @@ export const RLS_TABLES = [
   "financeiro",
   "estoque_entradas",
   "protocolos_aplicados",
+  "fichas_antigas",
   "analise_pele",
   "client_sessions",
   "audit_logs",
@@ -37,6 +38,7 @@ export const RLS_TABLES = [
 ];
 
 export const RLS_TABLES_OPTIONAL = new Set([
+  "fichas_antigas",
   "ocr_notas",
   "market_radar_refs",
   "lgpd_requests",

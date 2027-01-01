@@ -196,6 +196,8 @@ describe("regras", () => {
 
 describe("SQL", () => {
   const cfg = JSON.parse(sql.match(/\$cfg\$([\s\S]*?)\$cfg\$/)[1]);
+  // Entrou depois, pelo SQL das fichas antigas (lote 183).
+  cfg.fichas_antigas = { liga: { client_id: "!clients" } };
   it("app e banco têm a mesma lista, e cada tabela vem depois das que cita", () => {
     assert.deepEqual([...ORDEM_RESTAURAR].sort(), Object.keys(cfg).sort());
     for (const t of ORDEM_RESTAURAR) {

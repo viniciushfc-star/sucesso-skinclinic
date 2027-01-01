@@ -16,7 +16,7 @@ export const ORDEM_RESTAURAR = [
   "anamnesis_registros", "anamnese_mapa_marcacoes", "client_evolution_photos", "simulacoes_resultado", "analise_pele",
   "skincare_rotinas", "client_events", "consulta_transcricoes",
   "orcamentos", "client_packages", "package_consumptions", "protocolos_aplicados",
-  "contratos", "consentimentos_imagem", "anamnesis_assinaturas", "sessao_assinaturas", "paciente_alertas",
+  "contratos", "consentimentos_imagem", "anamnesis_assinaturas", "sessao_assinaturas", "paciente_alertas", "fichas_antigas",
   "estoque_produtos", "estoque_notas_entrada", "estoque_entradas", "estoque_consumo",
   "financeiro", "contas_a_pagar", "contas_a_receber", "leads", "lead_contatos",
 ];
@@ -72,7 +72,7 @@ export function fotosValidas(fotos, orgId) {
 
 export function tipoDaImagem(caminho) {
   const fim = caminho.split(".").pop().toLowerCase();
-  return { png: "image/png", webp: "image/webp", gif: "image/gif" }[fim] || "image/jpeg";
+  return { png: "image/png", webp: "image/webp", gif: "image/gif", pdf: "application/pdf" }[fim] || "image/jpeg";
 }
 
 const nomeBonito = (arquivo) => arquivo.replace(/_/g, " ");

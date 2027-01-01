@@ -66,3 +66,4 @@
 -- 20270103210000_restaurar_copia.sql — restaurar a cópia completa: fichas, termos, assinaturas e estoque voltam com código e data originais (colar: supabase-restaurar-copia-colar.sql)
 -- 20270103220000_profissional_certificado.sql — profissional que compra: cadastro feito por ela mesma e certificado para a clínica conferir (colar: supabase-profissional-certificado-colar.sql)
 -- 20270103230000_profissional_dados.sql — profissional que compra: RG, data de nascimento e horário de entrega no cadastro (colar: supabase-profissional-dados-colar.sql)
+-- 20270104000000_fichas_antigas.sql — fichas antigas: foto ou PDF da ficha de papel ou de outro sistema guardado na paciente (colar: supabase-fichas-antigas-colar.sql)

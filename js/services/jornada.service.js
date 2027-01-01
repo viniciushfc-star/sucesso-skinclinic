@@ -35,7 +35,7 @@ function erroSql(error, script = SQL_JORNADA) {
   return error;
 }
 
-async function meuNome() {
+export async function meuNome() {
   const { data } = await supabase.auth.getUser();
   const uid = data?.user?.id;
   if (!uid) return { uid: null, nome: null };
@@ -92,6 +92,18 @@ export async function criarAlerta({ clientId, tipo = "aviso", gravidade = "atenc
     metadata: { client_id: clientId, tipo, gravidade },
   }).catch(() => {});
   return data;
+}
+
+/** Vários alertas de uma vez: entram todos ou nenhum. */
+export async function criarAlertas(clientId, alertas) {
+  const orgId = getOrgOrThrow();
+  const { nome } = await meuNome();
+  const { data, error } = await supabase
+    .from("paciente_alertas")
+    .insert(alertas.map((a) => ({ org_id: orgId, client_id: clientId, tipo: a.tipo, gravidade: a.gravidade, texto: a.texto, criado_por_nome: nome })))
+    .select("id");
+  if (error) throw erroSql(error);
+  await Promise.all(data.map((d) => audit({ action: "paciente_alerta.create", tableName: "paciente_alertas", recordId: d.id, permissionUsed: "clientes:view", metadata: { client_id: clientId, origem: "ficha_antiga" } }).catch(() => {})));
 }
 
 /** Encerra um alerta (o texto fica no histórico). Motivo é obrigatório. */
