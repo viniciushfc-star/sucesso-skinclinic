@@ -1,6 +1,7 @@
 import { supabase } from "../core/supabase.js"
 import { getActiveOrg, withOrg } from "../core/org.js"
 import { lerTodas } from "../core/paginas.js"
+import { isCadastroTesteE2e } from "../utils/cadastro-teste.js"
 
 /**
  * Exporta todos os dados no formato de backup único (JSON) aceito em "Restaurar backup".
@@ -21,7 +22,7 @@ export async function exportarBackupUnico(orgId = getActiveOrg()) {
     ler("financeiro", "*"),
     ler("agenda", "id, data, hora, procedimento, duration_minutes, cliente_id"),
   ])
-  const clientes = todas.filter((c) => !/^E2E-GF-/i.test(c.name || ""))
+  const clientes = todas.filter((c) => !isCadastroTesteE2e(c.name))
 
   const clientesById = (clientes || []).reduce((acc, c) => { acc[c.id] = c; return acc }, {})
 

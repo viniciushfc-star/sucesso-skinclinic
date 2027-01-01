@@ -199,7 +199,7 @@ dd dl{border-left:2px solid #eee;padding-left:12px}ul{margin:0;padding-left:18px
 
 /* ---------- resumo ---------- */
 
-export function resumoLegivel({ clinica, quando, contagens, fotos, falhas, fotosFalhas, partes }) {
+export function resumoLegivel({ clinica, quando, contagens, fotos, falhas, fotosFalhas, partes, deTeste = 0 }) {
   const incompleto = falhas.length || fotosFalhas.length;
   return [
     `CÓPIA DOS DADOS — ${clinica}`,
@@ -232,5 +232,6 @@ export function resumoLegivel({ clinica, quando, contagens, fotos, falhas, fotos
     "",
     "NÃO FAZ PARTE DESTA CÓPIA",
     "Conversas do WhatsApp, pedidos de profissionais, equipe e senhas, configurações, auditoria, rascunhos internos da IA e áudios de consulta.",
+    ...(deTeste ? [`${deTeste} paciente(s) criada(s) por testes do sistema (nome começando com E2E-GF).`] : []),
   ].join("\r\n");
 }

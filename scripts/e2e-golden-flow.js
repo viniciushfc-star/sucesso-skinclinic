@@ -1,6 +1,9 @@
 /**
  * E2E real do Golden Flow (grava + lê + apaga).
  *
+ * O banco não deixa apagar paciente. Por isso a de teste é reaproveitada: cada rodada
+ * pega uma `E2E-GF-*` já arquivada e a arquiva de novo no fim. Só cria se não houver nenhuma.
+ *
  * Não é grep, unitário nem GET /api/health.
  * Usa o mesmo caminho do app: anon key + senha do master + RLS.
  *
@@ -52,6 +55,25 @@ async function sel(db, table, id) {
   const { data, error } = await db.from(table).select("*").eq("id", id).maybeSingle();
   if (error) throw error;
   return data;
+}
+
+/** Reaproveita a paciente de teste arquivada; só cria quando a clínica não tem nenhuma. */
+export async function pacienteDeTeste(db, orgId, dados) {
+  const { data: antiga, error } = await db
+    .from("clients")
+    .select("id")
+    .eq("org_id", orgId)
+    .eq("state", "arquivado")
+    .like("name", `${TAG}-%`)
+    .order("id")
+    .limit(1)
+    .maybeSingle();
+  // Sem saber se já existe, não cria: era assim que elas se acumulavam.
+  if (error) return { data: null, error };
+  const q = antiga
+    ? db.from("clients").update(dados).eq("id", antiga.id).eq("org_id", orgId).like("name", `${TAG}-%`)
+    : db.from("clients").insert({ org_id: orgId, ...dados });
+  return q.select("id, org_id, name").single();
 }
 
 export async function runGoldenFlowE2E(env = process.env) {
@@ -150,10 +172,12 @@ export async function runGoldenFlowE2E(env = process.env) {
       return;
     }
     await del("estoque_consumo TAG", db.from("estoque_consumo").delete().eq("org_id", rel.orgId).like("produto_nome", `${TAG}-%`));
+    // As já arquivadas foram limpas na rodada delas.
     const { data: leftovers } = await db
       .from("clients")
       .select("id")
       .eq("org_id", rel.orgId)
+      .neq("state", "arquivado")
       .like("name", `${TAG}-%`);
     const childByClient = [
       "client_events",
@@ -195,6 +219,7 @@ export async function runGoldenFlowE2E(env = process.env) {
       .from("clients")
       .select("id")
       .eq("org_id", rel.orgId)
+      .neq("state", "arquivado")
       .like("name", `${TAG}-%`);
     if (still?.length) {
       for (const row of still) {
@@ -251,20 +276,15 @@ export async function runGoldenFlowE2E(env = process.env) {
 
     const clienteP = by("cliente");
     {
-      const { data, error } = await db
-        .from("clients")
-        .insert({
-          org_id: orgId,
-          name: marker,
-          phone: "11999990000",
-          email: `${runId}@e2e.skinclinic.invalid`,
-          status: "active",
-          state: "em_acompanhamento",
-        })
-        .select("id, org_id, name")
-        .single();
+      const { data, error } = await pacienteDeTeste(db, orgId, {
+        name: marker,
+        phone: "11999990000",
+        email: `${runId}@e2e.skinclinic.invalid`,
+        status: "active",
+        state: "em_acompanhamento",
+      });
       if (error || data?.org_id !== orgId) {
-        falhou(clienteP, error?.message || "insert clients recusado");
+        falhou(clienteP, error?.message || "paciente de teste recusada");
       } else {
         ids.client = data.id;
         const lido = await sel(db, "clients", data.id);

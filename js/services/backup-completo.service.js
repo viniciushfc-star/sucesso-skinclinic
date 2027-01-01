@@ -10,6 +10,7 @@ import { lerTodas } from "../core/paginas.js";
 import { audit } from "./audit.service.js";
 import { exportarBackupUnico } from "./export.service.js";
 import { GravadorZip } from "../utils/zip-gravar.js";
+import { isCadastroTesteE2e } from "../utils/cadastro-teste.js";
 import {
   BALDES,
   TABELAS_BACKUP,
@@ -45,7 +46,18 @@ async function lerTabelas(orgId, avisar) {
     }
     dados[def.t] = linhas;
   }
-  return { dados, falhas };
+  // Pacientes criadas pelos testes do sistema não vão, nem o que estiver ligado a elas.
+  const deTeste = new Set(dados.clients.filter((c) => isCadastroTesteE2e(c.name)).map((c) => c.id));
+  if (deTeste.size) {
+    for (const def of TABELAS_BACKUP) {
+      dados[def.t] = dados[def.t].filter((l) => !deTeste.has(def.t === "clients" ? l.id : l.client_id || l.cliente_id));
+      if (def.pai) {
+        const ficou = new Set(dados[def.pai[1]].map((l) => l.id));
+        dados[def.t] = dados[def.t].filter((l) => ficou.has(l[def.pai[0]]));
+      }
+    }
+  }
+  return { dados, falhas, deTeste: deTeste.size };
 }
 
 /** @returns {Promise<{ bytes: Uint8Array, balde: string }|null>} balde onde a foto estava de verdade */
@@ -70,7 +82,7 @@ export async function gerarBackupCompleto({ salvar, avisar = () => {} }) {
 
   const { data: org } = await supabase.from("organizations").select("name").eq("id", orgId).maybeSingle();
   const clinica = org?.name || "Clínica";
-  const { dados, falhas } = await lerTabelas(orgId, avisar);
+  const { dados, falhas, deTeste } = await lerTabelas(orgId, avisar);
   const zip = new GravadorZip(salvar);
 
   for (const def of TABELAS_BACKUP) {
@@ -149,7 +161,7 @@ export async function gerarBackupCompleto({ salvar, avisar = () => {} }) {
   const quando = new Date();
   // Usado por "Restaurar": de qual clínica é e onde cada foto ficava.
   await zip.adicionar("dados/copia.json", JSON.stringify({ versao: 1, org_id: orgId, clinica, gerada_em: quando.toISOString(), completa: !falhas.length && !fotosFalhas.length, fotos: guardadas }));
-  await zip.adicionar("LEIA-ME.txt", "\ufeff" + resumoLegivel({ clinica, quando, contagens, fotos: guardadas.length, falhas, fotosFalhas, partes: zip.partes + 1 }));
+  await zip.adicionar("LEIA-ME.txt", "\ufeff" + resumoLegivel({ clinica, quando, contagens, fotos: guardadas.length, falhas, fotosFalhas, partes: zip.partes + 1, deTeste }));
   const partes = await zip.terminar();
   return { pacientes: dados.clients.length, fotos: guardadas.length, partes, falhas, fotosFalhas };
 }

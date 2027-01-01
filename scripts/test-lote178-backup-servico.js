@@ -96,6 +96,21 @@ describe("cópia completa de ponta a ponta", () => {
     assert.deepEqual(r.falhas, ["termos_e_contratos"]);
     assert.match(z["LEIA-ME.txt"], /termos e contratos: não consegui ler/);
   });
+  it("paciente criada por teste não vai, nem o que é dela; e o LEIA-ME avisa", async () => {
+    const antes = { ...linhas };
+    linhas.clients = [...linhas.clients, { id: "falsa", org_id: ORG, name: "E2E-GF-1799", state: "arquivado" }];
+    linhas.anamnesis_registros = [...linhas.anamnesis_registros, { id: "r9", org_id: ORG, client_id: "falsa", ficha: {} }];
+    linhas.anamnesis_assinaturas = [...linhas.anamnesis_assinaturas, { id: "s9", registro_id: "r9" }];
+    linhas.agenda = [...linhas.agenda, { id: "b1", org_id: ORG, cliente_id: "falsa" }, { id: "b2", org_id: ORG, cliente_id: null }];
+    const { r, z } = await rodar();
+    Object.assign(linhas, antes);
+    const tudo = JSON.parse(z["dados/completo.json"]);
+    assert.equal(r.pacientes, 1);
+    assert.ok(!Object.keys(z).some((k) => k.includes("E2E-GF")));
+    assert.deepEqual([tudo.pacientes.length, tudo.anamneses.length, tudo.anamnese_assinaturas.length], [1, 1, 1]);
+    assert.equal(tudo.agenda.length, 1501, "só o horário da paciente de teste sai");
+    assert.match(z["LEIA-ME.txt"], /1 paciente\(s\) criada\(s\) por testes/);
+  });
   it("quem não é a dona não baixa", async () => {
     globalThis.__dona = false;
     await assert.rejects(rodar(), /administradora/);

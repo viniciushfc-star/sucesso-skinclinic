@@ -9,6 +9,7 @@ import { normalizeRelacaoComercial } from "../utils/cliente-relacao.js";
 import { stripUnknownColumn } from "../utils/supabase-unknown-col.js";
 import { userFacingError } from "../core/errors.js";
 import { getRole } from "./permissions.service.js";
+import { isCadastroTesteE2e } from "../utils/cadastro-teste.js";
 
 /* =========================
    HELPERS
@@ -34,10 +35,6 @@ export const CLIENT_STATES = {
   alta: "Alta",
   arquivado: "Arquivado",
 };
-
-export function isCadastroTesteE2e(name) {
-  return /^E2E-GF-/i.test(String(name || "").trim());
-}
 
 /* =========================
    READ — fonte canônica: clients
